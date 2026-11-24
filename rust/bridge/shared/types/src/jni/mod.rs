@@ -586,7 +586,8 @@ impl JniError for SignalProtocolError {
             | SignalProtocolError::InvalidMacKeyLength(_)
             | SignalProtocolError::BadKEMKeyType(_)
             | SignalProtocolError::WrongKEMKeyType(_, _)
-            | SignalProtocolError::BadKEMKeyLength(_, _) => {
+            | SignalProtocolError::BadKEMKeyLength(_, _)
+            | SignalProtocolError::BadKEMPublicKey(_) => {
                 ClassName("org.signal.libsignal.protocol.InvalidKeyException")
             }
 

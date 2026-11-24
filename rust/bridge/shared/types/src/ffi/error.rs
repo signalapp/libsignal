@@ -485,7 +485,8 @@ impl IntoFfiError for SignalProtocolError {
             | Self::InvalidMacKeyLength(_)
             | Self::BadKEMKeyType(_)
             | Self::WrongKEMKeyType(_, _)
-            | Self::BadKEMKeyLength(_, _) => SignalErrorCode::InvalidKey,
+            | Self::BadKEMKeyLength(_, _)
+            | Self::BadKEMPublicKey(_) => SignalErrorCode::InvalidKey,
             Self::SignatureValidationFailed => SignalErrorCode::InvalidSignature,
             Self::UntrustedIdentity(_) => SignalErrorCode::UntrustedIdentity,
             Self::InvalidPreKeyId | Self::InvalidSignedPreKeyId | Self::InvalidKyberPreKeyId => {
