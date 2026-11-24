@@ -115,7 +115,9 @@ jobs:
         name: libsignal_client (${{matrix.os}})
         # We use a wildcard for the top-level platform even though we know it
         # so that upload-artifact will preserve that part of the path.
-        path: node/platform/*/prebuilds/*
+        path: |
+          node/platform/*/prebuilds/*
+          node/platform/*/testing/prebuilds/*
 
   build-docker:
     name: Build (Ubuntu via Docker)
@@ -152,7 +154,9 @@ jobs:
         name: libsignal_client (ubuntu-docker)
         # We use a wildcard for the top-level platform even though we know it
         # so that upload-artifact will preserve that part of the path.
-        path: node/platform/*/prebuilds/*
+        path: |
+          node/platform/*/prebuilds/*
+          node/platform/*/testing/prebuilds/*
 
   verify-rust:
     name: Verify Node bindings

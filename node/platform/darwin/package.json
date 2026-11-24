@@ -9,7 +9,8 @@
   "type": "module",
   "main": "index.js",
   "files": [
-    "prebuilds/*/*.node"
+    "prebuilds/*/*.node",
+    "testing/prebuilds/*/*.node"
   ],
   "dependencies": {
     "node-gyp-build": "^4.8.0"

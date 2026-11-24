@@ -3282,10 +3282,18 @@ dependencies = [
 name = "libsignal-node"
 version = "0.108.8"
 dependencies = [
+ "libsignal-debug",
+ "libsignal-node-impl",
+ "log",
+]
+
+[[package]]
+name = "libsignal-node-impl"
+version = "0.108.8"
+dependencies = [
  "futures",
  "libsignal-bridge",
  "libsignal-bridge-macros",
- "libsignal-bridge-testing",
  "libsignal-bridge-types",
  "libsignal-protocol",
  "linkme",
@@ -3309,9 +3317,20 @@ dependencies = [
  "libsignal-bridge",
  "libsignal-bridge-testing",
  "libsignal-bridge-types",
- "libsignal-node",
+ "libsignal-node-impl",
  "minijinja",
  "serde_json",
+]
+
+[[package]]
+name = "libsignal-node-testing"
+version = "0.108.8"
+dependencies = [
+ "libsignal-bridge-testing",
+ "libsignal-bridge-types",
+ "libsignal-debug",
+ "libsignal-node-impl",
+ "log",
 ]
 
 [[package]]
