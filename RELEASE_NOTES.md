@@ -1,3 +1,2 @@
-v0.108.7
+v0.108.8
 
-- Change profiles v2 encryption
