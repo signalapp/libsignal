@@ -1089,9 +1089,9 @@ dependencies = [
 
 [[package]]
 name = "curve25519-dalek"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
 dependencies = [
  "cfg-if",
  "cpufeatures 0.3.0",
@@ -1484,7 +1484,7 @@ version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
 dependencies = [
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "ed25519",
  "sha2 0.11.0",
  "subtle",
@@ -2839,7 +2839,7 @@ dependencies = [
  "clap",
  "const-str",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "derive_more",
  "displaydoc",
  "hex",
@@ -2968,7 +2968,7 @@ dependencies = [
  "assert_matches",
  "const-str",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "displaydoc",
  "ed25519-dalek",
  "hex",
@@ -3346,7 +3346,7 @@ dependencies = [
  "const-str",
  "criterion",
  "ctr 0.10.1",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "data-encoding-macro",
  "derive-where",
  "derive_more",
@@ -3426,7 +3426,7 @@ dependencies = [
  "assert_matches",
  "const-str",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "displaydoc",
  "hex",
  "hkdf",
@@ -4175,7 +4175,7 @@ name = "poksho"
 version = "0.7.0"
 dependencies = [
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "hex",
  "hmac",
  "rand 0.9.4",
@@ -5456,7 +5456,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -6028,7 +6028,7 @@ dependencies = [
  "base64",
  "clap",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "displaydoc",
  "hkdf",
  "hmac",
@@ -6475,7 +6475,7 @@ version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6"
 dependencies = [
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "rand_core 0.10.1",
  "zeroize",
 ]
@@ -6639,7 +6639,7 @@ dependencies = [
  "cfg-if",
  "const-str",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "derive-where",
  "displaydoc",
  "hex",
@@ -6664,7 +6664,7 @@ dependencies = [
  "bincode",
  "const-str",
  "criterion",
- "curve25519-dalek 5.0.0",
+ "curve25519-dalek 5.1.0",
  "derive-where",
  "derive_more",
  "displaydoc",
