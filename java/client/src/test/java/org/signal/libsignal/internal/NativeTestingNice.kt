@@ -33,6 +33,11 @@ public data class AnswerChallengeArgs(
   public val answer: org.signal.libsignal.internal.BridgeChallengeAnswer,
 )
 
+public data class AuthGetPreKeysArgs(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val deviceId: Int,
+)
+
 public sealed class AuthGetProfileError {
   public data object ProfileNotFound : AuthGetProfileError()
 
@@ -267,12 +272,6 @@ public sealed class GetMessageBackupInfoOut {
 
   public data object MissingResponse : GetMessageBackupInfoOut()
 }
-
-public data class GetPreKeysArgs(
-  public val auth: org.signal.libsignal.internal.TestingUserBasedAuthorization,
-  public val target: org.signal.libsignal.protocol.ServiceId,
-  public val deviceId: Int,
-)
 
 public sealed class GetPreKeysOut {
   public data class Success(
@@ -707,6 +706,12 @@ public sealed class TestingUserBasedAuthorization {
   public data object Unrestricted : TestingUserBasedAuthorization()
 }
 
+public data class UnauthGetPreKeysArgs(
+  public val auth: org.signal.libsignal.internal.TestingUserBasedAuthorization,
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val deviceId: Int,
+)
+
 public data class UnauthGetProfileArgs(
   public val inner: org.signal.libsignal.internal.GetProfileArgs,
   public val auth: org.signal.libsignal.internal.UnauthProfileAuthorization,
@@ -745,6 +750,23 @@ public object AnswerChallengeArgs_ReturnConverter {
         identity(token as String),
       answer =
         downcastFromObject<org.signal.libsignal.internal.BridgeChallengeAnswer>(answer as Object),
+    )
+}
+
+public object AuthGetPreKeysArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    device_id: Any?,
+  ): Any? =
+    AuthGetPreKeysArgs(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      deviceId =
+        identity(device_id as Int),
     )
 }
 
@@ -1579,26 +1601,6 @@ public object GetMessageBackupInfoOut_MissingResponse_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = GetMessageBackupInfoOut.MissingResponse
-}
-
-public object GetPreKeysArgs_ReturnConverter {
-  @CalledFromNative
-  @JvmStatic
-  @JvmName("fromNative")
-  internal fun fromNative(
-    auth: Any?,
-    target: Any?,
-    device_id: Any?,
-  ): Any? =
-    GetPreKeysArgs(
-      auth =
-        downcastFromObject<org.signal.libsignal.internal.TestingUserBasedAuthorization>(auth as Object),
-      target =
-        org.signal.libsignal.protocol.ServiceId
-          .parseFromFixedWidthBinary(target as ByteArray),
-      deviceId =
-        identity(device_id as Int),
-    )
 }
 
 public object GetPreKeysOut_Success_ReturnConverter {
@@ -2804,6 +2806,26 @@ public object TestingUserBasedAuthorization_Unrestricted_ReturnConverter {
   internal fun fromNative(): Any? = TestingUserBasedAuthorization.Unrestricted
 }
 
+public object UnauthGetPreKeysArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    auth: Any?,
+    target: Any?,
+    device_id: Any?,
+  ): Any? =
+    UnauthGetPreKeysArgs(
+      auth =
+        downcastFromObject<org.signal.libsignal.internal.TestingUserBasedAuthorization>(auth as Object),
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      deviceId =
+        identity(device_id as Int),
+    )
+}
+
 public object UnauthGetProfileArgs_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -3168,6 +3190,16 @@ public object NativeTestingNice {
       .resultConverter<Object, Boolean, org.signal.libsignal.internal.AnswerChallengeArgs, Boolean>({
         downcastFromObject<org.signal.libsignal.internal.AnswerChallengeArgs>(it)
       }, { identity(it) })(ffiOut)
+  }
+
+  public fun TESTING_AuthGetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.AuthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_AuthGetPreKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.AuthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
+        downcastFromObject<org.signal.libsignal.internal.AuthGetPreKeysArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
   }
 
   public fun TESTING_BackupDeleteAllTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.SimpleBackupTestOut>> {
@@ -3570,16 +3602,6 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.net.PreKeyCounts>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.net.PreKeyCounts>(it) })(ffiOut)
-  }
-
-  public fun TESTING_GetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.GetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
-    val ffiOut =
-      NativeTesting.TESTING_GetPreKeysTests()
-
-    return org.signal.libsignal.net.GrpcTestCase
-      .resultConverter<Object, Object, org.signal.libsignal.internal.GetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
-        downcastFromObject<org.signal.libsignal.internal.GetPreKeysArgs>(it)
-      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetProductConfigurationTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.net.PurchaseProductConfiguration>> {
@@ -4148,6 +4170,16 @@ public object NativeTestingNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
+  }
+
+  public fun TESTING_UnauthGetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.UnauthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_UnauthGetPreKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.UnauthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
+        downcastFromObject<org.signal.libsignal.internal.UnauthGetPreKeysArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
   }
 
   public fun TESTING_UnauthGetProfileTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.UnauthGetProfileArgs, org.signal.libsignal.internal.UnauthGetProfileOut>> {

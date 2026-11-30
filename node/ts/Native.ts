@@ -181,6 +181,11 @@ export type ReturnFfiAuthCheckResult =
       __type: 2;
     };
 
+export type ReturnFfiAuthGetPreKeysArgs = {
+  target: Bytes;
+  device_id: number;
+};
+
 export type ReturnFfiAuthGetProfileError =
   | {
       __type: 0;
@@ -722,12 +727,6 @@ export type ReturnFfiGetMessageBackupInfoOut =
   | {
       __type: 2;
     };
-
-export type ReturnFfiGetPreKeysArgs = {
-  auth: ReturnFfiTestingUserBasedAuthorization;
-  target: Bytes;
-  device_id: number;
-};
 
 export type ReturnFfiGetPreKeysOut =
   | {
@@ -1335,6 +1334,12 @@ export type ReturnFfiTestingUserBasedAuthorization =
       __type: 2;
     };
 
+export type ReturnFfiUnauthGetPreKeysArgs = {
+  auth: ReturnFfiTestingUserBasedAuthorization;
+  target: Bytes;
+  device_id: number;
+};
+
 export type ReturnFfiUnauthGetProfileArgs = {
   inner: ReturnFfiGetProfileArgs;
   auth: ReturnFfiUnauthProfileAuthorization;
@@ -1763,6 +1768,12 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
   ) => CancellablePromise<ReturnFfiBridgePreKeyCounts>;
+  AuthenticatedChatConnection_get_pre_keys: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    target: Bytes,
+    device: number
+  ) => CancellablePromise<PreKeysResponse>;
   AuthenticatedChatConnection_get_profile: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>,
@@ -3503,6 +3514,9 @@ type NativeFunctions = {
   TESTING_AnswerChallengeTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiAnswerChallengeArgs, boolean>
   >;
+  TESTING_AuthGetPreKeysTests: () => Array<
+    GrpcTestCaseFfi<ReturnFfiAuthGetPreKeysArgs, ReturnFfiGetPreKeysOut>
+  >;
   TESTING_BackupDeleteAllTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiSimpleBackupTestOut>
   >;
@@ -3787,9 +3801,6 @@ type NativeFunctions = {
   TESTING_GetPreKeyCountTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiBridgePreKeyCounts>
   >;
-  TESTING_GetPreKeysTests: () => Array<
-    GrpcTestCaseFfi<ReturnFfiGetPreKeysArgs, ReturnFfiGetPreKeysOut>
-  >;
   TESTING_GetProductConfigurationTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiPurchaseProductConfiguration>
   >;
@@ -4039,6 +4050,9 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     input: number
   ) => CancellablePromise<number>;
+  TESTING_UnauthGetPreKeysTests: () => Array<
+    GrpcTestCaseFfi<ReturnFfiUnauthGetPreKeysArgs, ReturnFfiGetPreKeysOut>
+  >;
   TESTING_UnauthGetProfileTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiUnauthGetProfileArgs, ReturnFfiUnauthGetProfileOut>
   >;
@@ -4569,6 +4583,7 @@ const {
   AuthenticatedChatConnection_get_devices,
   AuthenticatedChatConnection_get_entitlements,
   AuthenticatedChatConnection_get_pre_key_count,
+  AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -5080,6 +5095,7 @@ const {
   SvrKey_DeriveRegistrationRecoveryPassword,
   SvrKey_DeriveStorageServiceKey,
   TESTING_AnswerChallengeTests,
+  TESTING_AuthGetPreKeysTests,
   TESTING_BackupDeleteAllTests,
   TESTING_BackupListMediaTests,
   TESTING_BackupRefreshTests,
@@ -5169,7 +5185,6 @@ const {
   TESTING_GetMediaBackupInfoTests,
   TESTING_GetMessageBackupInfoTests,
   TESTING_GetPreKeyCountTests,
-  TESTING_GetPreKeysTests,
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
@@ -5269,6 +5284,7 @@ const {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
   TESTING_conversion_BridgeVecData32_identity_async,
@@ -5448,6 +5464,7 @@ export {
   AuthenticatedChatConnection_get_devices,
   AuthenticatedChatConnection_get_entitlements,
   AuthenticatedChatConnection_get_pre_key_count,
+  AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -5959,6 +5976,7 @@ export {
   SvrKey_DeriveRegistrationRecoveryPassword,
   SvrKey_DeriveStorageServiceKey,
   TESTING_AnswerChallengeTests,
+  TESTING_AuthGetPreKeysTests,
   TESTING_BackupDeleteAllTests,
   TESTING_BackupListMediaTests,
   TESTING_BackupRefreshTests,
@@ -6048,7 +6066,6 @@ export {
   TESTING_GetMediaBackupInfoTests,
   TESTING_GetMessageBackupInfoTests,
   TESTING_GetPreKeyCountTests,
-  TESTING_GetPreKeysTests,
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
@@ -6148,6 +6165,7 @@ export {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
   TESTING_conversion_BridgeVecData32_identity_async,

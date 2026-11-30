@@ -25,6 +25,19 @@ class AuthKeysServiceTests: AuthChatServiceTestBase<any AuthKeysService> {
         )
     }
 
+    func testGetPreKeys() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_AuthGetPreKeysTests(),
+            invoke: { api, request in
+                try await api.getPreKeys(
+                    for: request.target,
+                    device: DeviceSpecifier(testingDeviceId: request.deviceId),
+                )
+            },
+            check: checkGetPreKeysResult,
+        )
+    }
+
     func testSetOneTimeEcPreKeys() async throws {
         try await testGrpcCases(
             try NativeTestingNice.TESTING_SetOneTimeEcPreKeysTests(),

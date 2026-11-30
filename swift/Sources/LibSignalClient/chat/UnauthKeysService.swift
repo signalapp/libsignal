@@ -14,6 +14,9 @@ public enum DeviceSpecifier: Sendable {
 public protocol UnauthKeysService: Sendable {
     /// Fetch the prekeys for a given target user
     ///
+    /// This is the version to use when you have some form of sealed-sender authorization for the
+    /// target; otherwise, see ``AuthKeysService/getPreKeys(for:device:)``.
+    ///
     /// - Throws:
     ///   - ``SignalError/requestUnauthorized(_:)`` if ``auth`` is not valid for the target
     ///   - ``SignalError/serviceIdNotFound(_:)`` if requested identity or device does not
@@ -38,75 +41,32 @@ extension UnauthenticatedChatConnection: UnauthKeysService {
         IdentityKey,
         [PreKeyBundle]
     ) {
-        let device =
-            switch device {
-            case .allDevices: Int32(-1)
-            case .specificDevice(let id): Int32(id.rawValue)
-            }
-        let out: SignalFfiPreKeysResponse
         switch auth {
-        case .accessKey(let auth):
-            let authBytes = try ByteArray(newContents: auth, expectedLength: 16)
-            out = try await self.tokioAsyncContext.invokeAsyncFunction {
-                promise,
-                tokioAsyncContext in
-                withNativeHandle { chatService in
-                    target.withPointerToFixedWidthBinary { target in
-                        try! authBytes.withUnsafePointerToSerialized { authBytes in
-                            signal_unauthenticated_chat_connection_get_pre_keys_access_key_auth(
-                                promise,
-                                tokioAsyncContext.const(),
-                                chatService.const(),
-                                authBytes,
-                                target,
-                                device,
-                            )
-                        }
-                    }
-                }
-            }
+        case .accessKey(let accessKey):
+            let authBytes = try ByteArray(newContents: accessKey, expectedLength: 16)
+            return try await NativeNice.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+                asyncContext: self.tokioAsyncContext,
+                chat: self,
+                auth: authBytes.serialize(),
+                target: target,
+                device: device
+            )
         case .groupSend(let groupSendFullToken):
-            out = try await self.tokioAsyncContext.invokeAsyncFunction {
-                promise,
-                tokioAsyncContext in
-                withNativeHandle { chatService in
-                    target.withPointerToFixedWidthBinary { target in
-                        groupSendFullToken.withUnsafeBorrowedBuffer { auth in
-                            signal_unauthenticated_chat_connection_get_pre_keys_group_auth(
-                                promise,
-                                tokioAsyncContext.const(),
-                                chatService.const(),
-                                auth,
-                                target,
-                                device,
-                            )
-                        }
-                    }
-                }
-            }
+            return try await NativeNice.UnauthenticatedChatConnection_get_pre_keys_group_auth(
+                asyncContext: self.tokioAsyncContext,
+                chat: self,
+                auth: groupSendFullToken,
+                target: target,
+                device: device
+            )
         case .unrestrictedUnauthenticatedAccess:
-            out = try await self.tokioAsyncContext.invokeAsyncFunction {
-                promise,
-                tokioAsyncContext in
-                withNativeHandle { chatService in
-                    target.withPointerToFixedWidthBinary { target in
-                        signal_unauthenticated_chat_connection_get_pre_keys_unrestricted_auth(
-                            promise,
-                            tokioAsyncContext.const(),
-                            chatService.const(),
-                            target,
-                            device,
-                        )
-                    }
-                }
-            }
+            return try await NativeNice.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+                asyncContext: self.tokioAsyncContext,
+                chat: self,
+                target: target,
+                device: device
+            )
         }
-        let publicKey = PublicKey(owned: NonNull(out.identity_key)!)
-        let identityKey = IdentityKey(publicKey: publicKey)
-        let preKeysRaw = UnsafeBufferPointer(start: out.pre_key_bundles.base, count: out.pre_key_bundles.length)
-        let preKeys = preKeysRaw.map { PreKeyBundle(owned: NonNull($0)!) }
-        signal_free_outer_buffer_list_of_prekey_bundles(out.pre_key_bundles)
-        return (identityKey, preKeys)
     }
 }
 

@@ -4927,6 +4927,13 @@ SignalFfiError* signal_authenticated_chat_connection_get_pre_key_count(
   SignalConstPointerTokioAsyncContext async_runtime,
   SignalConstPointerAuthenticatedChatConnection chat
 );
+SignalFfiError* signal_authenticated_chat_connection_get_pre_keys(
+  SignalCPromiseFfiPreKeysResponse* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const SignalType_FixedArray17_uint8_t* target,
+  int32_t device
+);
 SignalFfiError* signal_authenticated_chat_connection_get_profile(
   SignalCPromiseOptionalOfFetchedProfileFfiResult* promise,
   SignalConstPointerTokioAsyncContext async_runtime,

@@ -707,6 +707,16 @@ impl SimpleArgTypeInfo for DeviceSpecifier {
     }
     register_ts_ffi_type!("number");
 }
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for DeviceSpecifier {
+    fn register_ts_arg_converter(_ctx: &mut TsMetadataContext) -> TsArgConverter {
+        TsArgConverter {
+            nice_type: "DeviceSpecifier".to_owned(),
+            ffi_type: "number".to_owned(),
+            converter_function: "deviceSpecifierArgConverter".to_owned(),
+        }
+    }
+}
 
 impl CallbackResultTypeInfo for PreKeyRecord {
     type ResultType = DefaultJsBox<JsBoxContentsFor<PreKeyRecord>>;
@@ -2253,6 +2263,16 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
         Ok(obj)
     }
     register_ts_ffi_type!("PreKeysResponse");
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for PreKeysResponse {
+    fn register_ts_result_converter(_ctx: &mut TsMetadataContext) -> TsReturnConverter {
+        TsReturnConverter {
+            nice_type: "PreKeys".to_owned(),
+            ffi_type: "PreKeysResponse".to_owned(),
+            converter_function: "preKeysReturnConverter".to_owned(),
+        }
+    }
 }
 
 impl<'a, const LEN: usize> ResultTypeInfo<'a> for [u8; LEN] {

@@ -852,6 +852,41 @@ internal enum ServiceIdKindConverter: NiceArgConverter {
     }
 }
 
+internal enum DeviceSpecifierConverter: NiceArgConverter {
+    typealias NiceArg = DeviceSpecifier
+    typealias FfiArg = Int32
+    typealias KeepAlive = Never
+
+    static func convertArg(_ arg: DeviceSpecifier) -> (Int32, Never?) {
+        switch arg {
+        case .allDevices: (-1, nil)
+        case .specificDevice(let id): (Int32(id.rawValue), nil)
+        }
+    }
+
+    static func convertArgBorrowed<Result>(_ arg: DeviceSpecifier, _ thunk: (Int32) throws -> Result) rethrows -> Result
+    {
+        try thunk(convertArg(arg).0)
+    }
+}
+
+internal enum PreKeysResponseConverter: NiceReturnConverter {
+    typealias NiceReturn = (IdentityKey, [PreKeyBundle])
+    typealias FfiReturn = SignalFfiPreKeysResponse
+
+    static func emptyFfiReturn() -> FfiReturn {
+        .init()
+    }
+
+    static func convertReturn(consuming value: FfiReturn) throws -> NiceReturn {
+        let publicKey = PublicKey(owned: NonNull(value.identity_key)!)
+        let preKeysRaw = UnsafeBufferPointer(start: value.pre_key_bundles.base, count: value.pre_key_bundles.length)
+        let preKeys = preKeysRaw.map { PreKeyBundle(owned: NonNull($0)!) }
+        signal_free_outer_buffer_list_of_prekey_bundles(value.pre_key_bundles)
+        return (IdentityKey(publicKey: publicKey), preKeys)
+    }
+}
+
 internal enum StringMapArgConverter<
     ValueConverter: NiceArgConverter,
     BorrowedSlice: SignalBorrowedSliceOf,

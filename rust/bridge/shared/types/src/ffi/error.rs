@@ -22,7 +22,7 @@ use libsignal_net_chat::api::messages::{MismatchedDeviceError, UploadTooLarge};
 use libsignal_net_chat::api::purchase::ChargeFailure;
 use libsignal_net_chat::api::registration::{RegistrationLock, VerificationCodeNotDeliverable};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
-use libsignal_net_chat::grpc::keys::GetPreKeysFailure;
+use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -909,6 +909,12 @@ impl IntoFfiError for GetPreKeysFailure {
             GetPreKeysFailure::NotFound => SignalErrorCode::ServiceIdNotFound,
         };
         SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for PreKeysNotFound {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(SignalErrorCode::ServiceIdNotFound, self.to_string())
     }
 }
 

@@ -18,10 +18,10 @@ use libsignal_net_grpc::proto::chat::keys::keys_anonymous_client::KeysAnonymousC
 use libsignal_net_grpc::proto::chat::keys::keys_client::KeysClient;
 use libsignal_net_grpc::proto::chat::keys::{
     AccountPreKeyBundles, DevicePreKeyBundle, GetPreKeyCountRequest, GetPreKeyCountResponse,
-    GetPreKeysAnonymousRequest, GetPreKeysAnonymousResponse, GetPreKeysRequest,
+    GetPreKeysAnonymousRequest, GetPreKeysAnonymousResponse, GetPreKeysRequest, GetPreKeysResponse,
     SetEcSignedPreKeyRequest, SetKemLastResortPreKeyRequest, SetOneTimeEcPreKeysRequest,
     SetOneTimeKemSignedPreKeysRequest, SetPreKeyResponse, get_pre_keys_anonymous_request,
-    get_pre_keys_anonymous_response,
+    get_pre_keys_anonymous_response, get_pre_keys_response,
 };
 use libsignal_protocol::{
     IdentityKey, KyberPreKeyId, PreKeyBundle, PreKeyId, PublicKey, SignedPreKeyId, kem,
@@ -337,6 +337,20 @@ pub enum GetPreKeysFailure {
     NotFound,
 }
 
+/// No keys were found for the target account or device.
+#[derive(Debug, Display)]
+pub struct PreKeysNotFound;
+
+impl DeviceSpecifier {
+    /// The `device_id` field of a [`GetPreKeysRequest`]; leaving it unset requests all devices.
+    fn to_grpc_device_id(self) -> Option<u32> {
+        match self {
+            DeviceSpecifier::AllDevices => None,
+            DeviceSpecifier::Specific(id) => Some(id.into()),
+        }
+    }
+}
+
 impl From<UserBasedAuthorization> for get_pre_keys_anonymous_request::Authorization {
     fn from(value: UserBasedAuthorization) -> Self {
         match value {
@@ -351,43 +365,48 @@ impl From<UserBasedAuthorization> for get_pre_keys_anonymous_request::Authorizat
     }
 }
 
+impl std::fmt::Display for Redact<GetPreKeysRequest> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(GetPreKeysRequest {
+            target_identifier,
+            device_id,
+        }) = self;
+        f.debug_struct("GetPreKeysRequest")
+            .field("target", &target_identifier.as_ref().map(Redact))
+            .field("device_id", device_id)
+            .finish()
+    }
+}
+
 impl std::fmt::Display for Redact<GetPreKeysAnonymousRequest> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let Self(GetPreKeysAnonymousRequest {
             request,
             authorization,
         }) = self;
-        let mut s = f.debug_struct("GetPreKeysAnonymousRequest");
-        match request {
-            Some(GetPreKeysRequest {
-                target_identifier,
-                device_id,
-            }) => {
-                s.field("target", &target_identifier.as_ref().map(Redact));
-                s.field("device_id", device_id);
-            }
-            None => {
-                s.field("request", &None::<()>);
-            }
-        }
-        // Only the *kind* of authorization; never the credential itself.
-        s.field(
-            "authorization",
-            &authorization.as_ref().map(|authorization| {
-                use get_pre_keys_anonymous_request::Authorization;
-                match authorization {
-                    Authorization::UnidentifiedAccessKey(_) => "UnidentifiedAccessKey",
-                    Authorization::GroupSendToken(_) => "GroupSendToken",
-                    Authorization::UnrestrictedAccess(_) => "UnrestrictedAccess",
-                }
-            }),
-        );
-        s.finish()
+        f.debug_struct("GetPreKeysAnonymousRequest")
+            .field("request", &request.as_ref().map(Redact))
+            // Only the *kind* of authorization; never the credential itself.
+            .field(
+                "authorization",
+                &authorization.as_ref().map(|authorization| {
+                    use get_pre_keys_anonymous_request::Authorization;
+                    match authorization {
+                        Authorization::UnidentifiedAccessKey(_) => "UnidentifiedAccessKey",
+                        Authorization::GroupSendToken(_) => "GroupSendToken",
+                        Authorization::UnrestrictedAccess(_) => "UnrestrictedAccess",
+                    }
+                }),
+            )
+            .finish()
     }
 }
 
 impl<T: GrpcServiceProvider> Unauth<T> {
     /// Fetch the identity key and pre-key bundles for `target`.
+    ///
+    /// This is the version to use when the caller has some form of sealed-sender authorization
+    /// for `target`; otherwise, see [`Auth::get_pre_keys`].
     pub async fn get_pre_keys(
         &self,
         auth: UserBasedAuthorization,
@@ -398,10 +417,7 @@ impl<T: GrpcServiceProvider> Unauth<T> {
         let request = GetPreKeysAnonymousRequest {
             request: Some(GetPreKeysRequest {
                 target_identifier: Some(target.into()),
-                device_id: match device {
-                    DeviceSpecifier::AllDevices => None,
-                    DeviceSpecifier::Specific(id) => Some(id.into()),
-                },
+                device_id: device.to_grpc_device_id(),
             }),
             authorization: Some(auth.into()),
         };
@@ -413,7 +429,7 @@ impl<T: GrpcServiceProvider> Unauth<T> {
 
         match response.ok_or_else(|| unexpected("missing response"))? {
             get_pre_keys_anonymous_response::Response::PreKeys(bundles) => {
-                parse_account_pre_key_bundles(bundles)
+                parse_account_pre_key_bundles(bundles).map_err(RequestError::with_other)
             }
             get_pre_keys_anonymous_response::Response::TargetNotFound(errors::NotFound {}) => {
                 Err(RequestError::Other(GetPreKeysFailure::NotFound))
@@ -429,6 +445,38 @@ impl<T: GrpcServiceProvider> Unauth<T> {
     }
 }
 
+impl<T: GrpcServiceProvider> Auth<T> {
+    /// Fetch the identity key and pre-key bundles for `target`.
+    ///
+    /// This identifies the caller to the server, so prefer [`Unauth::get_pre_keys`] whenever the
+    /// caller has some form of sealed-sender authorization for `target`.
+    pub async fn get_pre_keys(
+        &self,
+        target: ServiceId,
+        device: DeviceSpecifier,
+    ) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<PreKeysNotFound>> {
+        let mut client = KeysClient::new(self.0.service());
+        let request = GetPreKeysRequest {
+            target_identifier: Some(target.into()),
+            device_id: device.to_grpc_device_id(),
+        };
+        let desc = Redact(&request).to_string();
+        let GetPreKeysResponse { response } =
+            log_and_send(Self::LOG_TAG, &desc, || client.get_pre_keys(request))
+                .await?
+                .into_inner();
+
+        match response.ok_or_else(|| unexpected("missing response"))? {
+            get_pre_keys_response::Response::PreKeys(bundles) => {
+                parse_account_pre_key_bundles(bundles).map_err(RequestError::with_other)
+            }
+            get_pre_keys_response::Response::TargetNotFound(errors::NotFound {}) => {
+                Err(RequestError::Other(PreKeysNotFound))
+            }
+        }
+    }
+}
+
 fn unexpected<E>(log_safe: &'static str) -> RequestError<E> {
     RequestError::Unexpected {
         log_safe: log_safe.to_owned(),
@@ -437,7 +485,7 @@ fn unexpected<E>(log_safe: &'static str) -> RequestError<E> {
 
 fn parse_account_pre_key_bundles(
     bundles: AccountPreKeyBundles,
-) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<GetPreKeysFailure>> {
+) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<Infallible>> {
     let AccountPreKeyBundles {
         identity_key,
         device_pre_keys,
@@ -464,7 +512,7 @@ fn build_bundle(
     identity_key: &IdentityKey,
     device_id: u32,
     bundle: DevicePreKeyBundle,
-) -> Result<PreKeyBundle, RequestError<GetPreKeysFailure>> {
+) -> Result<PreKeyBundle, RequestError<Infallible>> {
     let DevicePreKeyBundle {
         ec_signed_pre_key,
         ec_one_time_pre_key,
@@ -490,7 +538,7 @@ fn build_bundle(
 
     let pre_key = ec_one_time_pre_key
         .map(
-            |EcPreKeyProto { key_id, public_key }| -> Result<_, RequestError<GetPreKeysFailure>> {
+            |EcPreKeyProto { key_id, public_key }| -> Result<_, RequestError<Infallible>> {
                 Ok((
                     PreKeyId::from(key_id_to_u32(key_id)?),
                     PublicKey::try_from(public_key.as_slice())
@@ -530,7 +578,7 @@ fn build_bundle(
 
 /// The proto uses `int32` for key IDs but the rest of libsignal uses `u32`; like the current
 /// clients, treat an out-of-range ID as a malformed response.
-fn key_id_to_u32(key_id: i32) -> Result<u32, RequestError<GetPreKeysFailure>> {
+fn key_id_to_u32(key_id: i32) -> Result<u32, RequestError<Infallible>> {
     u32::try_from(key_id).map_err(|_| unexpected("invalid key ID"))
 }
 
@@ -836,8 +884,13 @@ pub mod test_cases {
         }]
     }
 
-    pub struct GetPreKeysArgs {
+    pub struct UnauthGetPreKeysArgs {
         pub auth: UserBasedAuthorization,
+        pub target: ServiceId,
+        pub device: DeviceSpecifier,
+    }
+
+    pub struct AuthGetPreKeysArgs {
         pub target: ServiceId,
         pub device: DeviceSpecifier,
     }
@@ -851,12 +904,14 @@ pub mod test_cases {
         pub kyber_pre_key: (KyberPreKeyId, kem::PublicKey, Vec<u8>),
     }
 
+    /// The expected outcome of either [`Unauth::get_pre_keys`] or [`Auth::get_pre_keys`].
     pub enum GetPreKeysOut {
         Success {
             identity_key: IdentityKey,
             bundles: Vec<ExpectedPreKeyBundle>,
         },
         NotFound,
+        /// Only possible for [`Unauth::get_pre_keys`].
         Unauthorized,
         Unexpected,
     }
@@ -960,89 +1015,59 @@ pub mod test_cases {
         }
     }
 
+    enum GrpcGetPreKeysResponse {
+        PreKeys(AccountPreKeyBundles),
+        TargetNotFound,
+        Unset,
+    }
+
     fn pre_keys_response(
         identity_key: Vec<u8>,
         device_pre_keys: impl IntoIterator<Item = (u32, DevicePreKeyBundle)>,
-    ) -> GetPreKeysAnonymousResponse {
-        GetPreKeysAnonymousResponse {
-            response: Some(get_pre_keys_anonymous_response::Response::PreKeys(
-                AccountPreKeyBundles {
-                    identity_key,
-                    device_pre_keys: device_pre_keys.into_iter().collect(),
-                    unrestricted_unidentified_access: false,
-                    unidentified_access_key_fingerprint: vec![],
-                },
-            )),
-        }
+    ) -> GrpcGetPreKeysResponse {
+        GrpcGetPreKeysResponse::PreKeys(AccountPreKeyBundles {
+            identity_key,
+            device_pre_keys: device_pre_keys.into_iter().collect(),
+            unrestricted_unidentified_access: false,
+            unidentified_access_key_fingerprint: vec![],
+        })
     }
 
-    pub fn get_pre_keys_test_cases() -> Vec<
-        GrpcTestCase<
-            GetPreKeysArgs,
-            GetPreKeysAnonymousRequest,
-            GetPreKeysAnonymousResponse,
-            GetPreKeysOut,
-        >,
-    > {
-        let method = "/org.signal.chat.keys.KeysAnonymous/GetPreKeys";
-        let request_for_device = |device_id: Option<u32>,
-                                  authorization: get_pre_keys_anonymous_request::Authorization|
-         -> GetPreKeysAnonymousRequest {
-            GetPreKeysAnonymousRequest {
-                request: Some(GetPreKeysRequest {
-                    target_identifier: Some(target().into()),
-                    device_id,
-                }),
-                authorization: Some(authorization),
-            }
-        };
-        let access_key_auth = || {
-            get_pre_keys_anonymous_request::Authorization::UnidentifiedAccessKey(
-                TEST_ACCESS_KEY.to_vec(),
-            )
-        };
+    /// A test case with only the parts that don't depend on which service the request is sent to.
+    struct GetPreKeysCase {
+        name: &'static str,
+        device: DeviceSpecifier,
+        device_grpc: Option<u32>,
+        response_grpc: GrpcGetPreKeysResponse,
+        expected: GetPreKeysOut,
+    }
 
-        let case_for_request =
-            |name: &str,
-             request: GetPreKeysArgs,
-             request_grpc: GetPreKeysAnonymousRequest,
-             response_grpc: GetPreKeysAnonymousResponse,
-             expected_ret: GetPreKeysOut| GrpcTestCase {
-                name: name.to_string(),
-                method: method.to_string(),
-                request,
-                request_grpc,
+    fn common_get_pre_keys_cases() -> Vec<GetPreKeysCase> {
+        let case_for_device =
+            |name: &'static str,
+             (device, device_grpc): (DeviceSpecifier, Option<u32>),
+             response_grpc: GrpcGetPreKeysResponse,
+             expected: GetPreKeysOut| GetPreKeysCase {
+                name,
+                device,
+                device_grpc,
                 response_grpc,
-                response: expected_ret,
+                expected,
+            };
+        let all_devices = (DeviceSpecifier::AllDevices, None);
+        let device_2 = (
+            DeviceSpecifier::Specific(DeviceId::try_from(2u32).expect("valid device id")),
+            Some(2),
+        );
+        let case =
+            |name: &'static str, response_grpc: GrpcGetPreKeysResponse, expected: GetPreKeysOut| {
+                case_for_device(name, all_devices, response_grpc, expected)
             };
 
-        let case = |name: &str,
-                    response_grpc: GetPreKeysAnonymousResponse,
-                    expected_ret: GetPreKeysOut| {
-            case_for_request(
-                name,
-                GetPreKeysArgs {
-                    auth: UserBasedAuthorization::AccessKey(TEST_ACCESS_KEY),
-                    target: target(),
-                    device: DeviceSpecifier::AllDevices,
-                },
-                request_for_device(None, access_key_auth()),
-                response_grpc,
-                expected_ret,
-            )
-        };
-
         vec![
-            case_for_request(
+            case_for_device(
                 "success with all keys for a specific device",
-                GetPreKeysArgs {
-                    auth: UserBasedAuthorization::AccessKey(TEST_ACCESS_KEY),
-                    target: target(),
-                    device: DeviceSpecifier::Specific(
-                        DeviceId::try_from(2u32).expect("valid device id"),
-                    ),
-                },
-                request_for_device(Some(2), access_key_auth()),
+                device_2,
                 pre_keys_response(
                     test_ec_public_key_bytes(0xAA),
                     [(
@@ -1079,19 +1104,9 @@ pub mod test_cases {
                     ],
                 },
             ),
-            case_for_request(
-                "success without one-time pre-key, unrestricted access",
-                GetPreKeysArgs {
-                    auth: UserBasedAuthorization::UnrestrictedUnauthenticatedAccess,
-                    target: target(),
-                    device: DeviceSpecifier::Specific(
-                        DeviceId::try_from(2u32).expect("valid device id"),
-                    ),
-                },
-                request_for_device(
-                    Some(2),
-                    get_pre_keys_anonymous_request::Authorization::UnrestrictedAccess(()),
-                ),
+            case_for_device(
+                "success without one-time pre-key",
+                device_2,
                 pre_keys_response(
                     test_ec_public_key_bytes(0x12),
                     [(2, grpc_device_bundle(1234, 7, 0x34, None, 9, 0x78))],
@@ -1101,51 +1116,14 @@ pub mod test_cases {
                     bundles: vec![expected_bundle(2, 1234, 7, 0x34, None, 9, 0x78)],
                 },
             ),
-            case_for_request(
-                "group-send authorization",
-                GetPreKeysArgs {
-                    auth: UserBasedAuthorization::Group(group_send_token()),
-                    target: target(),
-                    device: DeviceSpecifier::AllDevices,
-                },
-                request_for_device(
-                    None,
-                    get_pre_keys_anonymous_request::Authorization::GroupSendToken(
-                        TEST_GROUP_SEND_TOKEN.to_vec(),
-                    ),
-                ),
-                GetPreKeysAnonymousResponse {
-                    response: Some(get_pre_keys_anonymous_response::Response::TargetNotFound(
-                        errors::NotFound {},
-                    )),
-                },
-                GetPreKeysOut::NotFound,
-            ),
             case(
                 "target not found",
-                GetPreKeysAnonymousResponse {
-                    response: Some(get_pre_keys_anonymous_response::Response::TargetNotFound(
-                        errors::NotFound {},
-                    )),
-                },
+                GrpcGetPreKeysResponse::TargetNotFound,
                 GetPreKeysOut::NotFound,
-            ),
-            case(
-                "failed unidentified authorization",
-                GetPreKeysAnonymousResponse {
-                    response: Some(
-                        get_pre_keys_anonymous_response::Response::FailedUnidentifiedAuthorization(
-                            errors::FailedUnidentifiedAuthorization {
-                                description: "bad access key".to_string(),
-                            },
-                        ),
-                    ),
-                },
-                GetPreKeysOut::Unauthorized,
             ),
             case(
                 "missing response",
-                GetPreKeysAnonymousResponse { response: None },
+                GrpcGetPreKeysResponse::Unset,
                 GetPreKeysOut::Unexpected,
             ),
             case(
@@ -1294,6 +1272,152 @@ pub mod test_cases {
                 GetPreKeysOut::Unexpected,
             ),
         ]
+    }
+
+    pub fn unauth_get_pre_keys_test_cases() -> Vec<
+        GrpcTestCase<
+            UnauthGetPreKeysArgs,
+            GetPreKeysAnonymousRequest,
+            GetPreKeysAnonymousResponse,
+            GetPreKeysOut,
+        >,
+    > {
+        use get_pre_keys_anonymous_request::Authorization;
+        use get_pre_keys_anonymous_response::Response;
+
+        let case = |name: &str,
+                    (auth, auth_grpc): (UserBasedAuthorization, Authorization),
+                    (device, device_grpc): (DeviceSpecifier, Option<u32>),
+                    response: Option<Response>,
+                    expected: GetPreKeysOut| GrpcTestCase {
+            name: name.to_string(),
+            method: "/org.signal.chat.keys.KeysAnonymous/GetPreKeys".to_string(),
+            request: UnauthGetPreKeysArgs {
+                auth,
+                target: target(),
+                device,
+            },
+            request_grpc: GetPreKeysAnonymousRequest {
+                request: Some(GetPreKeysRequest {
+                    target_identifier: Some(target().into()),
+                    device_id: device_grpc,
+                }),
+                authorization: Some(auth_grpc),
+            },
+            response_grpc: GetPreKeysAnonymousResponse { response },
+            response: expected,
+        };
+        let access_key = || {
+            (
+                UserBasedAuthorization::AccessKey(TEST_ACCESS_KEY),
+                Authorization::UnidentifiedAccessKey(TEST_ACCESS_KEY.to_vec()),
+            )
+        };
+        let all_devices = (DeviceSpecifier::AllDevices, None);
+        let not_found = || Some(Response::TargetNotFound(errors::NotFound {}));
+
+        let common_cases = common_get_pre_keys_cases().into_iter().map(
+            |GetPreKeysCase {
+                 name,
+                 device,
+                 device_grpc,
+                 response_grpc,
+                 expected,
+             }| {
+                case(
+                    name,
+                    access_key(),
+                    (device, device_grpc),
+                    match response_grpc {
+                        GrpcGetPreKeysResponse::PreKeys(bundles) => {
+                            Some(Response::PreKeys(bundles))
+                        }
+                        GrpcGetPreKeysResponse::TargetNotFound => not_found(),
+                        GrpcGetPreKeysResponse::Unset => None,
+                    },
+                    expected,
+                )
+            },
+        );
+
+        // The remaining cases have no equivalent for the authenticated request.
+        let anonymous_only_cases = [
+            case(
+                "unrestricted access",
+                (
+                    UserBasedAuthorization::UnrestrictedUnauthenticatedAccess,
+                    Authorization::UnrestrictedAccess(()),
+                ),
+                all_devices,
+                not_found(),
+                GetPreKeysOut::NotFound,
+            ),
+            case(
+                "group-send authorization",
+                (
+                    UserBasedAuthorization::Group(group_send_token()),
+                    Authorization::GroupSendToken(TEST_GROUP_SEND_TOKEN.to_vec()),
+                ),
+                all_devices,
+                not_found(),
+                GetPreKeysOut::NotFound,
+            ),
+            case(
+                "failed unidentified authorization",
+                access_key(),
+                all_devices,
+                Some(Response::FailedUnidentifiedAuthorization(
+                    errors::FailedUnidentifiedAuthorization {
+                        description: "bad access key".to_string(),
+                    },
+                )),
+                GetPreKeysOut::Unauthorized,
+            ),
+        ];
+
+        common_cases.chain(anonymous_only_cases).collect()
+    }
+
+    pub fn auth_get_pre_keys_test_cases()
+    -> Vec<GrpcTestCase<AuthGetPreKeysArgs, GetPreKeysRequest, GetPreKeysResponse, GetPreKeysOut>>
+    {
+        use get_pre_keys_response::Response;
+
+        common_get_pre_keys_cases()
+            .into_iter()
+            .map(
+                |GetPreKeysCase {
+                     name,
+                     device,
+                     device_grpc,
+                     response_grpc,
+                     expected,
+                 }| GrpcTestCase {
+                    name: name.to_string(),
+                    method: "/org.signal.chat.keys.Keys/GetPreKeys".to_string(),
+                    request: AuthGetPreKeysArgs {
+                        target: target(),
+                        device,
+                    },
+                    request_grpc: GetPreKeysRequest {
+                        target_identifier: Some(target().into()),
+                        device_id: device_grpc,
+                    },
+                    response_grpc: GetPreKeysResponse {
+                        response: match response_grpc {
+                            GrpcGetPreKeysResponse::PreKeys(bundles) => {
+                                Some(Response::PreKeys(bundles))
+                            }
+                            GrpcGetPreKeysResponse::TargetNotFound => {
+                                Some(Response::TargetNotFound(errors::NotFound {}))
+                            }
+                            GrpcGetPreKeysResponse::Unset => None,
+                        },
+                    },
+                    response: expected,
+                },
+            )
+            .collect()
     }
 }
 
@@ -1454,43 +1578,78 @@ mod test {
         }
     }
 
+    impl From<PreKeysNotFound> for GetPreKeysFailure {
+        fn from(PreKeysNotFound: PreKeysNotFound) -> Self {
+            Self::NotFound
+        }
+    }
+
+    fn check_get_pre_keys_result<E: Into<GetPreKeysFailure> + std::fmt::Debug>(
+        expected: test_cases::GetPreKeysOut,
+        result: Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<E>>,
+    ) {
+        use test_cases::GetPreKeysOut;
+
+        // PreKeyBundle doesn't implement Debug, so no assert_matches! here.
+        match (expected, result) {
+            (
+                GetPreKeysOut::Success {
+                    identity_key,
+                    bundles,
+                },
+                Ok((actual_identity_key, actual_bundles)),
+            ) => {
+                assert_eq!(identity_key, actual_identity_key);
+                check_expected_bundles(&bundles, &actual_bundles);
+            }
+            (GetPreKeysOut::NotFound, Err(RequestError::Other(e))) => {
+                assert!(matches!(e.into(), GetPreKeysFailure::NotFound))
+            }
+            (GetPreKeysOut::Unauthorized, Err(RequestError::Other(e))) => {
+                assert!(matches!(e.into(), GetPreKeysFailure::Unauthorized))
+            }
+            (GetPreKeysOut::Unexpected, Err(RequestError::Unexpected { .. })) => {}
+            (expected, result) => panic!(
+                "expected {}, got {}",
+                match expected {
+                    GetPreKeysOut::Success { .. } => "success",
+                    GetPreKeysOut::NotFound => "NotFound",
+                    GetPreKeysOut::Unauthorized => "Unauthorized",
+                    GetPreKeysOut::Unexpected => "Unexpected",
+                },
+                match result {
+                    // PreKeyBundle doesn't implement Debug, so the success value can't be printed.
+                    Ok(_) => "success".to_owned(),
+                    Err(e) => format!("{e:?}"),
+                }
+            ),
+        }
+    }
+
     #[test]
     fn test_get_pre_keys() {
         use test_cases::*;
         run_tests(
-            get_pre_keys_test_cases(),
+            unauth_get_pre_keys_test_cases(),
             |chat: Unauth<_>,
-             GetPreKeysArgs {
+             UnauthGetPreKeysArgs {
                  auth,
                  target,
                  device,
              }| async move { chat.get_pre_keys(auth, target, device).await },
-            |resp, result| match resp {
-                GetPreKeysOut::Success {
-                    identity_key,
-                    bundles,
-                } => {
-                    let (actual_identity_key, actual_bundles) = result.expect("success");
-                    assert_eq!(identity_key, actual_identity_key);
-                    check_expected_bundles(&bundles, &actual_bundles);
-                }
-                GetPreKeysOut::NotFound => {
-                    // PreKeyBundle doesn't implement Debug, so no assert_matches! here.
-                    assert!(matches!(
-                        result,
-                        Err(RequestError::Other(GetPreKeysFailure::NotFound))
-                    ))
-                }
-                GetPreKeysOut::Unauthorized => {
-                    assert!(matches!(
-                        result,
-                        Err(RequestError::Other(GetPreKeysFailure::Unauthorized))
-                    ))
-                }
-                GetPreKeysOut::Unexpected => {
-                    assert!(matches!(result, Err(RequestError::Unexpected { .. })))
-                }
+            check_get_pre_keys_result,
+        );
+    }
+
+    #[test]
+    fn test_auth_get_pre_keys() {
+        use test_cases::*;
+        run_tests(
+            auth_get_pre_keys_test_cases(),
+            |chat: Auth<_>, AuthGetPreKeysArgs { target, device }| async move {
+                chat.get_pre_keys(target, device).await
             },
+            check_get_pre_keys_result,
         );
     }
 

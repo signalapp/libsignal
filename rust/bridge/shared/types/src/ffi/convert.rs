@@ -1265,6 +1265,15 @@ impl SimpleArgTypeInfo for DeviceSpecifier {
         }
     }
 }
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for DeviceSpecifier {
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
+        SwiftArgConverter {
+            nice_type: "DeviceSpecifier".to_owned(),
+            converter_type: "DeviceSpecifierConverter".to_owned(),
+        }
+    }
+}
 
 impl<T: ResultTypeInfo, E> ResultTypeInfo for Result<T, E>
 where
@@ -2229,6 +2238,15 @@ impl ResultTypeInfo for PreKeysResponse {
                     .into_boxed_slice(),
             ),
         })
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for PreKeysResponse {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+        SwiftReturnConverter {
+            nice_type: "(IdentityKey, [PreKeyBundle])".to_owned(),
+            converter_type: "PreKeysResponseConverter".to_owned(),
+        }
     }
 }
 

@@ -61,7 +61,8 @@ use libsignal_net_chat::grpc::devices::{
 };
 use libsignal_net_chat::grpc::donations::{BadgeVisibility, RedeemDonationReceiptFailure};
 use libsignal_net_chat::grpc::keys::{
-    DeviceSpecifier, GetPreKeysFailure, PublicEcPreKey, PublicKemPreKey, PublicSignedEcPreKey,
+    DeviceSpecifier, GetPreKeysFailure, PreKeysNotFound, PublicEcPreKey, PublicKemPreKey,
+    PublicSignedEcPreKey,
 };
 use libsignal_net_chat::grpc::profiles::{
     AvatarCdnUrlValidationConfig, CdnUrl, ProfileDataHash, ProfileEtag,
@@ -409,9 +410,9 @@ async fn ProvisioningChatConnection_disconnect(chat: &ProvisioningChatConnection
     chat.disconnect().await
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     auth: [u8; 16],
     target: ServiceId,
     device: DeviceSpecifier,
@@ -427,9 +428,9 @@ async fn UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
     })
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     auth: GroupSendFullToken,
     target: ServiceId,
     device: DeviceSpecifier,
@@ -445,9 +446,9 @@ async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
     })
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
@@ -459,6 +460,23 @@ async fn UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
             target,
             device,
         )
+        .await?;
+    Ok(PreKeysResponse {
+        identity_key,
+        pre_key_bundles,
+    })
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_pre_keys(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    target: ServiceId,
+    device: DeviceSpecifier,
+) -> Result<PreKeysResponse, RequestError<PreKeysNotFound>> {
+    let (identity_key, pre_key_bundles) = chat
+        .require_grpc()
+        .await
+        .get_pre_keys(target, device)
         .await?;
     Ok(PreKeysResponse {
         identity_key,

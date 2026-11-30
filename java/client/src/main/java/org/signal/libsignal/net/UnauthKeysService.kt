@@ -6,7 +6,7 @@
 package org.signal.libsignal.net
 
 import org.signal.libsignal.internal.CompletableFuture
-import org.signal.libsignal.internal.Native
+import org.signal.libsignal.internal.NativeNice
 import org.signal.libsignal.internal.liftExceptions
 import org.signal.libsignal.internal.mapWithCancellation
 import org.signal.libsignal.protocol.IdentityKey
@@ -20,6 +20,29 @@ public sealed class DeviceSpecifier {
   public data class SpecificDevice(
     val deviceId: Int,
   ) : DeviceSpecifier()
+
+  /** The encoding expected by the native `getPreKeys` entry points. */
+  internal fun toNative(): Int =
+    when (this) {
+      is SpecificDevice -> {
+        require(deviceId >= 0)
+        deviceId
+      }
+
+      is AllDevices -> {
+        -1
+      }
+    }
+}
+
+/** Converts the result of the native `getPreKeys` entry points. */
+internal fun preKeysFromNative(out: Any): Pair<IdentityKey, List<PreKeyBundle>> {
+  val (publicKey, preKeyBundles) = out as Pair<*, *>
+  @Suppress("UNCHECKED_CAST") // The cast _is_ checked because Arrays don't use type erasure
+  return Pair(
+    IdentityKey(publicKey as ECPublicKey),
+    (preKeyBundles as Array<PreKeyBundle>).toList(),
+  )
 }
 
 public sealed interface GetPreKeysError : BadRequestError
@@ -30,6 +53,9 @@ public class UnauthKeysService(
   /**
    * Fetch the prekeys for a given target user
    *
+   * This is the version to use when you have some form of sealed-sender authorization for the
+   * target; otherwise, see [AuthKeysService.getPreKeys].
+   *
    * All exceptions are mapped into [RequestResult]; unexpected ones will be treated as
    * [RequestResult.ApplicationError]. A [RequestUnauthorizedException] means `auth` is not valid
    * for the target. A [ServiceIdNotFoundException] means that the requested identity or device does
@@ -39,67 +65,40 @@ public class UnauthKeysService(
     target: ServiceId,
     device: DeviceSpecifier,
     auth: UserBasedAuthorization,
-  ): CompletableFuture<RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, GetPreKeysError>> {
-    val device =
-      when (device) {
-        is DeviceSpecifier.SpecificDevice -> {
-          require(device.deviceId >= 0)
-          device.deviceId
+  ): CompletableFuture<RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, GetPreKeysError>> =
+    liftExceptions {
+      when (auth) {
+        is UserBasedAuthorization.AccessKey -> {
+          NativeNice.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+            asyncCtx = connection.tokioAsyncContext,
+            chat = connection,
+            auth = auth.bytes,
+            target = target,
+            device = device,
+          )
         }
 
-        is DeviceSpecifier.AllDevices -> {
-          -1
+        is UserBasedAuthorization.GroupSend -> {
+          NativeNice.UnauthenticatedChatConnection_get_pre_keys_group_auth(
+            asyncCtx = connection.tokioAsyncContext,
+            chat = connection,
+            auth = auth.token,
+            target = target,
+            device = device,
+          )
+        }
+
+        is UserBasedAuthorization.UnrestrictedUnauthenticatedAccess -> {
+          NativeNice.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+            asyncCtx = connection.tokioAsyncContext,
+            chat = connection,
+            target = target,
+            device = device,
+          )
         }
       }
-    return liftExceptions {
-      connection
-        .runWithContextAndConnectionHandles { asyncCtx, conn ->
-          // Suppress the warnings about java.lang.Object being inferred as the type
-          // parameter for mapWithCancellation
-          @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-          when (auth) {
-            is UserBasedAuthorization.AccessKey -> {
-              Native.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
-                asyncCtx,
-                conn,
-                auth.bytes,
-                target.toServiceIdFixedWidthBinary(),
-                device,
-              )
-            }
-
-            is UserBasedAuthorization.GroupSend -> {
-              Native.UnauthenticatedChatConnection_get_pre_keys_group_auth(
-                asyncCtx,
-                conn,
-                auth.token.serialize(),
-                target.toServiceIdFixedWidthBinary(),
-                device,
-              )
-            }
-
-            is UserBasedAuthorization.UnrestrictedUnauthenticatedAccess -> {
-              Native.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
-                asyncCtx,
-                conn,
-                target.toServiceIdFixedWidthBinary(),
-                device,
-              )
-            }
-          }
-        }.mapWithCancellation(
-          onSuccess = { out: Any ->
-            val (publicKey, preKeyBundles) = out as Pair<*, *>
-            @Suppress("UNCHECKED_CAST") // The cast _is_ checked because Arrays don't use type erasure
-            RequestResult.Success(
-              Pair(
-                IdentityKey(publicKey as ECPublicKey),
-                (preKeyBundles as Array<PreKeyBundle>).toList(),
-              ),
-            )
-          },
-          onError = { err -> err.toRequestResult<GetPreKeysError>() },
-        )
-    }
-  }
+    }.mapWithCancellation(
+      onSuccess = { RequestResult.Success(it) },
+      onError = { err -> err.toRequestResult<GetPreKeysError>() },
+    )
 }

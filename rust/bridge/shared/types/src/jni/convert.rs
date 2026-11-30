@@ -540,6 +540,17 @@ impl SimpleArgTypeInfo<'_> for DeviceSpecifier {
         }
     }
 }
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for DeviceSpecifier {
+    fn register_kt_arg_converter(_ctx: &mut KtMetadataContext) -> KtArgConverter {
+        KtArgConverter {
+            nice_type: "org.signal.libsignal.net.DeviceSpecifier".to_owned(),
+            ffi_type: "Int".to_owned(),
+            ffi_field_type_erased: ffi_field_type_erased::<Self>(),
+            converter_function: "(org.signal.libsignal.net.DeviceSpecifier::toNative)".to_owned(),
+        }
+    }
+}
 
 impl<'a> SimpleArgTypeInfo<'a> for DeviceId {
     type ArgType = <u8 as SimpleArgTypeInfo<'a>>::ArgType;
@@ -3784,6 +3795,16 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
                 pre_key_bundles => java.lang.Object,
             ) -> void),
         )
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for PreKeysResponse {
+    fn register_kt_result_converter(_ctx: &mut KtMetadataContext) -> KtReturnConverter {
+        KtReturnConverter {
+            nice_type: "Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>".to_owned(),
+            ffi_type: "Object".to_owned(),
+            converter_function: "org.signal.libsignal.net.preKeysFromNative".to_owned(),
+        }
     }
 }
 

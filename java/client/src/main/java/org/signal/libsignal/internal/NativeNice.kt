@@ -2781,6 +2781,32 @@ public object NativeNice {
       .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeyCounts>(it) }
   }
 
+  public fun AuthenticatedChatConnection_get_pre_keys(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_get_pre_keys(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
+  }
+
   public fun AuthenticatedChatConnection_get_profile(
     asyncCtx: TokioAsyncContext,
     chat: org.signal.libsignal.net.AuthenticatedChatConnection,
@@ -4041,6 +4067,90 @@ public object NativeNice {
     return ffiOut
       .makeCancelable(asyncCtx)
       .thenApply { downcastFromObject<org.signal.libsignal.net.S3UploadForm>(it) }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    auth: ByteArray,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_auth = identity(auth)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_auth,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_group_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    auth: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_auth = (org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken::getInternalContentsForJNI)(auth)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_group_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_auth,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
   }
 
   public fun UnauthenticatedChatConnection_get_product_configuration(

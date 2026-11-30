@@ -1117,6 +1117,12 @@ internal struct AnswerChallengeArgs {
 
 }
 
+internal struct AuthGetPreKeysArgs {
+    var target: ServiceId
+    var deviceId: Int32
+
+}
+
 internal enum AuthGetProfileError {
     case profileNotFound
     case profileDecodeError(logSafe: String)
@@ -1289,13 +1295,6 @@ internal enum GetMessageBackupInfoOut {
     case success(BridgeMessageBackupInfo)
     case credentialRejected
     case missingResponse
-}
-
-internal struct GetPreKeysArgs {
-    var auth: TestingUserBasedAuthorization
-    var target: ServiceId
-    var deviceId: Int32
-
 }
 
 internal enum GetPreKeysOut {
@@ -1663,6 +1662,13 @@ internal enum TestingUserBasedAuthorization {
     case unrestricted
 }
 
+internal struct UnauthGetPreKeysArgs {
+    var auth: TestingUserBasedAuthorization
+    var target: ServiceId
+    var deviceId: Int32
+
+}
+
 internal struct UnauthGetProfileArgs {
     var inner: GetProfileArgs
     var auth: UnauthProfileAuthorization
@@ -1698,6 +1704,21 @@ internal enum DerivedReturnConverterAnswerChallengeArgs: NiceReturnConverter {
         }
 
         return AnswerChallengeArgs(token: try token.get(), answer: try answer.get())
+    }
+}
+
+internal enum DerivedReturnConverterAuthGetPreKeysArgs: NiceReturnConverter {
+    typealias NiceReturn = AuthGetPreKeysArgs
+    typealias FfiReturn = SignalAuthGetPreKeysArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalAuthGetPreKeysArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let target = Result { try ServiceIdConverter.convertReturn(consuming: ffiValue.target) }
+        let device_id = Result { try IdentityResultConverter<Int32>.convertReturn(consuming: ffiValue.device_id) }
+
+        return AuthGetPreKeysArgs(target: try target.get(), deviceId: try device_id.get())
     }
 }
 
@@ -2627,24 +2648,6 @@ internal enum DerivedReturnConverterGetMessageBackupInfoOut: NiceReturnConverter
         default:
             throw SignalError.internalError("Unexpected enum tag for GetMessageBackupInfoOut: \(ffiTag)")
         }
-    }
-}
-
-internal enum DerivedReturnConverterGetPreKeysArgs: NiceReturnConverter {
-    typealias NiceReturn = GetPreKeysArgs
-    typealias FfiReturn = SignalGetPreKeysArgsFfiResult
-    static func emptyFfiReturn() -> FfiReturn {
-        SignalGetPreKeysArgsFfiResult()
-    }
-    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
-
-        let auth = Result {
-            try DerivedReturnConverterTestingUserBasedAuthorization.convertReturn(consuming: ffiValue.auth)
-        }
-        let target = Result { try ServiceIdConverter.convertReturn(consuming: ffiValue.target) }
-        let device_id = Result { try IdentityResultConverter<Int32>.convertReturn(consuming: ffiValue.device_id) }
-
-        return GetPreKeysArgs(auth: try auth.get(), target: try target.get(), deviceId: try device_id.get())
     }
 }
 
@@ -4019,6 +4022,24 @@ internal enum DerivedReturnConverterTestingUserBasedAuthorization: NiceReturnCon
     }
 }
 
+internal enum DerivedReturnConverterUnauthGetPreKeysArgs: NiceReturnConverter {
+    typealias NiceReturn = UnauthGetPreKeysArgs
+    typealias FfiReturn = SignalUnauthGetPreKeysArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalUnauthGetPreKeysArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let auth = Result {
+            try DerivedReturnConverterTestingUserBasedAuthorization.convertReturn(consuming: ffiValue.auth)
+        }
+        let target = Result { try ServiceIdConverter.convertReturn(consuming: ffiValue.target) }
+        let device_id = Result { try IdentityResultConverter<Int32>.convertReturn(consuming: ffiValue.device_id) }
+
+        return UnauthGetPreKeysArgs(auth: try auth.get(), target: try target.get(), deviceId: try device_id.get())
+    }
+}
+
 internal enum DerivedReturnConverterUnauthGetProfileArgs: NiceReturnConverter {
     typealias NiceReturn = UnauthGetProfileArgs
     typealias FfiReturn = SignalUnauthGetProfileArgsFfiResult
@@ -4935,6 +4956,20 @@ internal enum NativeTestingNice {
             .convertReturn(consuming: rawOutput)
 
     }
+    internal static func TESTING_AuthGetPreKeysTests() throws -> [GrpcTestCase<AuthGetPreKeysArgs, GetPreKeysOut>] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterAuthGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_auth_get_pre_keys_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterAuthGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut
+        >.convertReturn(consuming: rawOutput)
+
+    }
     internal static func TESTING_BackupDeleteAllTests() throws -> [GrpcTestCase<Void, SimpleBackupTestOut>] {
         var rawOutput = GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterSimpleBackupTestOut>
             .emptyFfiReturn()
@@ -5534,19 +5569,6 @@ internal enum NativeTestingNice {
         return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterBridgePreKeyCounts>.convertReturn(
             consuming: rawOutput
         )
-
-    }
-    internal static func TESTING_GetPreKeysTests() throws -> [GrpcTestCase<GetPreKeysArgs, GetPreKeysOut>] {
-        var rawOutput = GrpcTestCaseVecConverter<
-            DerivedReturnConverterGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut
-        >.emptyFfiReturn()
-        try checkError(
-            SignalFfi.signal_testing_get_pre_keys_tests(
-                &rawOutput,
-            )
-        )
-        return try GrpcTestCaseVecConverter<DerivedReturnConverterGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut>
-            .convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_GetProductConfigurationTests() throws -> [GrpcTestCase<
@@ -6350,6 +6372,20 @@ internal enum NativeTestingNice {
                 }
             }
         return try DataConverter.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_UnauthGetPreKeysTests() throws -> [GrpcTestCase<UnauthGetPreKeysArgs, GetPreKeysOut>] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterUnauthGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_unauth_get_pre_keys_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterUnauthGetPreKeysArgs, DerivedReturnConverterGetPreKeysOut
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_UnauthGetProfileTests() throws -> [GrpcTestCase<

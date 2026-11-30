@@ -851,15 +851,17 @@ mod remote_derives {
     }
 
     #[derive(BridgedAsValue)]
-    pub struct GetPreKeysArgs {
+    pub struct UnauthGetPreKeysArgs {
         pub auth: TestingUserBasedAuthorization,
         pub target: ServiceId,
         pub device_id: i32,
     }
 
-    impl From<libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs> for GetPreKeysArgs {
-        fn from(value: libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs) -> Self {
-            let libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs {
+    impl From<libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs>
+        for UnauthGetPreKeysArgs
+    {
+        fn from(value: libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs) -> Self {
+            let libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs {
                 auth,
                 target,
                 device,
@@ -867,13 +869,34 @@ mod remote_derives {
             Self {
                 auth: auth.into(),
                 target,
-                // The app-language test harnesses interpret a negative device ID as "all
-                // devices"; `-1` is the sole sentinel produced by this bridge.
-                device_id: match device {
-                    DeviceSpecifier::AllDevices => -1,
-                    DeviceSpecifier::Specific(id) => i32::from(u8::from(id)),
-                },
+                device_id: testing_device_id(device),
             }
+        }
+    }
+
+    #[derive(BridgedAsValue)]
+    pub struct AuthGetPreKeysArgs {
+        pub target: ServiceId,
+        pub device_id: i32,
+    }
+
+    impl From<libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs> for AuthGetPreKeysArgs {
+        fn from(value: libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs) -> Self {
+            let libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs { target, device } =
+                value;
+            Self {
+                target,
+                device_id: testing_device_id(device),
+            }
+        }
+    }
+
+    /// The app-language test harnesses interpret a negative device ID as "all devices"; `-1` is
+    /// the sole sentinel produced by this bridge.
+    fn testing_device_id(device: DeviceSpecifier) -> i32 {
+        match device {
+            DeviceSpecifier::AllDevices => -1,
+            DeviceSpecifier::Specific(id) => i32::from(u8::from(id)),
         }
     }
 
@@ -1633,9 +1656,14 @@ fn TESTING_GetDevicesTests() -> GrpcTestCases<(), remote_derives::GetDevicesOut>
     libsignal_net_chat::grpc::devices::test_cases::get_devices_test_cases().into()
 }
 #[bridge_fn(nice = true)]
-fn TESTING_GetPreKeysTests()
--> GrpcTestCases<remote_derives::GetPreKeysArgs, remote_derives::GetPreKeysOut> {
-    libsignal_net_chat::grpc::keys::test_cases::get_pre_keys_test_cases().into()
+fn TESTING_UnauthGetPreKeysTests()
+-> GrpcTestCases<remote_derives::UnauthGetPreKeysArgs, remote_derives::GetPreKeysOut> {
+    libsignal_net_chat::grpc::keys::test_cases::unauth_get_pre_keys_test_cases().into()
+}
+#[bridge_fn(nice = true)]
+fn TESTING_AuthGetPreKeysTests()
+-> GrpcTestCases<remote_derives::AuthGetPreKeysArgs, remote_derives::GetPreKeysOut> {
+    libsignal_net_chat::grpc::keys::test_cases::auth_get_pre_keys_test_cases().into()
 }
 // setPushToken is only bridged where each token kind is used: APNs for Swift
 // and FCM for Java. (Desktop never sets a push token.)

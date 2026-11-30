@@ -7677,6 +7677,34 @@ internal enum NativeNice {
         return try DerivedReturnConverterBridgePreKeyCounts.convertReturn(consuming: rawOutput)
 
     }
+    internal static func AuthenticatedChatConnection_get_pre_keys(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+        let rawOutput: PreKeysResponseConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        ServiceIdConverter.convertArgBorrowed(target) { targetFfi in
+                            DeviceSpecifierConverter.convertArgBorrowed(device) { deviceFfi in
+                                SignalFfi.signal_authenticated_chat_connection_get_pre_keys(
+                                    promiseFfi,
+                                    asyncContextFfi.const(),
+                                    chatFfi,
+                                    targetFfi,
+                                    deviceFfi,
+                                )
+                            }
+                        }
+                    }
+            }
+        return try PreKeysResponseConverter.convertReturn(consuming: rawOutput)
+
+    }
     internal static func AuthenticatedChatConnection_get_profile(
         asyncContext: TokioAsyncContext,
         chat: AuthenticatedChatConnection,
@@ -9404,6 +9432,98 @@ internal enum NativeNice {
                     }
             }
         return try DerivedReturnConverterS3UploadFormInternal.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        auth: Data,
+        target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+        let rawOutput: PreKeysResponseConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        FixedByteArrayConverter<FixedByteArrayHelper16>.convertArgBorrowed(auth) { authFfi in
+                            ServiceIdConverter.convertArgBorrowed(target) { targetFfi in
+                                DeviceSpecifierConverter.convertArgBorrowed(device) { deviceFfi in
+                                    SignalFfi.signal_unauthenticated_chat_connection_get_pre_keys_access_key_auth(
+                                        promiseFfi,
+                                        asyncContextFfi.const(),
+                                        chatFfi,
+                                        authFfi,
+                                        targetFfi,
+                                        deviceFfi,
+                                    )
+                                }
+                            }
+                        }
+                    }
+            }
+        return try PreKeysResponseConverter.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_get_pre_keys_group_auth(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        auth: GroupSendFullToken,
+        target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+        let rawOutput: PreKeysResponseConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        ByteArrayConverter<GroupSendFullToken>.convertArgBorrowed(auth) { authFfi in
+                            ServiceIdConverter.convertArgBorrowed(target) { targetFfi in
+                                DeviceSpecifierConverter.convertArgBorrowed(device) { deviceFfi in
+                                    SignalFfi.signal_unauthenticated_chat_connection_get_pre_keys_group_auth(
+                                        promiseFfi,
+                                        asyncContextFfi.const(),
+                                        chatFfi,
+                                        authFfi,
+                                        targetFfi,
+                                        deviceFfi,
+                                    )
+                                }
+                            }
+                        }
+                    }
+            }
+        return try PreKeysResponseConverter.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+        let rawOutput: PreKeysResponseConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        ServiceIdConverter.convertArgBorrowed(target) { targetFfi in
+                            DeviceSpecifierConverter.convertArgBorrowed(device) { deviceFfi in
+                                SignalFfi.signal_unauthenticated_chat_connection_get_pre_keys_unrestricted_auth(
+                                    promiseFfi,
+                                    asyncContextFfi.const(),
+                                    chatFfi,
+                                    targetFfi,
+                                    deviceFfi,
+                                )
+                            }
+                        }
+                    }
+            }
+        return try PreKeysResponseConverter.convertReturn(consuming: rawOutput)
 
     }
     internal static func UnauthenticatedChatConnection_get_product_configuration(

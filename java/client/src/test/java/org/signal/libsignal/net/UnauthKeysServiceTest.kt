@@ -22,7 +22,7 @@ class UnauthKeysServiceTest {
   fun testGetPreKeys() =
     runTest {
       GrpcTestCase.runTests(
-        NativeTestingNice.TESTING_GetPreKeysTests(),
+        NativeTestingNice.TESTING_UnauthGetPreKeysTests(),
         newConnection = { tokioAsyncContext, listener ->
           UnauthenticatedChatConnection.fakeConnect(
             tokioAsyncContext,
@@ -52,28 +52,34 @@ class UnauthKeysServiceTest {
             auth,
           )
         },
-        check = { expected, actual ->
-          when (expected) {
-            is GetPreKeysOut.Success -> {
-              val (identityKey, bundles) =
-                assertIs<RequestResult.Success<Pair<IdentityKey, List<PreKeyBundle>>>>(actual).result
-              assertContentEquals(expected.identityKey, identityKey.serialize())
-              assertEquals(expected.bundleCount, bundles.size)
-            }
-
-            GetPreKeysOut.NotFound -> {
-              assertIs<ServiceIdNotFoundException>(assertIs<RequestResult.NonSuccess<GetPreKeysError>>(actual).error)
-            }
-
-            GetPreKeysOut.Unauthorized -> {
-              assertIs<RequestUnauthorizedException>(assertIs<RequestResult.NonSuccess<GetPreKeysError>>(actual).error)
-            }
-
-            GetPreKeysOut.Unexpected -> {
-              assertIs<RequestResult.ApplicationError>(actual)
-            }
-          }
-        },
+        check = ::checkGetPreKeysResult,
       )
     }
+}
+
+/** Shared by the tests for [UnauthKeysService.getPreKeys] and [AuthKeysService.getPreKeys]. */
+internal fun checkGetPreKeysResult(
+  expected: GetPreKeysOut,
+  actual: RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, GetPreKeysError>,
+) {
+  when (expected) {
+    is GetPreKeysOut.Success -> {
+      val (identityKey, bundles) =
+        assertIs<RequestResult.Success<Pair<IdentityKey, List<PreKeyBundle>>>>(actual).result
+      assertContentEquals(expected.identityKey, identityKey.serialize())
+      assertEquals(expected.bundleCount, bundles.size)
+    }
+
+    GetPreKeysOut.NotFound -> {
+      assertIs<ServiceIdNotFoundException>(assertIs<RequestResult.NonSuccess<GetPreKeysError>>(actual).error)
+    }
+
+    GetPreKeysOut.Unauthorized -> {
+      assertIs<RequestUnauthorizedException>(assertIs<RequestResult.NonSuccess<GetPreKeysError>>(actual).error)
+    }
+
+    GetPreKeysOut.Unexpected -> {
+      assertIs<RequestResult.ApplicationError>(actual)
+    }
+  }
 }

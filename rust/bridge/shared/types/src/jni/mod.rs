@@ -1488,6 +1488,12 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::keys::GetPreKeys
     }
 }
 
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::keys::PreKeysNotFound {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.ServiceIdNotFoundException")
+    }
+}
+
 impl MessageOnlyExceptionJniError
     for libsignal_net_chat::grpc::backups::RedeemBackupReceiptFailure
 {
