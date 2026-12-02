@@ -948,7 +948,9 @@ where
     }
 }
 
-internal enum ProfileKeyVersionArgConverter<Inner: NiceArgConverter>: NiceArgConverter where Inner.NiceArg == Data {
+internal enum ProfileKeyVersionArgConverter: NiceArgConverter {
+    typealias Inner = FixedByteArrayConverter<FixedByteArrayHelper64>
+
     typealias NiceArg = ProfileKeyVersion
     typealias FfiArg = Inner.FfiArg
     typealias KeepAlive = Inner.KeepAlive
@@ -965,8 +967,9 @@ internal enum ProfileKeyVersionArgConverter<Inner: NiceArgConverter>: NiceArgCon
     }
 }
 
-internal enum ProfileKeyVersionReturnConverter<Inner: NiceReturnConverter>: NiceReturnConverter
-where Inner.NiceReturn == Data {
+internal enum ProfileKeyVersionReturnConverter: NiceReturnConverter {
+    typealias Inner = FixedByteArrayConverter<FixedByteArrayHelper64>
+
     typealias NiceReturn = ProfileKeyVersion
     typealias FfiReturn = Inner.FfiReturn
 
@@ -979,8 +982,9 @@ where Inner.NiceReturn == Data {
     }
 }
 
-internal enum IdentityKeyResultConverter<Inner: NiceReturnConverter>: NiceReturnConverter
-where Inner.NiceReturn == PublicKey {
+internal enum IdentityKeyResultConverter: NiceReturnConverter {
+    typealias Inner = BridgeHandleConverter<SignalMutPointerPublicKey, PublicKey>
+
     typealias NiceReturn = IdentityKey
     typealias FfiReturn = Inner.FfiReturn
 

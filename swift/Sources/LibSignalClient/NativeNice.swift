@@ -5441,11 +5441,7 @@ internal enum DerivedReturnConverterFetchedProfile: NiceReturnConverter {
             try OptionalReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper32>, SignalOptionalOfc_uchar32>
                 .convertReturn(consuming: ffiValue.v2_data_hash)
         }
-        let identity_key = Result {
-            try IdentityKeyResultConverter<BridgeHandleConverter<SignalMutPointerPublicKey, PublicKey>>.convertReturn(
-                consuming: ffiValue.identity_key
-            )
-        }
+        let identity_key = Result { try IdentityKeyResultConverter.convertReturn(consuming: ffiValue.identity_key) }
         let unidentified_access_key_fingerprint = Result {
             try OptionalReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper32>, SignalOptionalOfc_uchar32>
                 .convertReturn(consuming: ffiValue.unidentified_access_key_fingerprint)
@@ -8365,9 +8361,7 @@ internal enum NativeNice {
                                             expected_current_data_hash
                                         ) { expected_current_data_hashFfi in
                                             OptionalArgConverter<
-                                                ProfileKeyVersionArgConverter<
-                                                    FixedByteArrayConverter<FixedByteArrayHelper64>
-                                                >, SignalOptionalOfPtrToc_uchar64
+                                                ProfileKeyVersionArgConverter, SignalOptionalOfPtrToc_uchar64
                                             >.convertArgBorrowed(expected_current_profile_key_version) {
                                                 expected_current_profile_key_versionFfi in
                                                 BridgeHandleRefConverter<
@@ -8746,20 +8740,16 @@ internal enum NativeNice {
         err: SignalFfiErrorRef?,
     ) throws -> ProfileKeyVersion? {
         try IdentityArgConverter<SignalFfiErrorRef?>.convertArgBorrowed(err) { errFfi in
-            var rawOutput = OptionalReturnConverter<
-                ProfileKeyVersionReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper64>>,
-                SignalOptionalOfc_uchar64
-            >.emptyFfiReturn()
+            var rawOutput = OptionalReturnConverter<ProfileKeyVersionReturnConverter, SignalOptionalOfc_uchar64>
+                .emptyFfiReturn()
             try checkError(
                 SignalFfi.signal_error_get_current_profile_version(
                     &rawOutput,
                     errFfi,
                 )
             )
-            return try OptionalReturnConverter<
-                ProfileKeyVersionReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper64>>,
-                SignalOptionalOfc_uchar64
-            >.convertReturn(consuming: rawOutput)
+            return try OptionalReturnConverter<ProfileKeyVersionReturnConverter, SignalOptionalOfc_uchar64>
+                .convertReturn(consuming: rawOutput)
         }
 
     }

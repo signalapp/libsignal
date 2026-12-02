@@ -3748,10 +3748,9 @@ internal enum DerivedReturnConverterSetProfileArgs: NiceReturnConverter {
                 .convertReturn(consuming: ffiValue.expected_current_data_hash)
         }
         let expected_current_profile_key_version = Result {
-            try OptionalReturnConverter<
-                ProfileKeyVersionReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper64>>,
-                SignalOptionalOfc_uchar64
-            >.convertReturn(consuming: ffiValue.expected_current_profile_key_version)
+            try OptionalReturnConverter<ProfileKeyVersionReturnConverter, SignalOptionalOfc_uchar64>.convertReturn(
+                consuming: ffiValue.expected_current_profile_key_version
+            )
         }
         let avatar_cdn_config_valid_urls = Result {
             try ArrayReturnConverter<StringConverter, SignalOwnedBufferOfMaxAlignedCStringPtr>.convertReturn(
@@ -3791,10 +3790,7 @@ internal enum DerivedReturnConverterSetProfileError: NiceReturnConverter {
             return SetProfileError.expectedDataWriteConflict
         case SignalSetProfileErrorFfiResultExpectedVersionWriteConflict:
             let current_profile_version = Result {
-                try OptionalReturnConverter<
-                    ProfileKeyVersionReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper64>>,
-                    SignalOptionalOfc_uchar64
-                >.convertReturn(
+                try OptionalReturnConverter<ProfileKeyVersionReturnConverter, SignalOptionalOfc_uchar64>.convertReturn(
                     consuming: ffiValue.expected_version_write_conflict.current_profile_version
                 )
             }

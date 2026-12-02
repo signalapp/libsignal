@@ -846,11 +846,10 @@ impl SimpleArgTypeInfo for ProfileKeyVersion {
 }
 #[cfg(feature = "metadata")]
 impl NiceArgConverter for ProfileKeyVersion {
-    fn register_swift_arg_converter(ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
-        let inner = <[u8; PROFILE_KEY_VERSION_ENCODED_LEN]>::register_swift_arg_converter(ctx);
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
         SwiftArgConverter {
             nice_type: "ProfileKeyVersion".into(),
-            converter_type: format!("ProfileKeyVersionArgConverter<{}>", inner.converter_type),
+            converter_type: "ProfileKeyVersionArgConverter".into(),
         }
     }
 }
@@ -863,11 +862,10 @@ impl ResultTypeInfo for ProfileKeyVersion {
 }
 #[cfg(feature = "metadata")]
 impl NiceResultConverter for ProfileKeyVersion {
-    fn register_swift_result_converter(ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
-        let inner = <[u8; PROFILE_KEY_VERSION_ENCODED_LEN]>::register_swift_result_converter(ctx);
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
         SwiftReturnConverter {
             nice_type: "ProfileKeyVersion".into(),
-            converter_type: format!("ProfileKeyVersionReturnConverter<{}>", inner.converter_type),
+            converter_type: "ProfileKeyVersionReturnConverter".into(),
         }
     }
 }
@@ -2259,14 +2257,10 @@ impl ResultTypeInfo for IdentityKey {
 }
 #[cfg(feature = "metadata")]
 impl NiceResultConverter for IdentityKey {
-    fn register_swift_result_converter(ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
         SwiftReturnConverter {
             nice_type: "IdentityKey".into(),
-            converter_type: format!(
-                "IdentityKeyResultConverter<{}>",
-                <PublicKey as NiceResultConverter>::register_swift_result_converter(ctx)
-                    .converter_type
-            ),
+            converter_type: "IdentityKeyResultConverter".into(),
         }
     }
 }
