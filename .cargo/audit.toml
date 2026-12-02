@@ -4,5 +4,4 @@ ignore = [
     "RUSTSEC-2025-0141", # bincode is unmaintained, used by zkgroup
     "RUSTSEC-2026-0173", # proc-macro-error2 is unmaintained, only pulled by libcrux for cfg(hax)
     "RUSTSEC-2026-0543", # chrono is unmaintained, used by pbjson-types and attest
-    "RUSTSEC-2026-0620", # curve25519-dalek 4 is used by snow when testing
 ]
