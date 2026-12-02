@@ -5305,6 +5305,7 @@ SignalFfiError* signal_backup_auth_credential_request_context_receive_response(
   SignalBorrowedBuffer context_bytes,
   SignalBorrowedBuffer response_bytes,
   uint64_t expected_redemption_time,
+  uint8_t expected_credential_type,
   SignalBorrowedBuffer params_bytes
 );
 SignalFfiError* signal_backup_auth_credential_request_issue_deterministic(
@@ -5887,7 +5888,7 @@ SignalFfiError* signal_expiring_profile_key_credential_get_expiration_time(
 SignalFfiError* signal_expiring_profile_key_credential_response_check_valid_contents(
   SignalBorrowedBuffer buffer
 );
-void signal_ffi_version_0_108_9(void);
+void signal_ffi_version_0_109_0(void);
 SignalFfiError* signal_fingerprint_clone(
   SignalMutPointerFingerprint* new_obj,
   SignalConstPointerFingerprint obj

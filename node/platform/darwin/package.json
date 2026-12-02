@@ -1,6 +1,6 @@
 {
   "name": "@signalapp/libsignal-client-darwin",
-  "version": "0.108.9",
+  "version": "0.109.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/signalapp/libsignal.git"

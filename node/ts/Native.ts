@@ -2103,6 +2103,7 @@ type NativeFunctions = {
     context_bytes: Bytes,
     response_bytes: Bytes,
     expected_redemption_time: Timestamp,
+    expected_credential_type: number,
     params_bytes: Bytes
   ) => Bytes;
   BackupAuthCredentialRequest_CheckValidContents: (

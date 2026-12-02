@@ -44,8 +44,19 @@ public final class BackupAuthCredentialRequestContext extends ByteArray {
     }
   }
 
+  /**
+   * Validates and unblinds a credential issued by the chat server.
+   *
+   * @param timestamp the redemption time the credential was requested for
+   * @param type the type of credential this context's backup ID was registered for
+   * @throws VerificationFailedException if the response is invalid or does not match {@code
+   *     timestamp} and {@code type}
+   */
   public BackupAuthCredential receiveResponse(
-      BackupAuthCredentialResponse response, Instant timestamp, GenericServerPublicParams params)
+      BackupAuthCredentialResponse response,
+      Instant timestamp,
+      BackupCredentialType type,
+      GenericServerPublicParams params)
       throws VerificationFailedException {
     final byte[] newContents =
         filterExceptions(
@@ -55,6 +66,7 @@ public final class BackupAuthCredentialRequestContext extends ByteArray {
                     getInternalContentsForJNI(),
                     response.getInternalContentsForJNI(),
                     timestamp.getEpochSecond(),
+                    type.getValue(),
                     params.getInternalContentsForJNI()));
 
     try {

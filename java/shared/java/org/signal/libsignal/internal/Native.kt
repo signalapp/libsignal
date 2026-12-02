@@ -833,6 +833,7 @@ internal object Native {
     contextBytes: ByteArray,
     responseBytes: ByteArray,
     expectedRedemptionTime: Long,
+    expectedCredentialType: Int,
     paramsBytes: ByteArray,
   ): ByteArray
 
