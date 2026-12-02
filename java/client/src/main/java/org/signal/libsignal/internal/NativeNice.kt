@@ -626,6 +626,18 @@ public sealed class UnauthProfileAuthorization {
   ) : UnauthProfileAuthorization()
 }
 
+public sealed class UserBasedAuthorizationInternal {
+  public data class AccessKey(
+    public val _0: ByteArray,
+  ) : UserBasedAuthorizationInternal()
+
+  public data class GroupSend(
+    public val _0: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
+  ) : UserBasedAuthorizationInternal()
+
+  public data object UnrestrictedUnauthenticatedAccess : UserBasedAuthorizationInternal()
+}
+
 public object AccountEntitlements_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2303,6 +2315,57 @@ public fun UnauthProfileAuthorization.toFfiArgTypeObject(): Object =
     when (this) {
       is UnauthProfileAuthorization.AccessKey -> this.toFfiArgType()
       is UnauthProfileAuthorization.GroupSend -> this.toFfiArgType()
+    },
+  )
+
+public sealed class UserBasedAuthorizationInternal_FfiArgType
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
+public class UserBasedAuthorizationInternal_AccessKey_FfiArgType : UserBasedAuthorizationInternal_FfiArgType {
+  @CalledFromNative
+  internal val _0: Any?
+  internal constructor(
+    _0: Any?,
+  ) {
+    this._0 = _0
+  }
+}
+
+public fun UserBasedAuthorizationInternal.AccessKey.toFfiArgType(): UserBasedAuthorizationInternal_AccessKey_FfiArgType =
+  UserBasedAuthorizationInternal_AccessKey_FfiArgType(
+    _0 = identity(_0),
+  )
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
+public class UserBasedAuthorizationInternal_GroupSend_FfiArgType : UserBasedAuthorizationInternal_FfiArgType {
+  @CalledFromNative
+  internal val _0: Any?
+  internal constructor(
+    _0: Any?,
+  ) {
+    this._0 = _0
+  }
+}
+
+public fun UserBasedAuthorizationInternal.GroupSend.toFfiArgType(): UserBasedAuthorizationInternal_GroupSend_FfiArgType =
+  UserBasedAuthorizationInternal_GroupSend_FfiArgType(
+    _0 = (org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken::getInternalContentsForJNI)(_0),
+  )
+
+@CalledFromNative
+public object UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType : UserBasedAuthorizationInternal_FfiArgType()
+
+public fun UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess.toFfiArgType(): UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType =
+  UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType
+
+public fun UserBasedAuthorizationInternal.toFfiArgTypeObject(): Object =
+  convertToObject(
+    when (this) {
+      is UserBasedAuthorizationInternal.AccessKey -> this.toFfiArgType()
+      is UserBasedAuthorizationInternal.GroupSend -> this.toFfiArgType()
+      is UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess -> this.toFfiArgType()
     },
   )
 
@@ -4067,6 +4130,33 @@ public object NativeNice {
     return ffiOut
       .makeCancelable(asyncCtx)
       .thenApply { downcastFromObject<org.signal.libsignal.net.S3UploadForm>(it) }
+  }
+
+  public fun UnauthenticatedChatConnection_get_capabilities(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    aci: org.signal.libsignal.protocol.ServiceId.Aci,
+    auth: org.signal.libsignal.internal.UserBasedAuthorizationInternal,
+  ): CompletableFuture<List<org.signal.libsignal.internal.DeviceCapabilityInternal>> {
+    val ffi_chat = identity(chat)
+    val ffi_aci = (org.signal.libsignal.protocol.ServiceId.Aci::toServiceIdFixedWidthBinary)(aci)
+    val ffi_auth = (org.signal.libsignal.internal.UserBasedAuthorizationInternal::toFfiArgTypeObject)(auth)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_capabilities(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_aci,
+          ffi_auth,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.DeviceCapabilityInternal>({
+          downcastFromObject<org.signal.libsignal.internal.DeviceCapabilityInternal>(it)
+        })(it)
+      }
   }
 
   public fun UnauthenticatedChatConnection_get_pre_keys_access_key_auth(

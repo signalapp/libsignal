@@ -72,9 +72,10 @@ pub enum AllowRateLimitChallenges {
 /// Authorization for requests on unauthenticated connections involving other users.
 ///
 /// For multi-recipient messages, see [messages::MultiRecipientSendAuthorization].
+#[derive(Clone)]
 pub enum UserBasedAuthorization {
     AccessKey([u8; zkgroup::ACCESS_KEY_LEN]),
-    Group(zkgroup::groups::GroupSendFullToken),
+    GroupSend(zkgroup::groups::GroupSendFullToken),
     UnrestrictedUnauthenticatedAccess,
 }
 

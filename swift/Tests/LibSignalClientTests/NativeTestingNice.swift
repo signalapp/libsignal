@@ -1662,6 +1662,22 @@ internal enum TestingUserBasedAuthorization {
     case unrestricted
 }
 
+internal struct UnauthGetCapabilitiesArgs {
+    var aci: Aci
+    var auth: UserBasedAuthorization
+
+}
+
+internal enum UnauthGetCapabilitiesError {
+    case accountNotFound
+    case failedUnidentifiedAuthorization
+}
+
+internal enum UnauthGetCapabilitiesOut {
+    case success([DeviceCapability])
+    case failure(UnauthGetCapabilitiesError)
+}
+
 internal struct UnauthGetPreKeysArgs {
     var auth: TestingUserBasedAuthorization
     var target: ServiceId
@@ -4022,6 +4038,74 @@ internal enum DerivedReturnConverterTestingUserBasedAuthorization: NiceReturnCon
     }
 }
 
+internal enum DerivedReturnConverterUnauthGetCapabilitiesArgs: NiceReturnConverter {
+    typealias NiceReturn = UnauthGetCapabilitiesArgs
+    typealias FfiReturn = SignalUnauthGetCapabilitiesArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalUnauthGetCapabilitiesArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let aci = Result { try AciConverter.convertReturn(consuming: ffiValue.aci) }
+        let auth = Result {
+            try DerivedReturnConverterUserBasedAuthorizationInternal.convertReturn(consuming: ffiValue.auth)
+        }
+
+        return UnauthGetCapabilitiesArgs(aci: try aci.get(), auth: try auth.get())
+    }
+}
+
+internal enum DerivedReturnConverterUnauthGetCapabilitiesError: NiceReturnConverter {
+    typealias NiceReturn = UnauthGetCapabilitiesError
+    typealias FfiReturn = SignalUnauthGetCapabilitiesErrorFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalUnauthGetCapabilitiesErrorFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound:
+            return UnauthGetCapabilitiesError.accountNotFound
+        case SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization:
+            return UnauthGetCapabilitiesError.failedUnidentifiedAuthorization
+        default:
+            throw SignalError.internalError("Unexpected enum tag for UnauthGetCapabilitiesError: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterUnauthGetCapabilitiesOut: NiceReturnConverter {
+    typealias NiceReturn = UnauthGetCapabilitiesOut
+    typealias FfiReturn = SignalUnauthGetCapabilitiesOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalUnauthGetCapabilitiesOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalUnauthGetCapabilitiesOutFfiResultSuccess:
+            let _0 = Result {
+                try ArrayReturnConverter<
+                    DerivedReturnConverterDeviceCapabilityInternal,
+                    SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult
+                >.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return UnauthGetCapabilitiesOut.success(try _0.get())
+        case SignalUnauthGetCapabilitiesOutFfiResultFailure:
+            let _0 = Result {
+                try DerivedReturnConverterUnauthGetCapabilitiesError.convertReturn(
+                    consuming: ffiValue.failure._0
+                )
+            }
+            return UnauthGetCapabilitiesOut.failure(try _0.get())
+        default:
+            throw SignalError.internalError("Unexpected enum tag for UnauthGetCapabilitiesOut: \(ffiTag)")
+        }
+    }
+}
+
 internal enum DerivedReturnConverterUnauthGetPreKeysArgs: NiceReturnConverter {
     typealias NiceReturn = UnauthGetPreKeysArgs
     typealias FfiReturn = SignalUnauthGetPreKeysArgsFfiResult
@@ -4139,6 +4223,37 @@ internal enum DerivedReturnConverterUnauthProfileAuthorization: NiceReturnConver
             return UnauthProfileAuthorization.groupSend(try _0.get())
         default:
             throw SignalError.internalError("Unexpected enum tag for UnauthProfileAuthorization: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterUserBasedAuthorizationInternal: NiceReturnConverter {
+    typealias NiceReturn = UserBasedAuthorization
+    typealias FfiReturn = SignalUserBasedAuthorizationInternalFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalUserBasedAuthorizationInternalFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalUserBasedAuthorizationInternalFfiResultAccessKey:
+            let _0 = Result {
+                try FixedByteArrayConverter<FixedByteArrayHelper16>.convertReturn(
+                    consuming: ffiValue.access_key._0
+                )
+            }
+            return UserBasedAuthorization.accessKey(try _0.get())
+        case SignalUserBasedAuthorizationInternalFfiResultGroupSend:
+            let _0 = Result {
+                try ByteArrayConverter<GroupSendFullToken>.convertReturn(
+                    consuming: ffiValue.group_send._0
+                )
+            }
+            return UserBasedAuthorization.groupSend(try _0.get())
+        case SignalUserBasedAuthorizationInternalFfiResultUnrestrictedUnauthenticatedAccess:
+            return UserBasedAuthorization.unrestrictedUnauthenticatedAccess
+        default:
+            throw SignalError.internalError("Unexpected enum tag for UserBasedAuthorizationInternal: \(ffiTag)")
         }
     }
 }
@@ -6372,6 +6487,22 @@ internal enum NativeTestingNice {
                 }
             }
         return try DataConverter.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_UnauthGetCapabilitiesTests() throws -> [GrpcTestCase<
+        UnauthGetCapabilitiesArgs, UnauthGetCapabilitiesOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterUnauthGetCapabilitiesArgs, DerivedReturnConverterUnauthGetCapabilitiesOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_unauth_get_capabilities_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterUnauthGetCapabilitiesArgs, DerivedReturnConverterUnauthGetCapabilitiesOut
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_UnauthGetPreKeysTests() throws -> [GrpcTestCase<UnauthGetPreKeysArgs, GetPreKeysOut>] {

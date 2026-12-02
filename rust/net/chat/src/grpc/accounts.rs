@@ -1262,27 +1262,7 @@ impl<T: GrpcServiceProvider> Auth<T> {
         let capabilities = capabilities.ok_or_else(|| RequestError::Unexpected {
             log_safe: "missing capabilities".to_owned(),
         })?;
-        // prost already filters out values that aren't in the proto enum:
-        // https://github.com/tokio-rs/prost/blob/v0.14.4/prost-derive/src/field/scalar.rs#L328-L344
-        let converted = capabilities
-            .capabilities()
-            .filter_map(|capability| DeviceCapability::try_from(capability).ok())
-            .collect::<HashSet<_>>();
-        if capabilities.capabilities.len() != converted.len() {
-            use libsignal_net_grpc::proto::chat::common::DeviceCapability as GrpcDeviceCapability;
-            let server_values = capabilities
-                .capabilities
-                .iter()
-                .copied()
-                .collect::<HashSet<_>>();
-            let supported_values = converted
-                .iter()
-                .map(|x| GrpcDeviceCapability::from(*x) as i32)
-                .collect::<HashSet<_>>();
-            let diff = server_values.difference(&supported_values);
-            log::warn!("Unsupported capabilities in server response: {:?}", diff);
-        }
-        Ok(converted)
+        Ok(capabilities_hash_set_from_grpc(capabilities))
     }
 
     pub async fn answer_challenge(
@@ -1313,6 +1293,32 @@ impl<T: GrpcServiceProvider> Auth<T> {
                 .into_inner();
         Ok(success)
     }
+}
+
+pub(crate) fn capabilities_hash_set_from_grpc(
+    capabilities: libsignal_net_grpc::proto::chat::account::Capabilities,
+) -> HashSet<DeviceCapability> {
+    // prost already filters out values that aren't in the proto enum:
+    // https://github.com/tokio-rs/prost/blob/v0.14.4/prost-derive/src/field/scalar.rs#L328-L344
+    let converted = capabilities
+        .capabilities()
+        .filter_map(|capability| DeviceCapability::try_from(capability).ok())
+        .collect::<HashSet<_>>();
+    if capabilities.capabilities.len() != converted.len() {
+        use libsignal_net_grpc::proto::chat::common::DeviceCapability as GrpcDeviceCapability;
+        let server_values = capabilities
+            .capabilities
+            .iter()
+            .copied()
+            .collect::<HashSet<_>>();
+        let supported_values = converted
+            .iter()
+            .map(|x| GrpcDeviceCapability::from(*x) as i32)
+            .collect::<HashSet<_>>();
+        let diff = server_values.difference(&supported_values);
+        log::warn!("Unsupported capabilities in server response: {:?}", diff);
+    }
+    converted
 }
 
 // Not cfg(test) so it can be accessed via bridging tests.

@@ -805,6 +805,9 @@ public object NativeTesting {
   ): CompletableFuture<Int>
 
   @JvmStatic
+  public external fun TESTING_UnauthGetCapabilitiesTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_UnauthGetPreKeysTests(): Array<Object>
 
   @JvmStatic

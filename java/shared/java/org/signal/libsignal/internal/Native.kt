@@ -3586,6 +3586,14 @@ internal object Native {
   ): CompletableFuture<Object>
 
   @JvmStatic
+  public external fun UnauthenticatedChatConnection_get_capabilities(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    aci: ByteArray,
+    auth: Object,
+  ): CompletableFuture<Array<*>>
+
+  @JvmStatic
   public external fun UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,

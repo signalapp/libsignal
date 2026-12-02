@@ -264,7 +264,7 @@ async fn UnauthenticatedChatConnection_send_message(
                 .expect("valid UAK"),
         )
         .into(),
-        UserBasedSendAuthorizationKind::Group => UserBasedAuthorization::Group(
+        UserBasedSendAuthorizationKind::Group => UserBasedAuthorization::GroupSend(
             ::zkgroup::deserialize(auth_buffer.as_deref().unwrap_or_default())
                 .expect("valid GroupSendFullToken"),
         )
@@ -438,7 +438,7 @@ async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
     let (identity_key, pre_key_bundles) = chat
         .require_grpc()
         .await
-        .get_pre_keys(UserBasedAuthorization::Group(auth), target, device)
+        .get_pre_keys(UserBasedAuthorization::GroupSend(auth), target, device)
         .await?;
     Ok(PreKeysResponse {
         identity_key,
@@ -1821,4 +1821,20 @@ pub fn AvatarCdnUrlValidationConfig_new(
 ) -> AvatarCdnUrlValidationConfig {
     AvatarCdnUrlValidationConfig::new(valid_url_prefixes.0)
         .expect("AvatarCdnUrlValidationConfiguration was invalid")
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn UnauthenticatedChatConnection_get_capabilities(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    aci: Aci,
+    auth: UserBasedAuthorization,
+) -> Result<
+    BridgeVec<DeviceCapability>,
+    RequestError<libsignal_net_chat::grpc::profiles::GetCapabilitiesError>,
+> {
+    chat.require_grpc()
+        .await
+        .get_capabilities(aci, &auth)
+        .await
+        .map(|c| c.into_iter().collect())
 }

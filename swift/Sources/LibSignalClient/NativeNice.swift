@@ -4685,6 +4685,17 @@ internal enum UnauthProfileAuthorization {
 
 */
 
+/*
+// UserBasedAuthorization
+
+internal enum UserBasedAuthorizationInternal {
+    case accessKey(Data)
+    case groupSend(GroupSendFullToken)
+    case unrestrictedUnauthenticatedAccess
+}
+
+*/
+
 internal enum DerivedReturnConverterAccountEntitlements: NiceReturnConverter {
     typealias NiceReturn = AccountEntitlements
     typealias FfiReturn = SignalAccountEntitlementsFfiResult
@@ -7117,6 +7128,137 @@ internal enum DerivedArgConverterUnauthProfileAuthorization: NiceArgConverter {
     }
 }
 
+internal enum UserBasedAuthorizationInternalArgConverterKeepAlive {
+    case accessKey((FixedByteArrayConverter<FixedByteArrayHelper16>.KeepAlive?))
+    case groupSend((ByteArrayConverter<GroupSendFullToken>.KeepAlive?))
+    case unrestrictedUnauthenticatedAccess(())
+}
+
+internal enum DerivedArgConverterUserBasedAuthorizationInternal: NiceArgConverter {
+    typealias NiceArg = UserBasedAuthorization
+    typealias FfiArg = SignalUserBasedAuthorizationInternalFfiArg
+    typealias KeepAlive = UserBasedAuthorizationInternalArgConverterKeepAlive
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        switch niceArg {
+        case .accessKey(
+            let _0,
+        ):
+
+            let (_0_ffi, _0_keepalive):
+                (
+                    FixedByteArrayConverter<FixedByteArrayHelper16>.FfiArg,
+                    FixedByteArrayConverter<FixedByteArrayHelper16>.KeepAlive?,
+                ) = FixedByteArrayConverter<FixedByteArrayHelper16>.convertArg(_0)
+
+            let ffiStructArg = SignalUserBasedAuthorizationInternalFfiArgSignalAccessKey_Body(_0: _0_ffi, )
+            let ffiStructKeepAlive: (FixedByteArrayConverter<FixedByteArrayHelper16>.KeepAlive?, )? =
+                (_0_keepalive != nil || false)
+                ? (_0_keepalive,)
+                : nil
+
+            return (
+                SignalUserBasedAuthorizationInternalFfiArg.init(
+                    tag: SignalUserBasedAuthorizationInternalFfiArgAccessKey,
+                    .init(access_key: ffiStructArg),
+                ),
+                ffiStructKeepAlive.map { .accessKey($0) },
+            )
+
+        case .groupSend(
+            let _0,
+        ):
+
+            let (_0_ffi, _0_keepalive):
+                (
+                    ByteArrayConverter<GroupSendFullToken>.FfiArg,
+                    ByteArrayConverter<GroupSendFullToken>.KeepAlive?,
+                ) = ByteArrayConverter<GroupSendFullToken>.convertArg(_0)
+
+            let ffiStructArg = SignalUserBasedAuthorizationInternalFfiArgSignalGroupSend_Body(_0: _0_ffi, )
+            let ffiStructKeepAlive: (ByteArrayConverter<GroupSendFullToken>.KeepAlive?, )? =
+                (_0_keepalive != nil || false)
+                ? (_0_keepalive,)
+                : nil
+
+            return (
+                SignalUserBasedAuthorizationInternalFfiArg.init(
+                    tag: SignalUserBasedAuthorizationInternalFfiArgGroupSend,
+                    .init(group_send: ffiStructArg),
+                ),
+                ffiStructKeepAlive.map { .groupSend($0) },
+            )
+
+        case .unrestrictedUnauthenticatedAccess:
+            return (
+                SignalUserBasedAuthorizationInternalFfiArg.init(
+                    tag: SignalUserBasedAuthorizationInternalFfiArgUnrestrictedUnauthenticatedAccess,
+                    .init(),
+                ),
+                nil,
+            )
+
+        }
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        switch niceArg {
+
+        case .accessKey(
+            let _0,
+        ):
+
+            return try FixedByteArrayConverter<FixedByteArrayHelper16>.convertArgBorrowed(_0) {
+                ffi__0 in
+
+                return try niceThunk(
+                    SignalUserBasedAuthorizationInternalFfiArg.init(
+                        tag: SignalUserBasedAuthorizationInternalFfiArgAccessKey,
+                        .init(
+                            access_key:
+                                SignalUserBasedAuthorizationInternalFfiArgSignalAccessKey_Body(
+                                    _0: ffi__0,
+                                )
+                        ),
+                    )
+                )
+
+            }
+
+        case .groupSend(
+            let _0,
+        ):
+
+            return try ByteArrayConverter<GroupSendFullToken>.convertArgBorrowed(_0) {
+                ffi__0 in
+
+                return try niceThunk(
+                    SignalUserBasedAuthorizationInternalFfiArg.init(
+                        tag: SignalUserBasedAuthorizationInternalFfiArgGroupSend,
+                        .init(
+                            group_send:
+                                SignalUserBasedAuthorizationInternalFfiArgSignalGroupSend_Body(
+                                    _0: ffi__0,
+                                )
+                        ),
+                    )
+                )
+
+            }
+
+        case .unrestrictedUnauthenticatedAccess:
+            return try niceThunk(
+                SignalUserBasedAuthorizationInternalFfiArg.init(
+                    tag: SignalUserBasedAuthorizationInternalFfiArgUnrestrictedUnauthenticatedAccess,
+                    .init(),
+                )
+            )
+
+        }
+    }
+}
+
 internal enum NativeNice {
     internal static func AuthenticatedChatConnection_answer_challenge(
         asyncContext: TokioAsyncContext,
@@ -9432,6 +9574,42 @@ internal enum NativeNice {
                     }
             }
         return try DerivedReturnConverterS3UploadFormInternal.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_get_capabilities(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        aci: Aci,
+        auth: UserBasedAuthorization,
+    ) async throws -> [DeviceCapability] {
+        let rawOutput:
+            ArrayReturnConverter<
+                DerivedReturnConverterDeviceCapabilityInternal,
+                SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult
+            >.FfiReturn =
+                try await asyncContext.invokeAsyncFunction {
+                    promiseFfi,
+                    asyncContextFfi in
+                    BridgeHandleRefConverter<
+                        SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection
+                    >.convertArgBorrowed(chat) { chatFfi in
+                        AciConverter.convertArgBorrowed(aci) { aciFfi in
+                            DerivedArgConverterUserBasedAuthorizationInternal.convertArgBorrowed(auth) { authFfi in
+                                SignalFfi.signal_unauthenticated_chat_connection_get_capabilities(
+                                    promiseFfi,
+                                    asyncContextFfi.const(),
+                                    chatFfi,
+                                    aciFfi,
+                                    authFfi,
+                                )
+                            }
+                        }
+                    }
+                }
+        return try ArrayReturnConverter<
+            DerivedReturnConverterDeviceCapabilityInternal,
+            SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func UnauthenticatedChatConnection_get_pre_keys_access_key_auth(

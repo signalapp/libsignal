@@ -355,7 +355,7 @@ impl From<UserBasedAuthorization> for get_pre_keys_anonymous_request::Authorizat
     fn from(value: UserBasedAuthorization) -> Self {
         match value {
             UserBasedAuthorization::AccessKey(uak) => Self::UnidentifiedAccessKey(uak.to_vec()),
-            UserBasedAuthorization::Group(token) => {
+            UserBasedAuthorization::GroupSend(token) => {
                 Self::GroupSendToken(zkgroup::serialize(&token))
             }
             UserBasedAuthorization::UnrestrictedUnauthenticatedAccess => {
@@ -1355,7 +1355,7 @@ pub mod test_cases {
             case(
                 "group-send authorization",
                 (
-                    UserBasedAuthorization::Group(group_send_token()),
+                    UserBasedAuthorization::GroupSend(group_send_token()),
                     Authorization::GroupSendToken(TEST_GROUP_SEND_TOKEN.to_vec()),
                 ),
                 all_devices,

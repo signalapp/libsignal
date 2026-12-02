@@ -1760,6 +1760,59 @@ typedef struct {
 } SignalTestingUserBasedAuthorizationFfiResult;
 static_assert_64bit(sizeof(SignalTestingUserBasedAuthorizationFfiResult) == 24);
 static_assert_64bit(alignof(SignalTestingUserBasedAuthorizationFfiResult) == 8);
+typedef enum {
+  SignalUserBasedAuthorizationInternalFfiResultAccessKey,
+  SignalUserBasedAuthorizationInternalFfiResultGroupSend,
+  SignalUserBasedAuthorizationInternalFfiResultUnrestrictedUnauthenticatedAccess,
+} SignalUserBasedAuthorizationInternalFfiResult_Tag;
+typedef struct {
+  SignalType_FixedArray16_uint8_t _0;
+} SignalUserBasedAuthorizationInternalFfiResultSignalAccessKey_Body;
+typedef struct {
+  SignalOwnedBuffer _0;
+} SignalUserBasedAuthorizationInternalFfiResultSignalGroupSend_Body;
+typedef struct {
+  SignalUserBasedAuthorizationInternalFfiResult_Tag tag;
+  union {
+    SignalUserBasedAuthorizationInternalFfiResultSignalAccessKey_Body access_key;
+    SignalUserBasedAuthorizationInternalFfiResultSignalGroupSend_Body group_send;
+  };
+} SignalUserBasedAuthorizationInternalFfiResult;
+static_assert_64bit(sizeof(SignalUserBasedAuthorizationInternalFfiResult) == 24);
+static_assert_64bit(alignof(SignalUserBasedAuthorizationInternalFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray17_uint8_t aci;
+  SignalUserBasedAuthorizationInternalFfiResult auth;
+} SignalUnauthGetCapabilitiesArgsFfiResult;
+static_assert_64bit(offsetof(SignalUnauthGetCapabilitiesArgsFfiResult, aci) == 0);
+static_assert_64bit(offsetof(SignalUnauthGetCapabilitiesArgsFfiResult, auth) == 24);
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesArgsFfiResult) == 48);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesArgsFfiResult) == 8);
+typedef enum {
+  SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound,
+  SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization,
+} SignalUnauthGetCapabilitiesErrorFfiResult;
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
+typedef enum {
+  SignalUnauthGetCapabilitiesOutFfiResultSuccess,
+  SignalUnauthGetCapabilitiesOutFfiResultFailure,
+} SignalUnauthGetCapabilitiesOutFfiResult_Tag;
+typedef struct {
+  SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult _0;
+} SignalUnauthGetCapabilitiesOutFfiResultSignalSuccess_Body;
+typedef struct {
+  SignalUnauthGetCapabilitiesErrorFfiResult _0;
+} SignalUnauthGetCapabilitiesOutFfiResultSignalFailure_Body;
+typedef struct {
+  SignalUnauthGetCapabilitiesOutFfiResult_Tag tag;
+  union {
+    SignalUnauthGetCapabilitiesOutFfiResultSignalSuccess_Body success;
+    SignalUnauthGetCapabilitiesOutFfiResultSignalFailure_Body failure;
+  };
+} SignalUnauthGetCapabilitiesOutFfiResult;
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesOutFfiResult) == 32);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesOutFfiResult) == 8);
 typedef struct {
   SignalTestingUserBasedAuthorizationFfiResult auth;
   SignalType_FixedArray17_uint8_t target;
@@ -3084,6 +3137,9 @@ SignalFfiError* signal_testing_tokio_async_future(
   SignalCPromisei32* promise,
   SignalConstPointerTokioAsyncContext async_runtime,
   uint8_t input
+);
+SignalFfiError* signal_testing_unauth_get_capabilities_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_unauth_get_pre_keys_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out

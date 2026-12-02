@@ -7,14 +7,18 @@ package org.signal.libsignal.net
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.signal.libsignal.internal.DeviceCapabilityInternal
 import org.signal.libsignal.internal.ExtendAvatarTtlOut
 import org.signal.libsignal.internal.GetAvatarUploadFormOut
 import org.signal.libsignal.internal.GetProfileKeyCredentialOut
 import org.signal.libsignal.internal.NativeTestingNice
 import org.signal.libsignal.internal.ProfileKeyCredentialRequestError
 import org.signal.libsignal.internal.TokioAsyncContext
+import org.signal.libsignal.internal.UnauthGetCapabilitiesError
+import org.signal.libsignal.internal.UnauthGetCapabilitiesOut
 import org.signal.libsignal.internal.UnauthGetProfileError
 import org.signal.libsignal.internal.UnauthGetProfileOut
+import org.signal.libsignal.internal.UserBasedAuthorizationInternal
 import org.signal.libsignal.protocol.ServiceId
 import org.signal.libsignal.zkgroup.ServerPublicParams
 import org.signal.libsignal.zkgroup.profiles.ExpiringProfileKeyCredential
@@ -218,22 +222,7 @@ class UnauthProfilesServiceTest {
           chat.getProfile(
             aci = req.inner.aci,
             profileKey = req.inner.profileKey,
-            auth =
-              when (req.auth) {
-                is UnauthProfileAuthorizationInternal.GroupSend -> {
-                  UnauthProfileAuthorization
-                    .GroupSend(
-                      req.auth._0,
-                    )
-                }
-
-                is UnauthProfileAuthorizationInternal.AccessKey -> {
-                  UnauthProfileAuthorization
-                    .AccessKey(
-                      req.auth._0,
-                    )
-                }
-              },
+            auth = req.auth.toExternal(),
             etag = req.inner.etag,
             avatarCdnUrlValidationConfig =
               AvatarCdnUrlValidationConfig.fromUrlPrefixes(
@@ -268,4 +257,78 @@ class UnauthProfilesServiceTest {
       )
     }
   }
+
+  @Test
+  fun testGetCapabilities() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_UnauthGetCapabilitiesTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.getCapabilities(
+            aci = req.aci,
+            auth = req.auth.toExternal(),
+          )
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is UnauthGetCapabilitiesOut.Failure -> {
+              val e = expected._0
+              when (e) {
+                UnauthGetCapabilitiesError.AccountNotFound -> {
+                  actual.assertNonSuccess<_, _, ServiceIdNotFoundException>()
+                }
+
+                UnauthGetCapabilitiesError.FailedUnidentifiedAuthorization -> {
+                  actual.assertNonSuccess<_, _, RequestUnauthorizedException>()
+                }
+              }
+            }
+
+            is UnauthGetCapabilitiesOut.Success -> {
+              assertEquals(
+                expected._0.toSet(),
+                actual.assertSuccess().map(DeviceCapability::toInternal).toSet(),
+              )
+            }
+          }
+        },
+      )
+    }
+  }
 }
+
+internal fun UserBasedAuthorizationInternal.toExternal(): UserBasedAuthorization =
+  when (this) {
+    is UserBasedAuthorizationInternal.AccessKey -> {
+      UserBasedAuthorization.AccessKey(this._0)
+    }
+
+    is UserBasedAuthorizationInternal.GroupSend -> {
+      UserBasedAuthorization.GroupSend(this._0)
+    }
+
+    UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess -> {
+      UserBasedAuthorization.UnrestrictedUnauthenticatedAccess
+    }
+  }
+
+internal fun UnauthProfileAuthorizationInternal.toExternal(): UnauthProfileAuthorization =
+  when (this) {
+    is UnauthProfileAuthorizationInternal.GroupSend -> {
+      UnauthProfileAuthorization
+        .GroupSend(
+          this._0,
+        )
+    }
+
+    is UnauthProfileAuthorizationInternal.AccessKey -> {
+      UnauthProfileAuthorization
+        .AccessKey(
+          this._0,
+        )
+    }
+  }

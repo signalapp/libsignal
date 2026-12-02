@@ -110,7 +110,8 @@ public enum class DeviceCapability {
   }
 }
 
-private fun DeviceCapability.toInternal(): DeviceCapabilityInternal =
+// Public for testing; "internal" doesn't work with tests.
+public fun DeviceCapability.toInternal(): DeviceCapabilityInternal =
   when (this) {
     DeviceCapability.STORAGE -> DeviceCapabilityInternal.Storage
     DeviceCapability.TRANSFER -> DeviceCapabilityInternal.Transfer

@@ -5,9 +5,12 @@
 
 package org.signal.libsignal.net
 
+import org.signal.libsignal.internal.UserBasedAuthorizationInternal
 import org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken
 
 public sealed class UserBasedAuthorization : UserBasedSendAuthorization {
+  internal abstract fun toInternal(): UserBasedAuthorizationInternal
+
   public data class AccessKey(
     val bytes: ByteArray,
   ) : UserBasedAuthorization() {
@@ -24,11 +27,18 @@ public sealed class UserBasedAuthorization : UserBasedSendAuthorization {
     }
 
     override fun hashCode(): Int = bytes.contentHashCode()
+
+    override fun toInternal(): UserBasedAuthorizationInternal = UserBasedAuthorizationInternal.AccessKey(bytes)
   }
 
   public data class GroupSend(
     val token: GroupSendFullToken,
-  ) : UserBasedAuthorization()
+  ) : UserBasedAuthorization() {
+    override fun toInternal(): UserBasedAuthorizationInternal = UserBasedAuthorizationInternal.GroupSend(token)
+  }
 
-  public object UnrestrictedUnauthenticatedAccess : UserBasedAuthorization()
+  public object UnrestrictedUnauthenticatedAccess : UserBasedAuthorization() {
+    override fun toInternal(): UserBasedAuthorizationInternal =
+      UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess
+  }
 }

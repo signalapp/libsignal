@@ -40,6 +40,8 @@ public class ProfileNotFoundException :
 public sealed interface UnauthGetProfileErrorException : BadRequestError
 
 public sealed class UnauthProfileAuthorization {
+  internal abstract fun toInternal(): UnauthProfileAuthorizationInternal
+
   public data class AccessKey(
     public val unidentifiedAccessKey: ByteArray,
   ) : UnauthProfileAuthorization() {
@@ -56,12 +58,19 @@ public sealed class UnauthProfileAuthorization {
     }
 
     override fun hashCode(): Int = unidentifiedAccessKey.contentHashCode()
+
+    override fun toInternal(): UnauthProfileAuthorizationInternal =
+      UnauthProfileAuthorizationInternal.AccessKey(unidentifiedAccessKey)
   }
 
   public data class GroupSend(
     public val token: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
-  ) : UnauthProfileAuthorization()
+  ) : UnauthProfileAuthorization() {
+    override fun toInternal(): UnauthProfileAuthorizationInternal = UnauthProfileAuthorizationInternal.GroupSend(token)
+  }
 }
+
+public sealed interface UnauthGetCapabilitiesFailure : BadRequestError
 
 public class UnauthProfilesService(
   private val connection: UnauthenticatedChatConnection,
@@ -239,18 +248,8 @@ public class UnauthProfilesService(
           chat = connection,
           aci = aci,
           profileKey = profileKey,
-          // Ideally we'd have an option to override the field names of the nice-generated structure. But this is
-          // quicker
           auth =
-            when (auth) {
-              is UnauthProfileAuthorization.GroupSend -> {
-                UnauthProfileAuthorizationInternal.GroupSend(auth.token)
-              }
-
-              is UnauthProfileAuthorization.AccessKey -> {
-                UnauthProfileAuthorizationInternal.AccessKey(auth.unidentifiedAccessKey)
-              }
-            },
+            auth.toInternal(),
           etag = etag,
           avatarCdnConfig = avatarCdnUrlValidationConfig,
         ).mapWithCancellation(
@@ -259,5 +258,32 @@ public class UnauthProfilesService(
         )
     } catch (e: Throwable) {
       CompletableFuture.completedFuture(RequestResult.ApplicationError(e))
+    }
+
+  /**
+   * Gets the publicly-visible capabilities enabled on the account identified by the provided
+   * ACI.
+   *
+   * All exceptions are mapped into [RequestResult]; unexpected ones will be treated as
+   * [RequestResult.ApplicationError]. A [RequestUnauthorizedException] will be thrown if the
+   * authorization fails. A [ServiceIdNotFoundException] will be thrown if a valid group send token
+   * is provided for an account which no longer exists. (A UAK for a missing user will yield a
+   * [RequestUnauthorizedException])
+   */
+  public fun getCapabilities(
+    aci: ServiceId.Aci,
+    auth: UserBasedAuthorization,
+  ): CompletableFuture<RequestResult<Set<DeviceCapability>, UnauthGetCapabilitiesFailure>> =
+    liftExceptions {
+      NativeNice
+        .UnauthenticatedChatConnection_get_capabilities(
+          asyncCtx = connection.tokioAsyncContext,
+          chat = connection,
+          aci = aci,
+          auth = auth.toInternal(),
+        ).mapWithCancellation(
+          onSuccess = { RequestResult.Success(it.asSequence().map(DeviceCapability::fromInternal).toSet()) },
+          onError = { err -> err.toRequestResult<UnauthGetCapabilitiesFailure>() },
+        )
     }
 }

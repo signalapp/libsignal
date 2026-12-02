@@ -30,6 +30,7 @@ import type {
   ArgFfiPaymentProviderInternal,
   ArgFfiProfile,
   ArgFfiUnauthProfileAuthorization,
+  ArgFfiUserBasedAuthorizationInternal,
   ReturnFfiAccountEntitlements,
   ReturnFfiAnswerChallengeArgs,
   ReturnFfiAuthCheckResult,
@@ -165,11 +166,15 @@ import type {
   ReturnFfiTestStreamChunk,
   ReturnFfiTestingAnySignedPreKey,
   ReturnFfiTestingUserBasedAuthorization,
+  ReturnFfiUnauthGetCapabilitiesArgs,
+  ReturnFfiUnauthGetCapabilitiesError,
+  ReturnFfiUnauthGetCapabilitiesOut,
   ReturnFfiUnauthGetPreKeysArgs,
   ReturnFfiUnauthGetProfileArgs,
   ReturnFfiUnauthGetProfileError,
   ReturnFfiUnauthGetProfileOut,
   ReturnFfiUnauthProfileAuthorization,
+  ReturnFfiUserBasedAuthorizationInternal,
   /* eslint-enable @typescript-eslint/no-unused-vars */
 } from './Native.js';
 
@@ -1069,6 +1074,23 @@ export type TestingUserBasedAuthorization =
     }
   | 'unrestricted';
 
+export type UnauthGetCapabilitiesArgs = {
+  aci: Aci;
+  auth: UserBasedAuthorizationInternal;
+};
+
+export type UnauthGetCapabilitiesError =
+  | 'accountNotFound'
+  | 'failedUnidentifiedAuthorization';
+
+export type UnauthGetCapabilitiesOut =
+  | {
+      success: Array<DeviceCapabilityInternal>;
+    }
+  | {
+      failure: UnauthGetCapabilitiesError;
+    };
+
 export type UnauthGetPreKeysArgs = {
   auth: TestingUserBasedAuthorization;
   target: ServiceId;
@@ -1102,6 +1124,15 @@ export type UnauthProfileAuthorization =
   | {
       groupSend: zkgroup.GroupSendFullToken;
     };
+
+export type UserBasedAuthorizationInternal =
+  | {
+      accessKey: Bytes;
+    }
+  | {
+      groupSend: zkgroup.GroupSendFullToken;
+    }
+  | 'unrestrictedUnauthenticatedAccess';
 
 export function returnConverterAccountEntitlements(
   ffiInput: Native.ReturnFfiAccountEntitlements
@@ -3176,6 +3207,55 @@ export function returnConverterTestingUserBasedAuthorization(
   }
 }
 
+export function returnConverterUnauthGetCapabilitiesArgs(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesArgs
+): UnauthGetCapabilitiesArgs {
+  return {
+    aci: ((__bytes: Bytes) => Aci.parseFromServiceIdFixedWidthBinary(__bytes))(
+      ffiInput.aci
+    ),
+    auth: returnConverterUserBasedAuthorizationInternal(ffiInput.auth),
+  };
+}
+
+export function returnConverterUnauthGetCapabilitiesError(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesError
+): UnauthGetCapabilitiesError {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'accountNotFound';
+    case 1:
+      return 'failedUnidentifiedAuthorization';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UnauthGetCapabilitiesError'
+      );
+  }
+}
+
+export function returnConverterUnauthGetCapabilitiesOut(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesOut
+): UnauthGetCapabilitiesOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: ((arr: Array<ReturnFfiDeviceCapabilityInternal>) =>
+          arr.map(returnConverterDeviceCapabilityInternal))(ffiInput._0),
+      };
+    case 1:
+      return {
+        failure: returnConverterUnauthGetCapabilitiesError(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UnauthGetCapabilitiesOut'
+      );
+  }
+}
+
 export function returnConverterUnauthGetPreKeysArgs(
   ffiInput: Native.ReturnFfiUnauthGetPreKeysArgs
 ): UnauthGetPreKeysArgs {
@@ -3251,6 +3331,31 @@ export function returnConverterUnauthProfileAuthorization(
       ffiInput satisfies never;
       throw new Error(
         'Unknown FFI return enum type for UnauthProfileAuthorization'
+      );
+  }
+}
+
+export function returnConverterUserBasedAuthorizationInternal(
+  ffiInput: Native.ReturnFfiUserBasedAuthorizationInternal
+): UserBasedAuthorizationInternal {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        accessKey: identity(ffiInput._0),
+      };
+    case 1:
+      return {
+        groupSend: ((x: Bytes) => new zkgroup.GroupSendFullToken(x))(
+          ffiInput._0
+        ),
+      };
+    case 2:
+      return 'unrestrictedUnauthenticatedAccess';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UserBasedAuthorizationInternal'
       );
   }
 }
@@ -3649,6 +3754,31 @@ export function argConverterUnauthProfileAuthorization(
 
   niceInput satisfies never;
   throw new Error('Cannot match on UnauthProfileAuthorization argument');
+}
+
+export function argConverterUserBasedAuthorizationInternal(
+  niceInput: UserBasedAuthorizationInternal
+): Native.ArgFfiUserBasedAuthorizationInternal {
+  if (niceInput === 'unrestrictedUnauthenticatedAccess') {
+    return { __type: 2 };
+  }
+
+  if ('accessKey' in niceInput) {
+    return {
+      __type: 0,
+      _0: identity(niceInput.accessKey),
+    };
+  }
+
+  if ('groupSend' in niceInput) {
+    return {
+      __type: 1,
+      _0: ByteArray.prototype.getContents.call(niceInput.groupSend),
+    };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on UserBasedAuthorizationInternal argument');
 }
 
 export async function AuthenticatedChatConnection_answer_challenge({
@@ -5795,6 +5925,15 @@ export async function TESTING_TokioAsyncContext_FutureSuccessBytes({
   );
 }
 
+export function TESTING_UnauthGetCapabilitiesTests(): Array<
+  GrpcTestCase<UnauthGetCapabilitiesArgs, UnauthGetCapabilitiesOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterUnauthGetCapabilitiesArgs,
+    returnConverterUnauthGetCapabilitiesOut
+  )(Native.TESTING_UnauthGetCapabilitiesTests());
+}
+
 export function TESTING_UnauthGetPreKeysTests(): Array<
   GrpcTestCase<UnauthGetPreKeysArgs, GetPreKeysOut>
 > {
@@ -7173,6 +7312,32 @@ export async function UnauthenticatedChatConnection_get_avatar_upload_form({
         identity(chat),
         ByteArray.prototype.getContents.call(credential),
         identity(upload_length)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_get_capabilities({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  aci: aci,
+  auth: auth,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  aci: Aci;
+  auth: UserBasedAuthorizationInternal;
+}): Promise<Array<DeviceCapabilityInternal>> {
+  return ((arr: Array<ReturnFfiDeviceCapabilityInternal>) =>
+    arr.map(returnConverterDeviceCapabilityInternal))(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_get_capabilities(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(aci),
+        argConverterUserBasedAuthorizationInternal(auth)
       )
     )
   );

@@ -1334,6 +1334,29 @@ export type ReturnFfiTestingUserBasedAuthorization =
       __type: 2;
     };
 
+export type ReturnFfiUnauthGetCapabilitiesArgs = {
+  aci: Bytes;
+  auth: ReturnFfiUserBasedAuthorizationInternal;
+};
+
+export type ReturnFfiUnauthGetCapabilitiesError =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
+export type ReturnFfiUnauthGetCapabilitiesOut =
+  | {
+      __type: 0;
+      _0: Array<ReturnFfiDeviceCapabilityInternal>;
+    }
+  | {
+      __type: 1;
+      _0: ReturnFfiUnauthGetCapabilitiesError;
+    };
+
 export type ReturnFfiUnauthGetPreKeysArgs = {
   auth: ReturnFfiTestingUserBasedAuthorization;
   target: Bytes;
@@ -1375,6 +1398,19 @@ export type ReturnFfiUnauthProfileAuthorization =
   | {
       __type: 1;
       _0: Bytes;
+    };
+
+export type ReturnFfiUserBasedAuthorizationInternal =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+      _0: Bytes;
+    }
+  | {
+      __type: 2;
     };
 
 export type ArgFfiBadgeVisibility =
@@ -1579,6 +1615,19 @@ export type ArgFfiUnauthProfileAuthorization =
   | {
       __type: 1;
       _0: Bytes;
+    };
+
+export type ArgFfiUserBasedAuthorizationInternal =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+      _0: Bytes;
+    }
+  | {
+      __type: 2;
     };
 
 export const NetRemoteConfigKeys = [
@@ -4050,6 +4099,12 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     input: number
   ) => CancellablePromise<number>;
+  TESTING_UnauthGetCapabilitiesTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiUnauthGetCapabilitiesArgs,
+      ReturnFfiUnauthGetCapabilitiesOut
+    >
+  >;
   TESTING_UnauthGetPreKeysTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiUnauthGetPreKeysArgs, ReturnFfiGetPreKeysOut>
   >;
@@ -4376,6 +4431,12 @@ type NativeFunctions = {
     credential: Bytes,
     upload_length: number
   ) => CancellablePromise<ReturnFfiS3UploadFormInternal>;
+  UnauthenticatedChatConnection_get_capabilities: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    aci: Bytes,
+    auth: ArgFfiUserBasedAuthorizationInternal
+  ) => CancellablePromise<Array<ReturnFfiDeviceCapabilityInternal>>;
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -5284,6 +5345,7 @@ const {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetCapabilitiesTests,
   TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
@@ -5380,6 +5442,7 @@ const {
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
   UnauthenticatedChatConnection_get_avatar_upload_form,
+  UnauthenticatedChatConnection_get_capabilities,
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth,
   UnauthenticatedChatConnection_get_pre_keys_group_auth,
   UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth,
@@ -6165,6 +6228,7 @@ export {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetCapabilitiesTests,
   TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
@@ -6261,6 +6325,7 @@ export {
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
   UnauthenticatedChatConnection_get_avatar_upload_form,
+  UnauthenticatedChatConnection_get_capabilities,
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth,
   UnauthenticatedChatConnection_get_pre_keys_group_auth,
   UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth,

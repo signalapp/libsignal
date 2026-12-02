@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+use std::collections::HashSet;
 use std::convert::Infallible;
 use std::str::FromStr;
 use std::time::SystemTime;
@@ -11,11 +12,13 @@ use async_trait::async_trait;
 use displaydoc::Display;
 use libsignal_core::{Aci, LogSafeDisplay, ServiceId};
 use libsignal_net_grpc::proto::chat::account::accounts_anonymous_client::AccountsAnonymousClient;
+use libsignal_net_grpc::proto::chat::account::get_capabilities_anonymous_request::Authentication as GetCapabilitiesAnonymousRequestAuth;
+use libsignal_net_grpc::proto::chat::account::get_capabilities_anonymous_response::Response as GetCapabilitesAnonymousResponseEnum;
 use libsignal_net_grpc::proto::chat::account::{
-    CheckAccountExistenceRequest, CheckAccountExistenceResponse,
+    CheckAccountExistenceRequest, CheckAccountExistenceResponse, GetCapabilitiesAnonymousRequest,
 };
 use libsignal_net_grpc::proto::chat::errors::{
-    self, FailedPrecondition, FailedZkAuthentication, NotFound,
+    self, FailedPrecondition, FailedUnidentifiedAuthorization, FailedZkAuthentication, NotFound,
 };
 use libsignal_net_grpc::proto::chat::profile::delete_avatar_response::Response as DeleteAvatarResponseEnum;
 use libsignal_net_grpc::proto::chat::profile::extend_avatar_ttl_response::Response as ExtendAvatarResponseTtlEnum;
@@ -48,8 +51,9 @@ use zkgroup::zk_credential_key::ZkCredentialKeyPair;
 use zkgroup::{PROFILE_KEY_VERSION_LEN, ProfileKeyBytes, ZkGroupVerificationFailure};
 
 use crate::api::profiles::ProfileKeyCredentialRequestError;
-use crate::api::{Auth, RequestError, S3UploadForm, Unauth};
-use crate::grpc::accounts::ZkCredentialKeyRotationId;
+use crate::api::{Auth, RequestError, S3UploadForm, Unauth, UserBasedAuthorization};
+use crate::grpc::accounts::{ZkCredentialKeyRotationId, capabilities_hash_set_from_grpc};
+use crate::grpc::devices::DeviceCapability;
 use crate::grpc::{GrpcServiceProvider, OverGrpc, log_and_send};
 use crate::impl_debug_from_display;
 use crate::logging::Redact;
@@ -796,13 +800,43 @@ impl std::fmt::Display for Redact<GetProfileAnonymousRequest> {
                     Some(get_profile_anonymous_request::Authentication::GroupSendToken(_)) => {
                         "GroupSendToken"
                     }
-                    None => todo!(),
+                    None => "None",
                 },
             )
             .finish_non_exhaustive()
     }
 }
 
+impl std::fmt::Display for Redact<GetCapabilitiesAnonymousRequest> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Redact(GetCapabilitiesAnonymousRequest {
+            account_identifier,
+            authentication,
+        }) = self;
+        f.debug_struct("GetCapabilitiesAnonymousRequest")
+            .field(
+                "account_identifier",
+                &Redact(
+                    account_identifier
+                        .as_ref()
+                        .expect("a service identifier is set"),
+                ),
+            )
+            .field(
+                "authentication",
+                &match authentication {
+                    Some(GetCapabilitiesAnonymousRequestAuth::UnidentifiedAccessKey(_)) => {
+                        "UnidentifiedAccessKey"
+                    }
+                    Some(GetCapabilitiesAnonymousRequestAuth::GroupSendToken(_)) => {
+                        "GroupSendToken"
+                    }
+                    None => "None",
+                },
+            )
+            .finish()
+    }
+}
 #[derive(Clone, Copy, Debug, Display)]
 /// Invalid AvatarUploadCredentialPresentation
 pub struct InvalidAvatarUploadCredentialPresentation;
@@ -850,6 +884,18 @@ impl std::fmt::Display for Redact<GetAvatarUploadFormRequest> {
             .finish()
     }
 }
+
+#[cfg_attr(test, derive(Clone, Copy, PartialEq, Eq))]
+#[derive(displaydoc::Display, Debug)]
+pub enum GetCapabilitiesError {
+    /// The account could not be found.
+    /// This error can only occur with a valid GroupSend token. (A UAK for a missing user will
+    /// return an authorization error).
+    AccountNotFound,
+    /// Authorizaton failed
+    FailedUnidentifiedAuthorization,
+}
+
 impl<T: GrpcServiceProvider> Unauth<T> {
     /// Returns a credential to upload a v2 avatar. After uploading the avatar, the client
     /// must call SetProfile with the new avatar URL in the encrypted `data`.
@@ -890,10 +936,13 @@ impl<T: GrpcServiceProvider> Unauth<T> {
                 .try_into()
                 .map_err(|e: RequestError<Infallible>| e.with_other()),
             GetAvatarUploadFormResponseEnum::InvalidCredentialPresentation(
-                FailedZkAuthentication { description: _ },
-            ) => Err(RequestError::Other(
-                InvalidAvatarUploadCredentialPresentation,
-            )),
+                FailedZkAuthentication { description },
+            ) => {
+                log::warn!("UnauthGetCredentials, invalid credential presentation {description}");
+                Err(RequestError::Other(
+                    InvalidAvatarUploadCredentialPresentation,
+                ))
+            }
         }
     }
 
@@ -966,6 +1015,56 @@ impl<T: GrpcServiceProvider> Unauth<T> {
                 description: _,
             }) => Err(RequestError::Other(
                 InvalidAvatarUploadCredentialPresentation,
+            )),
+        }
+    }
+
+    /// Gets the publicly-visible capabilities enabled on the account identified by the provided
+    /// ACI.
+    pub async fn get_capabilities(
+        &self,
+        aci: Aci,
+        auth: &UserBasedAuthorization,
+    ) -> Result<HashSet<DeviceCapability>, RequestError<GetCapabilitiesError>> {
+        let mut service = AccountsAnonymousClient::new(self.0.service());
+        let request = GetCapabilitiesAnonymousRequest {
+            account_identifier: Some(aci.into()),
+            authentication: Some(match auth {
+                UserBasedAuthorization::AccessKey(access_key) => {
+                    GetCapabilitiesAnonymousRequestAuth::UnidentifiedAccessKey(access_key.to_vec())
+                }
+                UserBasedAuthorization::GroupSend(group_send_full_token) => {
+                    GetCapabilitiesAnonymousRequestAuth::GroupSendToken(zkgroup::serialize(
+                        &group_send_full_token,
+                    ))
+                }
+                UserBasedAuthorization::UnrestrictedUnauthenticatedAccess => {
+                    GetCapabilitiesAnonymousRequestAuth::UnidentifiedAccessKey(
+                        vec![0; zkgroup::ACCESS_KEY_LEN],
+                    )
+                }
+            }),
+        };
+        let log_safe_description = Redact(&request).to_string();
+        match log_and_send(Self::LOG_TAG, &log_safe_description, || {
+            service.get_capabilities(request)
+        })
+        .await?
+        .into_inner()
+        .response
+        .ok_or_else(|| RequestError::Unexpected {
+            log_safe: "Missing response".into(),
+        })? {
+            GetCapabilitesAnonymousResponseEnum::Capabilities(capabilities) => {
+                Ok(capabilities_hash_set_from_grpc(capabilities))
+            }
+            GetCapabilitesAnonymousResponseEnum::NotFound(NotFound {}) => {
+                Err(RequestError::Other(GetCapabilitiesError::AccountNotFound))
+            }
+            GetCapabilitesAnonymousResponseEnum::FailedUnidentifiedAuthorization(
+                FailedUnidentifiedAuthorization { description: _ },
+            ) => Err(RequestError::Other(
+                GetCapabilitiesError::FailedUnidentifiedAuthorization,
             )),
         }
     }
@@ -1127,7 +1226,12 @@ impl<T: GrpcServiceProvider> Unauth<T> {
 }
 
 pub mod test_cases {
-    use libsignal_net_grpc::proto::chat::common::{IdentityType, ServiceIdentifier};
+    use libsignal_net_grpc::proto::chat::account::{
+        Capabilities, GetCapabilitiesAnonymousResponse,
+    };
+    use libsignal_net_grpc::proto::chat::common::{
+        DeviceCapability as GrpcDeviceCapability, IdentityType, ServiceIdentifier,
+    };
     use libsignal_net_grpc::proto::chat::profile::{
         DeleteAvatarResponse, ExtendAvatarTtlResponse, GetAvatarCredentialResponse,
         GetAvatarUploadFormResponse, SetV1AvatarResponse,
@@ -1142,6 +1246,7 @@ pub mod test_cases {
     use zkgroup::zk_credential_key::ZkCredentialKeyPair;
 
     use super::*;
+    use crate::api::testutil_for_test_cases::SERIALIZED_GROUP_SEND_TOKEN;
     use crate::grpc::GrpcTestCase;
     use crate::grpc::test_case_util::day_align;
 
@@ -1669,6 +1774,188 @@ pub mod test_cases {
     }
 
     pub use profile_utils::test_cases::*;
+
+    #[derive(Clone)]
+    pub struct GetCapabilitiesArgs {
+        pub aci: Aci,
+        pub auth: UserBasedAuthorization,
+    }
+    pub enum GetCapabilitiesOut {
+        Success(Vec<DeviceCapability>),
+        Failure(GetCapabilitiesError),
+    }
+    pub fn get_capabilities_test_cases() -> Vec<
+        GrpcTestCase<
+            GetCapabilitiesArgs,
+            GetCapabilitiesAnonymousRequest,
+            GetCapabilitiesAnonymousResponse,
+            GetCapabilitiesOut,
+        >,
+    > {
+        {
+            let method = "/org.signal.chat.account.AccountsAnonymous/GetCapabilities";
+            let aci = Aci::from_uuid_bytes([0x1; 16]);
+            let access_key = [0x2; 16];
+            let request = GetCapabilitiesArgs {
+                aci,
+                auth: UserBasedAuthorization::AccessKey(access_key),
+            };
+            let request_grpc = GetCapabilitiesAnonymousRequest {
+                account_identifier: Some(aci.into()),
+                authentication: Some(GetCapabilitiesAnonymousRequestAuth::UnidentifiedAccessKey(
+                    access_key.to_vec(),
+                )),
+            };
+            vec![
+                GrpcTestCase {
+                    name: "success".to_string(),
+                    method: method.to_string(),
+                    request: request.clone(),
+                    request_grpc: request_grpc.clone(),
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::Capabilities(
+                            Capabilities {
+                                capabilities: vec![
+                                    GrpcDeviceCapability::SparsePostQuantumRatchet.into(),
+                                    GrpcDeviceCapability::AttachmentBackfill.into(),
+                                    GrpcDeviceCapability::OptionalPhoneNumber.into(),
+                                ],
+                            },
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Success(vec![
+                        DeviceCapability::SparsePostQuantumRatchet,
+                        DeviceCapability::AttachmentBackfill,
+                        DeviceCapability::OptionalPhoneNumber,
+                    ]),
+                },
+                GrpcTestCase {
+                    name: "no capabilities".to_string(),
+                    method: method.to_string(),
+                    request: request.clone(),
+                    request_grpc: request_grpc.clone(),
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::Capabilities(
+                            Capabilities {
+                                capabilities: vec![],
+                            },
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Success(vec![]),
+                },
+                GrpcTestCase {
+                    name: "unrecognized capabilities are omitted".to_string(),
+                    method: method.to_string(),
+                    request: request.clone(),
+                    request_grpc: request_grpc.clone(),
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::Capabilities(
+                            Capabilities {
+                                capabilities: vec![
+                                    GrpcDeviceCapability::UsernameChangeSyncMessage.into(),
+                                    // An unknown capability
+                                    1000,
+                                ],
+                            },
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Success(vec![
+                        DeviceCapability::UsernameChangeSyncMessage,
+                    ]),
+                },
+                GrpcTestCase {
+                    name: "success with group send token".into(),
+                    method: method.into(),
+                    request: GetCapabilitiesArgs {
+                        aci,
+                        auth: UserBasedAuthorization::GroupSend(
+                            zkgroup::deserialize(SERIALIZED_GROUP_SEND_TOKEN).expect("valid token"),
+                        ),
+                    },
+                    request_grpc: GetCapabilitiesAnonymousRequest {
+                        account_identifier: Some(aci.into()),
+                        authentication: Some(GetCapabilitiesAnonymousRequestAuth::GroupSendToken(
+                            SERIALIZED_GROUP_SEND_TOKEN.to_vec(),
+                        )),
+                    },
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::Capabilities(
+                            Capabilities {
+                                capabilities: vec![
+                                    GrpcDeviceCapability::SparsePostQuantumRatchet.into(),
+                                    GrpcDeviceCapability::AttachmentBackfill.into(),
+                                    GrpcDeviceCapability::OptionalPhoneNumber.into(),
+                                ],
+                            },
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Success(vec![
+                        DeviceCapability::SparsePostQuantumRatchet,
+                        DeviceCapability::AttachmentBackfill,
+                        DeviceCapability::OptionalPhoneNumber,
+                    ]),
+                },
+                GrpcTestCase {
+                    name: "success with unrestricted unidentified access".into(),
+                    method: method.into(),
+                    request: GetCapabilitiesArgs {
+                        aci,
+                        auth: UserBasedAuthorization::UnrestrictedUnauthenticatedAccess,
+                    },
+                    request_grpc: GetCapabilitiesAnonymousRequest {
+                        account_identifier: Some(aci.into()),
+                        authentication: Some(
+                            GetCapabilitiesAnonymousRequestAuth::UnidentifiedAccessKey(vec![0; 16]),
+                        ),
+                    },
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::Capabilities(
+                            Capabilities {
+                                capabilities: vec![
+                                    GrpcDeviceCapability::SparsePostQuantumRatchet.into(),
+                                    GrpcDeviceCapability::AttachmentBackfill.into(),
+                                    GrpcDeviceCapability::OptionalPhoneNumber.into(),
+                                ],
+                            },
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Success(vec![
+                        DeviceCapability::SparsePostQuantumRatchet,
+                        DeviceCapability::AttachmentBackfill,
+                        DeviceCapability::OptionalPhoneNumber,
+                    ]),
+                },
+                GrpcTestCase {
+                    name: "not found".to_string(),
+                    method: method.to_string(),
+                    request: request.clone(),
+                    request_grpc: request_grpc.clone(),
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(GetCapabilitesAnonymousResponseEnum::NotFound(
+                            Default::default(),
+                        )),
+                    },
+                    response: GetCapabilitiesOut::Failure(GetCapabilitiesError::AccountNotFound),
+                },
+                GrpcTestCase {
+                    name: "invalid access".to_string(),
+                    method: method.to_string(),
+                    request: request.clone(),
+                    request_grpc: request_grpc.clone(),
+                    response_grpc: GetCapabilitiesAnonymousResponse {
+                        response: Some(
+                            GetCapabilitesAnonymousResponseEnum::FailedUnidentifiedAuthorization(
+                                Default::default(),
+                            ),
+                        ),
+                    },
+                    response: GetCapabilitiesOut::Failure(
+                        GetCapabilitiesError::FailedUnidentifiedAuthorization,
+                    ),
+                },
+            ]
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1685,6 +1972,22 @@ mod test {
     use crate::grpc::testutil::{
         GrpcOverrideRequestValidator, RequestValidator, err, ok, req, run_tests,
     };
+
+    #[test]
+    fn test_get_capability() {
+        run_tests(
+            get_capabilities_test_cases(),
+            |chat: Unauth<_>, req| async move { chat.get_capabilities(req.aci, &req.auth).await },
+            |expected, actual| match expected {
+                GetCapabilitiesOut::Success(items) => {
+                    assert_eq!(HashSet::from_iter(items), actual.expect("success"))
+                }
+                GetCapabilitiesOut::Failure(e) => {
+                    assert_matches!(actual.expect_err("failure"), RequestError::Other(o) if o == e)
+                }
+            },
+        );
+    }
 
     #[test_matrix([Aci::from(ACI_UUID).into(), Pni::from(PNI_UUID).into()], [false, true])]
     fn test_account_exists(service_id: ServiceId, found: bool) {

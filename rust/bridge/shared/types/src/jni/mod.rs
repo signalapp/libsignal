@@ -2302,3 +2302,12 @@ impl MessageOnlyExceptionJniError for UnauthGetProfileError {
         }
     }
 }
+
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName(match self {
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "org.signal.libsignal.net.ServiceIdNotFoundException",
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "org.signal.libsignal.net.RequestUnauthorizedException",
+        })
+    }
+}

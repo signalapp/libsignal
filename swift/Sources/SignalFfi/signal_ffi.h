@@ -4614,6 +4614,26 @@ typedef struct {
 static_assert_64bit(sizeof(SignalUnauthProfileAuthorizationFfiArg) == 24);
 static_assert_64bit(alignof(SignalUnauthProfileAuthorizationFfiArg) == 8);
 typedef enum {
+  SignalUserBasedAuthorizationInternalFfiArgAccessKey,
+  SignalUserBasedAuthorizationInternalFfiArgGroupSend,
+  SignalUserBasedAuthorizationInternalFfiArgUnrestrictedUnauthenticatedAccess,
+} SignalUserBasedAuthorizationInternalFfiArg_Tag;
+typedef struct {
+  const SignalType_FixedArray16_uint8_t* _0;
+} SignalUserBasedAuthorizationInternalFfiArgSignalAccessKey_Body;
+typedef struct {
+  SignalBorrowedBuffer _0;
+} SignalUserBasedAuthorizationInternalFfiArgSignalGroupSend_Body;
+typedef struct {
+  SignalUserBasedAuthorizationInternalFfiArg_Tag tag;
+  union {
+    SignalUserBasedAuthorizationInternalFfiArgSignalAccessKey_Body access_key;
+    SignalUserBasedAuthorizationInternalFfiArgSignalGroupSend_Body group_send;
+  };
+} SignalUserBasedAuthorizationInternalFfiArg;
+static_assert_64bit(sizeof(SignalUserBasedAuthorizationInternalFfiArg) == 24);
+static_assert_64bit(alignof(SignalUserBasedAuthorizationInternalFfiArg) == 8);
+typedef enum {
   SignalCiphertextMessageTypeWhisper = 2,
   SignalCiphertextMessageTypePreKey = 3,
   SignalCiphertextMessageTypeSenderKey = 7,
@@ -7869,6 +7889,13 @@ SignalFfiError* signal_unauthenticated_chat_connection_get_avatar_upload_form(
   SignalConstPointerUnauthenticatedChatConnection chat,
   SignalBorrowedBuffer credential,
   int32_t upload_length
+);
+SignalFfiError* signal_unauthenticated_chat_connection_get_capabilities(
+  SignalCPromiseOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerUnauthenticatedChatConnection chat,
+  const SignalType_FixedArray17_uint8_t* aci,
+  SignalUserBasedAuthorizationInternalFfiArg auth
 );
 SignalFfiError* signal_unauthenticated_chat_connection_get_pre_keys_access_key_auth(
   SignalCPromiseFfiPreKeysResponse* promise,

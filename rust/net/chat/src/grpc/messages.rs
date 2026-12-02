@@ -42,7 +42,7 @@ impl From<UserBasedAuthorization> for send_sealed_sender_message_request::Author
     fn from(value: UserBasedAuthorization) -> Self {
         match value {
             UserBasedAuthorization::AccessKey(uak) => Self::UnidentifiedAccessKey(uak.to_vec()),
-            UserBasedAuthorization::Group(token) => {
+            UserBasedAuthorization::GroupSend(token) => {
                 Self::GroupSendToken(zkgroup::serialize(&token))
             }
             UserBasedAuthorization::UnrestrictedUnauthenticatedAccess => {
@@ -1113,7 +1113,7 @@ mod test {
                         contents: Cow::Borrowed(&[4, 5, 6]),
                     },
                 ],
-                UserBasedAuthorization::Group(structurally_valid_group_send_token()).into(),
+                UserBasedAuthorization::GroupSend(structurally_valid_group_send_token()).into(),
                 false,
                 true,
             )

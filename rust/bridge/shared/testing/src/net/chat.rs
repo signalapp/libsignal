@@ -537,6 +537,26 @@ mod remote_derives {
 
     use super::*;
 
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::test_cases::GetCapabilitiesArgs)]
+    pub struct UnauthGetCapabilitiesArgs {
+        pub aci: Aci,
+        pub auth: UserBasedAuthorization,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::test_cases::GetCapabilitiesOut)]
+    pub enum UnauthGetCapabilitiesOut {
+        Success(BridgeVec<DeviceCapability>),
+        Failure(UnauthGetCapabilitiesError),
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::GetCapabilitiesError)]
+    pub enum UnauthGetCapabilitiesError {
+        AccountNotFound,
+        FailedUnidentifiedAuthorization,
+    }
+
     #[derive(BridgedAsValue)]
     pub struct GetProfileArgs {
         pub aci: Aci,
@@ -842,7 +862,7 @@ mod remote_derives {
         fn from(value: UserBasedAuthorization) -> Self {
             match value {
                 UserBasedAuthorization::AccessKey(key) => Self::AccessKey { key: key.to_vec() },
-                UserBasedAuthorization::Group(token) => Self::GroupSendToken {
+                UserBasedAuthorization::GroupSend(token) => Self::GroupSendToken {
                     token: ::zkgroup::serialize(&token),
                 },
                 UserBasedAuthorization::UnrestrictedUnauthenticatedAccess => Self::Unrestricted,
@@ -2056,4 +2076,11 @@ fn TESTING_UnauthGetProfileTests()
 fn TESTING_GetProductConfigurationTests() -> GrpcTestCases<(), PurchaseProductConfiguration> {
     libsignal_net_chat::grpc::subscriptions::test_cases::get_product_configuration_test_cases()
         .into()
+}
+#[bridge_fn(nice = true)]
+fn TESTING_UnauthGetCapabilitiesTests() -> GrpcTestCases<
+    remote_derives::UnauthGetCapabilitiesArgs,
+    remote_derives::UnauthGetCapabilitiesOut,
+> {
+    libsignal_net_chat::grpc::profiles::test_cases::get_capabilities_test_cases().into()
 }

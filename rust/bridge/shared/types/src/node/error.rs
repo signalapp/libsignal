@@ -1416,3 +1416,12 @@ impl SignalNodeError for UnauthGetProfileError {
         )
     }
 }
+
+impl SimpleNodeError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some(match self {
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "ServiceIdNotFound",
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "RequestUnauthorized",
+        })
+    }
+}

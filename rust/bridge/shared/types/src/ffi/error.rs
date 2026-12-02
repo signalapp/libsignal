@@ -1584,6 +1584,18 @@ impl IntoFfiError for libsignal_net_chat::grpc::profiles::AccountMissingZkCreden
     }
 }
 
+impl IntoFfiError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(
+            match &self {
+                libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => SignalErrorCode::ServiceIdNotFound,
+                libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => SignalErrorCode::RequestUnauthorized,
+            },
+            self.to_string(),
+        )
+    }
+}
+
 impl IntoFfiError for AuthGetProfileError {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(

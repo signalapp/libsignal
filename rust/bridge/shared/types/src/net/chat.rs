@@ -1300,6 +1300,18 @@ pub mod remote_derives {
         GroupSend(::zkgroup::groups::GroupSendFullToken),
     }
 
+    #[derive(BridgedAsValue)]
+    #[bridge(
+        remote = libsignal_net_chat::api::UserBasedAuthorization,
+        ffi_nice_type = "UserBasedAuthorization",
+    )]
+    #[allow(unused)]
+    enum UserBasedAuthorizationInternal {
+        AccessKey([u8; 16]),
+        GroupSend(::zkgroup::groups::GroupSendFullToken),
+        UnrestrictedUnauthenticatedAccess,
+    }
+
     #[derive(BridgedAsValue, StructuralFrom)]
     #[bridge(
         arg = false,
