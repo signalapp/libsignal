@@ -379,8 +379,9 @@ impl Debug for MonitoringData {
         } = self;
 
         let redact_bytes = |bytes: &[u8]| {
-            let redacted = if let Some(last) = bytes.last_chunk::<3>() {
-                hex::encode(last)
+            let redacted = if let Some(last) = bytes.last_chunk::<2>() {
+                // 2 bytes -> hex -> 4 characters -> [1..] -> 3 characters
+                hex::encode(last)[1..].to_owned()
             } else {
                 "".to_owned()
             };
@@ -841,5 +842,21 @@ mod test {
     #[test_case(&[], &[] => Some(vec![]); "empty")]
     fn find_matching_works(xs: &[i32], ys: &[i32]) -> Option<Vec<i32>> {
         find_matching(xs.iter(), ys.iter(), |a, b| a * 10 == *b, |a, b| a + b)
+    }
+
+    #[test]
+    fn monitoring_data_debug() {
+        let data = MonitoringData {
+            index: [0x42; 32],
+            pos: 42,
+            ptrs: Default::default(),
+            owned: false,
+            search_key: hex::decode("0123456789").unwrap(),
+            max_observed_version: 0,
+        };
+        assert_eq!(
+            "MonitoringData { index: \"[REDACTED] ...242\", pos: 42, ptrs: {}, owned: false, search_key: \"[REDACTED] ...789\", max_observed_version: 0 }",
+            format!("{data:?}",)
+        );
     }
 }
