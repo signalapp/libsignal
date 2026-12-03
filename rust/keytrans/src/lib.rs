@@ -94,12 +94,11 @@ impl SearchRange {
     }
 }
 
-/// The keys of the third parties in a third-party deployment mode. There is
-/// always at least one.
+/// The keys of the third-party auditors. There is always at least one.
 #[derive(PartialEq, Clone)]
-pub struct VerifyingKeys(Vec<VerifyingKey>);
+pub struct AuditorKeys(Vec<VerifyingKey>);
 
-impl VerifyingKeys {
+impl AuditorKeys {
     // Panics if `keys` is empty. The keys come from the hardcoded environment.
     pub fn new(keys: impl IntoIterator<Item = VerifyingKey>) -> Self {
         let keys = Vec::from_iter(keys);
@@ -112,31 +111,12 @@ impl VerifyingKeys {
     }
 }
 
-/// DeploymentMode specifies the way that a transparency log is deployed.
-#[derive(PartialEq, Clone)]
-pub enum DeploymentMode {
-    ContactMonitoring,
-    ThirdPartyManagement(VerifyingKeys),
-    ThirdPartyAuditing(VerifyingKeys),
-}
-
-impl DeploymentMode {
-    fn byte(&self) -> u8 {
-        match self {
-            DeploymentMode::ContactMonitoring => 1,
-            DeploymentMode::ThirdPartyManagement(_) => 2,
-            DeploymentMode::ThirdPartyAuditing(_) => 3,
-        }
-    }
-
-    fn get_associated_keys(&self) -> Option<&VerifyingKeys> {
-        match self {
-            DeploymentMode::ContactMonitoring => None,
-            DeploymentMode::ThirdPartyManagement(keys)
-            | DeploymentMode::ThirdPartyAuditing(keys) => Some(keys),
-        }
-    }
-}
+/// The deployment mode byte in the signed tree head header.
+///
+/// The key transparency protocol defines three deployment modes: contact
+/// monitoring (1), third-party management (2) and third-party auditing (3).
+/// We use third-party auditing.
+const THIRD_PARTY_AUDITING_MODE: u8 = 3;
 
 impl Debug for Signature {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
@@ -254,7 +234,7 @@ pub type MonitorStateUpdate = LocalStateUpdate<HashMap<Vec<u8>, MonitoringData>>
 /// transparency tree.
 #[derive(Clone)]
 pub struct PublicConfig {
-    pub mode: DeploymentMode,
+    pub auditor_keys: AuditorKeys,
     pub signature_key: VerifyingKey,
     pub vrf_key: vrf::PublicKey,
 }
@@ -582,7 +562,7 @@ trait VerifiableTreeHead {
         &self,
         root: &[u8; 32],
         config: &PublicConfig,
-        maybe_auditor_key: Option<&VerifyingKey>,
+        auditor_key: &VerifyingKey,
     ) -> Vec<u8> {
         fn serialize_key(buffer: &mut Vec<u8>, key_material: &[u8], key_kind: &str) {
             let key_len = u16::try_from(key_material.len())
@@ -594,29 +574,18 @@ trait VerifiableTreeHead {
         let mut buf = vec![];
 
         buf.extend_from_slice(&[0, 0]); // Ciphersuite
-        buf.push(config.mode.byte()); // Deployment mode
+        buf.push(THIRD_PARTY_AUDITING_MODE); // Deployment mode
 
         serialize_key(&mut buf, config.signature_key.as_bytes(), "signature");
         serialize_key(&mut buf, config.vrf_key.as_bytes(), "VRF");
 
         // If config only had a single auditor key, we could have just used that.
-        // But as there can be many we should at least avoid a silly mistake of not
-        // passing an auditor key if the mode requires it.
-        debug_assert_eq!(
-            maybe_auditor_key.is_some(),
-            config.mode.get_associated_keys().is_some()
+        // But as there can be many, the caller passes the one to use.
+        debug_assert!(
+            config.auditor_keys.iter().contains(auditor_key),
+            "unknown auditor key"
         );
-
-        if let Some(key) = maybe_auditor_key {
-            debug_assert!(
-                config
-                    .mode
-                    .get_associated_keys()
-                    .is_some_and(|keys| keys.iter().contains(key)),
-                "unknown auditor key"
-            );
-            serialize_key(&mut buf, key.as_bytes(), "third party signature")
-        }
+        serialize_key(&mut buf, auditor_key.as_bytes(), "third party signature");
 
         buf.extend_from_slice(&self.tree_size().to_be_bytes()); // Tree size
         buf.extend_from_slice(&self.timestamp().to_be_bytes()); // Timestamp
@@ -673,7 +642,7 @@ impl TreeHead {
     /// deciding whether to treat it an error or not is left to the caller.
     fn to_single_signature_tree_heads<'a>(
         &self,
-        keys: &'a VerifyingKeys,
+        keys: &'a AuditorKeys,
     ) -> Option<Vec<(&'a VerifyingKey, SingleSignatureTreeHead)>> {
         // We expect to have signatures for all the auditor keys that we are configured with.
         find_matching(
@@ -682,20 +651,6 @@ impl TreeHead {
             |key, sig| key.as_bytes().as_slice() == sig.auditor_public_key.as_slice(),
             |key, sig| (key, self.with_signature(sig)),
         )
-    }
-
-    /// Returns the tree head with its one signature, for `ContactMonitoring`
-    /// mode, where there are no auditor keys and the server signs the tree
-    /// head once.
-    ///
-    /// Returns `None` if there is not exactly one signature.
-    fn to_single_signature_tree_head(&self) -> Option<SingleSignatureTreeHead> {
-        // The signed data has no auditor key, so `auditor_public_key` is not
-        // checked.
-        let [sig] = self.signatures.as_slice() else {
-            return None;
-        };
-        Some(self.with_signature(sig))
     }
 
     fn with_signature(&self, sig: &Signature) -> SingleSignatureTreeHead {
@@ -767,10 +722,10 @@ mod test {
     #[test_case(0 => panics "at least one key"; "empty")]
     #[test_case(1; "one")]
     #[test_case(3; "three")]
-    fn verifying_keys_new(count: u8) {
+    fn auditor_keys_new(count: u8) {
         let keys =
             (1..=count).map(|i| ed25519_dalek::SigningKey::from_bytes(&[i; 32]).verifying_key());
-        VerifyingKeys::new(keys);
+        AuditorKeys::new(keys);
     }
 
     fn stored_monitoring_data(index_len: usize, pos: u64, ptrs: &[u64]) -> StoredMonitoringData {

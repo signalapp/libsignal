@@ -8,8 +8,8 @@ use std::time::{Duration, SystemTime};
 use const_str::hex;
 use criterion::{Criterion, criterion_group, criterion_main};
 use libsignal_keytrans::{
-    ChatSearchResponse, DeploymentMode, FullSearchResponse, KeyTransparency, PublicConfig,
-    SearchContext, SlimSearchRequest, VerifyingKey, VerifyingKeys, VrfPublicKey,
+    AuditorKeys, ChatSearchResponse, FullSearchResponse, KeyTransparency, PublicConfig,
+    SearchContext, SlimSearchRequest, VerifyingKey, VrfPublicKey,
 };
 use prost::Message as _;
 
@@ -57,7 +57,7 @@ fn bench_verify_search(c: &mut Criterion) {
 
     let kt = KeyTransparency {
         config: PublicConfig {
-            mode: DeploymentMode::ThirdPartyAuditing(VerifyingKeys::new([auditor_key])),
+            auditor_keys: AuditorKeys::new([auditor_key]),
             signature_key: sig_key,
             vrf_key,
         },
