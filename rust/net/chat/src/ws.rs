@@ -52,7 +52,7 @@ impl AsHttpHeader for UserBasedAuthorization {
                     .parse()
                     .expect("valid"),
             ),
-            UserBasedAuthorization::Group(token) => (
+            UserBasedAuthorization::GroupSend(token) => (
                 GROUP_SEND_TOKEN_HEADER_NAME,
                 BASE64_STANDARD
                     .encode(zkgroup::serialize(&token))

@@ -20,9 +20,14 @@ function loadAppropriateNativeModule(): unknown {
         };
       return importedModule.default;
     }
-    default:
+    default: {
       // For platforms not known to have a subpackage, assume the prebuilds live directly in this package.
-      return load(`${import.meta.dirname}/..`);
+      const packageDir: string = `${import.meta.dirname}/../`;
+      const prebuildDir: string = process.env.LIBSIGNAL_TESTING
+        ? `${packageDir}/testing`
+        : packageDir;
+      return load(prebuildDir);
+    }
   }
 }
 

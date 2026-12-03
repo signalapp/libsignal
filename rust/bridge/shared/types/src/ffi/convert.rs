@@ -846,11 +846,10 @@ impl SimpleArgTypeInfo for ProfileKeyVersion {
 }
 #[cfg(feature = "metadata")]
 impl NiceArgConverter for ProfileKeyVersion {
-    fn register_swift_arg_converter(ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
-        let inner = <[u8; PROFILE_KEY_VERSION_ENCODED_LEN]>::register_swift_arg_converter(ctx);
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
         SwiftArgConverter {
             nice_type: "ProfileKeyVersion".into(),
-            converter_type: format!("ProfileKeyVersionArgConverter<{}>", inner.converter_type),
+            converter_type: "ProfileKeyVersionArgConverter".into(),
         }
     }
 }
@@ -863,11 +862,10 @@ impl ResultTypeInfo for ProfileKeyVersion {
 }
 #[cfg(feature = "metadata")]
 impl NiceResultConverter for ProfileKeyVersion {
-    fn register_swift_result_converter(ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
-        let inner = <[u8; PROFILE_KEY_VERSION_ENCODED_LEN]>::register_swift_result_converter(ctx);
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
         SwiftReturnConverter {
             nice_type: "ProfileKeyVersion".into(),
-            converter_type: format!("ProfileKeyVersionReturnConverter<{}>", inner.converter_type),
+            converter_type: "ProfileKeyVersionReturnConverter".into(),
         }
     }
 }
@@ -1265,6 +1263,15 @@ impl SimpleArgTypeInfo for DeviceSpecifier {
         }
     }
 }
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for DeviceSpecifier {
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
+        SwiftArgConverter {
+            nice_type: "DeviceSpecifier".to_owned(),
+            converter_type: "DeviceSpecifierConverter".to_owned(),
+        }
+    }
+}
 
 impl<T: ResultTypeInfo, E> ResultTypeInfo for Result<T, E>
 where
@@ -1353,6 +1360,40 @@ impl<T> NiceResultConverter for Option<BulkPolledStreamTerminationReason<T>> {
         SwiftReturnConverter {
             nice_type: "BulkPolledStreamTermination?".to_string(),
             converter_type: "BulkPolledStreamTerminationConverter".to_string(),
+        }
+    }
+}
+
+/// A low-level three-state enum: 0 (fingerprint matched), `MAP_FAILED` (account not found), or a
+/// valid pointer (new key).
+///
+/// `MAP_FAILED` was chosen because it's an existing C pointer sentinel value, even though it won't
+/// be aligned to match `PublicKey`. This is fine as long as we don't try to load from it
+/// (which wouldn't work anyway) or convert it to a reference.
+#[repr(C)]
+#[derive(IsCType)]
+pub struct FfiIdentityKeyOutcome {
+    raw: *mut PublicKey,
+}
+
+impl ResultTypeInfo for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    type ResultType = FfiIdentityKeyOutcome;
+
+    fn convert_into(self) -> SignalFfiResult<Self::ResultType> {
+        let raw = match self {
+            Self::NewKey(key) => key.convert_into()?.into_inner(),
+            Self::AccountNotFound => MAP_FAILED.cast(),
+            Self::Matched => std::ptr::null_mut(),
+        };
+        Ok(FfiIdentityKeyOutcome { raw })
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+        SwiftReturnConverter {
+            nice_type: "CheckIdentityKeysItem.Outcome".to_string(),
+            converter_type: "CheckIdentityKeysItem.Outcome.Converter".to_string(),
         }
     }
 }
@@ -2231,6 +2272,35 @@ impl ResultTypeInfo for PreKeysResponse {
         })
     }
 }
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for PreKeysResponse {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+        SwiftReturnConverter {
+            nice_type: "(IdentityKey, [PreKeyBundle])".to_owned(),
+            converter_type: "PreKeysResponseConverter".to_owned(),
+        }
+    }
+}
+
+/// An IdentityKey is small enough to Copy if used as an argument.
+impl SimpleArgTypeInfo for IdentityKey {
+    type ArgType = <BridgeHandleRef<'static, PublicKey> as ArgTypeInfoBase>::ArgType;
+
+    fn convert_from(foreign: Self::ArgType) -> SignalFfiResult<Self> {
+        let mut borrowed = BridgeHandleRef::<PublicKey>::borrow(foreign)?;
+        let copied = **BridgeHandleRef::load_from(&mut borrowed);
+        Ok(IdentityKey::new(copied))
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for IdentityKey {
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
+        SwiftArgConverter {
+            nice_type: "IdentityKey".into(),
+            converter_type: "IdentityKeyByValueArgConverter".to_owned(),
+        }
+    }
+}
 
 impl ResultTypeInfo for IdentityKey {
     type ResultType = <PublicKey as ResultTypeInfo>::ResultType;
@@ -2241,14 +2311,10 @@ impl ResultTypeInfo for IdentityKey {
 }
 #[cfg(feature = "metadata")]
 impl NiceResultConverter for IdentityKey {
-    fn register_swift_result_converter(ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
         SwiftReturnConverter {
             nice_type: "IdentityKey".into(),
-            converter_type: format!(
-                "IdentityKeyResultConverter<{}>",
-                <PublicKey as NiceResultConverter>::register_swift_result_converter(ctx)
-                    .converter_type
-            ),
+            converter_type: "IdentityKeyResultConverter".into(),
         }
     }
 }

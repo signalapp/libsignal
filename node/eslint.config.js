@@ -109,6 +109,7 @@ const config = defineConfig(
         },
       ],
 
+      'prefer-const': ['error', { destructuring: 'all' }],
       'prefer-template': 'error',
 
       '@typescript-eslint/no-require-imports': 'error',

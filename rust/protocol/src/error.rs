@@ -102,6 +102,8 @@ pub enum SignalProtocolError {
     WrongKEMKeyType(u8, u8),
     /// bad KEM key length <{1}> for key with type <{0}>
     BadKEMKeyLength(kem::KeyType, usize),
+    /// bad KEM public key for key with type <{0}>
+    BadKEMPublicKey(kem::KeyType),
     /// bad KEM ciphertext length <{1}> for key with type <{0}>
     BadKEMCiphertextLength(kem::KeyType, usize),
 }

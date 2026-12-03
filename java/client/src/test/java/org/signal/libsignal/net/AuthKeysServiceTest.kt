@@ -35,6 +35,23 @@ class AuthKeysServiceTest {
     }
 
   @Test
+  fun testGetPreKeys() =
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_AuthGetPreKeysTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthKeysService,
+        invoke = { chat, req ->
+          chat.getPreKeys(
+            req.target,
+            if (req.deviceId < 0) DeviceSpecifier.AllDevices else DeviceSpecifier.SpecificDevice(req.deviceId),
+          )
+        },
+        check = ::checkGetPreKeysResult,
+      )
+    }
+
+  @Test
   fun testSetOneTimeEcPreKeys() =
     runTest {
       GrpcTestCase.runTests(

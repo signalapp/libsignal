@@ -174,7 +174,14 @@ def main(args: Optional[List[str]] = None) -> int:
     else:
         features.append('log/release_max_level_info')
 
-    cmdline = ['cargo', 'build', '--target', cargo_target, '-p', 'libsignal-node', '--features', ','.join(features)]
+    # Build both the testing and non-testing libraries together, so that they'll behave the same.
+    cmdline = [
+        'cargo', 'build',
+        '--target', cargo_target,
+        '-p', 'libsignal-node',
+        '-p', 'libsignal-node-testing',
+        '--features', ','.join(features)
+    ]
     if configuration_name == 'Release':
         cmdline.append('--release')
     else:
@@ -289,6 +296,19 @@ def main(args: Optional[List[str]] = None) -> int:
         debug_format=debug_format,
         debug_format_for_checksum=debug_format_for_checksum,
         prebuild_dir=prebuild_dir,
+        is_debug=(configuration_name == 'Debug'),
+        allow_debug_level_logs=allow_debug_level_logs,
+        node_os_name=node_os_name,
+        node_arch=node_arch,
+        objcopy=objcopy,
+    )
+    copy_to_prebuild_dir(
+        libs_in=libs_in,
+        lib_basename='signal_node_testing',
+        lib_format=lib_format,
+        debug_format=debug_format,
+        debug_format_for_checksum=debug_format_for_checksum,
+        prebuild_dir=os.path.join(os.path.dirname(prebuild_dir), 'testing', 'prebuilds'),
         is_debug=(configuration_name == 'Debug'),
         allow_debug_level_logs=allow_debug_level_logs,
         node_os_name=node_os_name,

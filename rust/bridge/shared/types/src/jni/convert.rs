@@ -540,6 +540,17 @@ impl SimpleArgTypeInfo<'_> for DeviceSpecifier {
         }
     }
 }
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for DeviceSpecifier {
+    fn register_kt_arg_converter(_ctx: &mut KtMetadataContext) -> KtArgConverter {
+        KtArgConverter {
+            nice_type: "org.signal.libsignal.net.DeviceSpecifier".to_owned(),
+            ffi_type: "Int".to_owned(),
+            ffi_field_type_erased: ffi_field_type_erased::<Self>(),
+            converter_function: "(org.signal.libsignal.net.DeviceSpecifier::toNative)".to_owned(),
+        }
+    }
+}
 
 impl<'a> SimpleArgTypeInfo<'a> for DeviceId {
     type ArgType = <u8 as SimpleArgTypeInfo<'a>>::ArgType;
@@ -1264,6 +1275,32 @@ impl<T: NiceArgConverter> NiceArgConverter for BridgeVec<T> {
                 "mapBridgeVecArg<{}, {}>({{ {}(it) }})",
                 t.ffi_type, t.nice_type, t.converter_function
             ),
+        }
+    }
+}
+
+/// An IdentityKey is small enough to Copy if used as an argument.
+impl<'a> SimpleArgTypeInfo<'a> for IdentityKey {
+    type ArgType = <BridgeHandleRef<'a, PublicKey> as ArgTypeInfo<'a, 'a, 'a>>::ArgType;
+
+    fn convert_from(
+        env: &mut jni::Env<'a>,
+        foreign: &Self::ArgType,
+    ) -> Result<Self, BridgeLayerError> {
+        let mut borrowed = BridgeHandleRef::<PublicKey>::borrow(env, foreign)?;
+        let copied = **BridgeHandleRef::load_from(&mut borrowed);
+        Ok(IdentityKey::new(copied))
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for IdentityKey {
+    fn register_kt_arg_converter(_ctx: &mut KtMetadataContext) -> KtArgConverter {
+        KtArgConverter {
+            nice_type: "org.signal.libsignal.protocol.IdentityKey".to_owned(),
+            ffi_type: "org.signal.libsignal.protocol.ecc.ECPublicKey".to_owned(),
+            ffi_field_type_erased: ffi_field_type_erased::<Self>(),
+            converter_function: "(org.signal.libsignal.protocol.IdentityKey::getPublicKey)"
+                .to_owned(),
         }
     }
 }
@@ -3747,6 +3784,50 @@ impl<T> NiceResultConverter for Option<BulkPolledStreamTerminationReason<T>> {
     }
 }
 
+// This constant isn't available from libc on windows.
+const MAP_FAILED: *mut std::ffi::c_void = !0 as *mut std::ffi::c_void;
+#[cfg(not(windows))]
+#[test]
+fn test_map_failed_matches() {
+    assert_eq!(libc::MAP_FAILED, MAP_FAILED);
+}
+
+/// A low-level three-state enum: 0 (fingerprint matched), `MAP_FAILED` (account not found), or a
+/// valid pointer (new key).
+///
+/// `MAP_FAILED` was chosen because it's an existing C pointer sentinel value, even though it won't
+/// be aligned to match `PublicKey`. This is fine as long as we don't try to load from it
+/// (which wouldn't work anyway) or convert it to a reference.
+impl<'a> ResultTypeInfo<'a> for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    type ResultType = i64;
+    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+
+    fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
+        match self {
+            Self::NewKey(key) => key.convert_into(env).map(|handle| handle.0),
+            Self::AccountNotFound => Ok(MAP_FAILED
+                .addr()
+                .cast_signed()
+                .try_into()
+                .expect("i64 > isize")),
+            Self::Matched => Ok(0),
+        }
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    fn register_kt_result_converter(_ctx: &mut KtMetadataContext) -> KtReturnConverter {
+        KtReturnConverter {
+            // Kotlin doesn't have a union type `(Unit | IdentityKey)`; we'll leave it to consumers
+            // to deal with.
+            nice_type: "Any?".to_string(),
+            ffi_type: "Long".to_string(),
+            converter_function: "(org.signal.libsignal.net.CheckIdentityKeysOutcome::caseFromFfi)"
+                .to_string(),
+        }
+    }
+}
+
 impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
     type ResultType = JObject<'a>;
 
@@ -3784,6 +3865,16 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
                 pre_key_bundles => java.lang.Object,
             ) -> void),
         )
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for PreKeysResponse {
+    fn register_kt_result_converter(_ctx: &mut KtMetadataContext) -> KtReturnConverter {
+        KtReturnConverter {
+            nice_type: "Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>".to_owned(),
+            ffi_type: "Object".to_owned(),
+            converter_function: "org.signal.libsignal.net.preKeysFromNative".to_owned(),
+        }
     }
 }
 

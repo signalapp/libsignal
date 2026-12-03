@@ -1,6 +1,6 @@
 {
   "name": "@signalapp/libsignal-client",
-  "version": "0.108.7",
+  "version": "0.109.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/signalapp/libsignal.git"
@@ -21,7 +21,8 @@
     "Native.d.ts",
     "zkgroup.js",
     "zkgroup.d.ts",
-    "prebuilds/*/*.node"
+    "prebuilds/*/*.node",
+    "testing/prebuilds/*/*.node"
   ],
   "scripts": {
     "build": "python3 build_node_bridge.py",
@@ -32,7 +33,7 @@
     "format-stdin": "prettier",
     "lint": "eslint .",
     "prepack": "cp ../acknowledgments/acknowledgments-desktop.md dist/acknowledgments.md",
-    "test": "mocha --recursive dist/test --require source-map-support/register",
+    "test": "cross-env LIBSIGNAL_TESTING=1 mocha --recursive dist/test --require source-map-support/register",
     "tsc": "tsc -b"
   },
   "dependencies": {
@@ -62,6 +63,7 @@
     "chai": "^6.0.1",
     "chai-as-promised": "^8.0.2",
     "chance": "^1.1.11",
+    "cross-env": "^10.1.0",
     "eslint": "^9.35.0",
     "eslint-config-prettier": "^8.5.0",
     "eslint-import-resolver-typescript": "^2.0.0",

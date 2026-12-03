@@ -22,7 +22,7 @@ use libsignal_account_keys::{
     InvalidMfaMetadata, MEDIA_ENCRYPTION_KEY_LEN, MEDIA_ID_LEN, MfaMetadata,
 };
 use libsignal_bridge_macros::{BridgedAsValue, StructuralFrom, bridge_callbacks};
-use libsignal_core::{Aci, Pni};
+use libsignal_core::{Aci, Pni, ServiceId};
 use libsignal_net::chat::fake::FakeChatRemote;
 use libsignal_net::chat::server_requests::DisconnectCause;
 use libsignal_net::chat::ws::ListenerEvent;
@@ -48,7 +48,7 @@ use libsignal_net_chat::grpc::backups::{
     CopyBackupMediaFailure, CopyBackupMediaItem, CopyBackupMediaOutcome, DeleteBackupMediaItem,
     MediaBackupInfo, MessageBackupInfo,
 };
-use libsignal_net_chat::grpc::keys::PreKeyCounts;
+use libsignal_net_chat::grpc::keys::{IdentityKeyOutcome, PreKeyCounts};
 use libsignal_net_chat::grpc::profiles::AvatarCdnUrlValidationConfig;
 use libsignal_net_chat::stream_util::{
     BulkPolledStream, BulkPolledStreamChunk, BulkPolledStreamTerminationReason,
@@ -1259,6 +1259,51 @@ bridge_as_handle!(
     jni_class = "org.signal.libsignal.net.internal.DeleteBackupMediaStream",
 );
 
+#[derive(BridgedAsValue)]
+pub struct BridgeCheckIdentityKeysInput {
+    pub target: ServiceId,
+    pub identity_key: IdentityKey,
+}
+impl From<(ServiceId, IdentityKey)> for BridgeCheckIdentityKeysInput {
+    fn from((target, identity_key): (ServiceId, IdentityKey)) -> Self {
+        Self {
+            target,
+            identity_key,
+        }
+    }
+}
+
+#[derive(BridgedAsValue)]
+#[bridge(arg = false, ffi_nice_type = "CheckIdentityKeysItem")]
+pub struct BridgeCheckIdentityKeysItem {
+    pub target: ServiceId,
+    pub outcome: IdentityKeyOutcome,
+}
+
+impl From<(ServiceId, IdentityKeyOutcome)> for BridgeCheckIdentityKeysItem {
+    fn from((target, outcome): (ServiceId, IdentityKeyOutcome)) -> Self {
+        Self { target, outcome }
+    }
+}
+
+#[derive(BridgedAsValue)]
+#[bridge(arg = false)]
+pub struct CheckIdentityKeysNextChunk {
+    pub chunk: BridgeVec<BridgeCheckIdentityKeysItem>,
+    pub termination: Option<BulkPolledStreamTerminationReason<RequestError<Infallible>>>,
+}
+
+#[derive(derive_more::From, derive_more::Deref)]
+pub struct CheckIdentityKeysStream(
+    BridgeBulkPolledStream<BridgeCheckIdentityKeysItem, RequestError<Infallible>>,
+);
+
+bridge_as_handle!(
+    CheckIdentityKeysStream,
+    swift_type = "CheckIdentityKeysStream",
+    jni_class = "org.signal.libsignal.net.internal.CheckIdentityKeysStream"
+);
+
 #[derive(PartialEq, Eq, derive_more::Deref, derive_more::From, derive_more::Into)]
 pub struct ReceiptLevelHashMap<T>(HashMap<::zkgroup::ReceiptLevel, T>);
 
@@ -1298,6 +1343,18 @@ pub mod remote_derives {
     enum UnauthProfileAuthorization {
         AccessKey([u8; 16]),
         GroupSend(::zkgroup::groups::GroupSendFullToken),
+    }
+
+    #[derive(BridgedAsValue)]
+    #[bridge(
+        remote = libsignal_net_chat::api::UserBasedAuthorization,
+        ffi_nice_type = "UserBasedAuthorization",
+    )]
+    #[allow(unused)]
+    enum UserBasedAuthorizationInternal {
+        AccessKey([u8; 16]),
+        GroupSend(::zkgroup::groups::GroupSendFullToken),
+        UnrestrictedUnauthenticatedAccess,
     }
 
     #[derive(BridgedAsValue, StructuralFrom)]

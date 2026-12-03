@@ -114,6 +114,7 @@ extension AuthenticatedChatConnection: ChatServiceTestSetup {
 extension ChatServiceTestBase {
     func testGrpcCases<Args: Sendable, Out, T>(
         _ tests: [GrpcTestCase<Args, Out>],
+        matchFullRequestBody: Bool = false,
         invoke: @Sendable (Selector.Api, Args) async throws -> T,
         check: (Out, Result<T, any Error>) throws -> Void,
     ) async throws
@@ -125,7 +126,11 @@ extension ChatServiceTestBase {
             let requestInfo = test.request
             async let resultFuture = invoke(api, requestInfo)
             let (request, id) = try await fakeRemote.getNextIncomingGrpcRequest()
-            XCTAssertEqual(request.getSingleGrpcMessageData(), test.requestGrpc)
+            if matchFullRequestBody {
+                XCTAssertEqual(request.body, test.requestGrpc)
+            } else {
+                XCTAssertEqual(request.getSingleGrpcMessageData(), test.requestGrpc)
+            }
             XCTAssertEqual(request.pathAndQuery, test.method)
             try await fakeRemote.sendGrpcResponse(requestId: id, test.responseGrpc)
             let result: Result<T, any Error>

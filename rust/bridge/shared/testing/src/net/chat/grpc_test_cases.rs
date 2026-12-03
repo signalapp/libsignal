@@ -142,7 +142,7 @@ impl<Req, Resp> GrpcTestCases<Req, Resp> {
         value: impl IntoIterator<
             Item = GrpcTestCase<
                 impl Into<Req>,
-                impl prost::Message,
+                Vec<u8>,
                 http::Response<BodyWithTrailers>,
                 impl Into<Resp>,
             >,
@@ -173,7 +173,7 @@ impl<Req, Resp> GrpcTestCases<Req, Resp> {
                             method,
                             request: request.into(),
                             response: response.into(),
-                            request_grpc: request_grpc.encode_to_vec(),
+                            request_grpc,
                             response_grpc: GrpcTestCaseBridgedResponse(body),
                         }
                     },
@@ -213,7 +213,7 @@ impl<Req, Resp> GrpcTestCases<Req, Resp> {
                     name,
                     method,
                     request,
-                    request_grpc,
+                    request_grpc: request_grpc.encode_to_vec(),
                     response_grpc: http::Response::new(full_body),
                     response,
                 }

@@ -18,7 +18,8 @@ public class ServiceIdNotFoundException :
   IOException,
   GetPreKeysError,
   SealedSendFailure,
-  UnsealedSendFailure {
+  UnsealedSendFailure,
+  UnauthGetCapabilitiesFailure {
   @CalledFromNative
   public constructor(message: String) : super(message) {
   }

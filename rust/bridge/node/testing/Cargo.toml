@@ -1,0 +1,28 @@
+#
+# Copyright (C) 2024 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "libsignal-node-testing"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "signal_node_testing"
+crate-type = ["cdylib"]
+
+[dependencies]
+libsignal-bridge-testing = { workspace = true, features = ["node"] }
+libsignal-bridge-types = { workspace = true, features = ["node"] }
+libsignal-node-impl = { workspace = true }
+
+# Needed for feature selection to work
+libsignal-debug = { workspace = true }
+log = { workspace = true }

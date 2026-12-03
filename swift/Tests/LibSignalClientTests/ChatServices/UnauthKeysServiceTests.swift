@@ -15,7 +15,7 @@ class UnauthKeysServiceTests: UnauthChatServiceTestBase<any UnauthKeysService> {
 
     func testGetPreKeys() async throws {
         try await testGrpcCases(
-            try NativeTestingNice.TESTING_GetPreKeysTests(),
+            try NativeTestingNice.TESTING_UnauthGetPreKeysTests(),
             invoke: { api, request in
                 let auth: UserBasedAuthorization =
                     switch request.auth {
@@ -26,30 +26,75 @@ class UnauthKeysServiceTests: UnauthChatServiceTestBase<any UnauthKeysService> {
                     case .unrestricted:
                         .unrestrictedUnauthenticatedAccess
                     }
-                let device: DeviceSpecifier =
-                    if request.deviceId < 0 {
-                        .allDevices
-                    } else {
-                        .specificDevice(DeviceId(validating: UInt32(request.deviceId))!)
-                    }
-                return try await api.getPreKeys(for: request.target, device: device, auth: auth)
+                return try await api.getPreKeys(
+                    for: request.target,
+                    device: DeviceSpecifier(testingDeviceId: request.deviceId),
+                    auth: auth,
+                )
             },
-            check: { expected, actual in
-                switch (expected, actual) {
-                case (.success(let identityKey, let bundleCount), .success(let result)):
-                    XCTAssertEqual(identityKey, result.0.serialize())
-                    XCTAssertEqual(Int(bundleCount), result.1.count)
-                case (.notFound, .failure(SignalError.serviceIdNotFound(_))),
-                    (.unauthorized, .failure(SignalError.requestUnauthorized(_))),
-                    (.unexpected, .failure):
-                    break
-                case (_, .success):
-                    XCTFail("expected getPreKeys to fail")
-                case (_, .failure(let error)):
-                    XCTFail("unexpected getPreKeys error: \(error)")
-                }
-            },
+            check: checkGetPreKeysResult,
         )
+    }
+
+    func testCheckIdentityKeys() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_CheckIdentityKeysTests(),
+            matchFullRequestBody: true,
+            invoke: { api, args in
+                let entries = args.map { ($0.target, $0.identityKey) }
+                return try await api.checkIdentityKeys(entries).collectUntilError()
+            },
+            check: { (expected: [CheckIdentityKeysOut], actual) in
+                var (actualItems, maybeError) = try! actual.get()
+                for nextExpected in expected {
+                    switch nextExpected {
+                    case .item(let nextItem):
+                        let actualItem: CheckIdentityKeysItem = actualItems.removeFirst()
+                        XCTAssertEqual(nextItem, actualItem)
+                    case .invalidDataInStream:
+                        if case SignalError.networkProtocolError(_)? = maybeError.take() {
+                        } else {
+                            XCTFail("expected error not seen: \(maybeError, default: "<none>")")
+                        }
+                    }
+                }
+                XCTAssertEqual(actualItems, [])
+                XCTAssertNil(maybeError)
+            }
+        )
+
+    }
+}
+
+// MARK: Shared by the tests for UnauthKeysService.getPreKeys and AuthKeysService.getPreKeys
+
+extension DeviceSpecifier {
+    init(testingDeviceId deviceId: Int32) {
+        self =
+            if deviceId < 0 {
+                .allDevices
+            } else {
+                .specificDevice(DeviceId(validating: UInt32(deviceId))!)
+            }
+    }
+}
+
+func checkGetPreKeysResult(
+    expected: GetPreKeysOut,
+    actual: Result<(IdentityKey, [PreKeyBundle]), any Error>,
+) {
+    switch (expected, actual) {
+    case (.success(let identityKey, let bundleCount), .success(let result)):
+        XCTAssertEqual(identityKey, result.0.serialize())
+        XCTAssertEqual(Int(bundleCount), result.1.count)
+    case (.notFound, .failure(SignalError.serviceIdNotFound(_))),
+        (.unauthorized, .failure(SignalError.requestUnauthorized(_))),
+        (.unexpected, .failure):
+        break
+    case (_, .success):
+        XCTFail("expected getPreKeys to fail")
+    case (_, .failure(let error)):
+        XCTFail("unexpected getPreKeys error: \(error)")
     }
 }
 

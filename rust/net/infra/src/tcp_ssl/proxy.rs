@@ -309,12 +309,13 @@ pub(crate) mod testutil {
     pub(super) async fn parse_sni_from_stream<S: AsyncRead + AsyncWrite + Unpin>(
         stream: S,
     ) -> (Vec<String>, BufStream<S>) {
-        /// Minimum acceptable size for a TCP segment.
+        /// Maximum size of a TLS plaintext record: a 5-byte header plus 2^14 bytes of payload.
         ///
         /// The first TLS frame sent by the client should fit within this.
-        const TCP_MIN_MSS: usize = 576;
+        const MAX_TLS_RECORD_SIZE: usize = 5 + (1 << 14);
 
-        let mut stream = tokio::io::BufStream::with_capacity(TCP_MIN_MSS, TCP_MIN_MSS, stream);
+        let mut stream =
+            tokio::io::BufStream::with_capacity(MAX_TLS_RECORD_SIZE, MAX_TLS_RECORD_SIZE, stream);
 
         let first_record = loop {
             // We're intentionally reading from the buffer without marking the
@@ -325,8 +326,8 @@ pub(crate) mod testutil {
                 Ok((_, record)) => break record,
                 Err(tls_parser::Err::Incomplete(needed)) => {
                     assert!(
-                        buffer.len() < TCP_MIN_MSS,
-                        "buffer too small (did the ClientHello change?) - still need {needed:?}"
+                        buffer.len() < MAX_TLS_RECORD_SIZE,
+                        "record exceeds the maximum TLS record size - still need {needed:?}"
                     );
                     continue;
                 }

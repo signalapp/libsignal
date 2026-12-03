@@ -124,6 +124,24 @@ public protocol AuthKeysService: Sendable {
     ///   - the standard Signal network errors
     func getPreKeyCount() async throws -> PreKeyCounts
 
+    /// Fetch the prekeys for a given target user
+    ///
+    /// This identifies you to the server, so prefer
+    /// ``UnauthKeysService/getPreKeys(for:device:auth:)`` whenever you have some form of
+    /// sealed-sender authorization for the target.
+    ///
+    /// - Throws:
+    ///   - ``SignalError/serviceIdNotFound(_:)`` if requested identity or device does not
+    ///     exist, or device has no available prekeys.
+    ///   - the standard Signal network errors
+    func getPreKeys(
+        for target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (
+        IdentityKey,
+        [PreKeyBundle]
+    )
+
     /// Uploads a new set of one-time EC pre-keys for the authenticated device,
     /// clearing any previously-stored one-time EC pre-keys for `identity`.
     ///
@@ -165,6 +183,21 @@ extension AuthenticatedChatConnection: AuthKeysService {
                 asyncContext: self.tokioAsyncContext,
                 chat: self,
             )
+        )
+    }
+
+    public func getPreKeys(
+        for target: ServiceId,
+        device: DeviceSpecifier,
+    ) async throws -> (
+        IdentityKey,
+        [PreKeyBundle]
+    ) {
+        try await NativeNice.AuthenticatedChatConnection_get_pre_keys(
+            asyncContext: self.tokioAsyncContext,
+            chat: self,
+            target: target,
+            device: device,
         )
     }
 

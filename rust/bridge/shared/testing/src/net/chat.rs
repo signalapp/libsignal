@@ -14,9 +14,9 @@ use libsignal_bridge_types::net::chat::remote_derives::{
     PurchaseProductConfiguration,
 };
 use libsignal_bridge_types::net::chat::{
-    AuthenticatedChatConnection, BridgeCopyBackupMediaItem, BridgeDeleteBackupMediaItem,
-    BridgePreKeyCounts, ChatListener, HttpRequest, ProvisioningChatConnection,
-    ProvisioningListener, UnauthenticatedChatConnection,
+    AuthenticatedChatConnection, BridgeCheckIdentityKeysInput, BridgeCopyBackupMediaItem,
+    BridgeDeleteBackupMediaItem, BridgePreKeyCounts, ChatListener, HttpRequest,
+    ProvisioningChatConnection, ProvisioningListener, UnauthenticatedChatConnection,
 };
 use libsignal_net::chat::fake::{BodyWithTrailers, FakeChatRemote};
 use libsignal_net::chat::{
@@ -515,9 +515,10 @@ mod remote_derives {
         StartMfaVerificationResponse,
     };
     use libsignal_bridge_types::net::chat::{
-        BridgeAccountIdentity, BridgeConfirmedMfaKey, BridgeCopyBackupMediaOutcome,
-        BridgeDeleteBackupMediaItem, BridgeMediaBackupInfo, BridgeMessageBackupInfo,
-        BridgeMfaMetadata, BridgePendingTotpKey, BridgeWebAuthnCreateParameters,
+        BridgeAccountIdentity, BridgeCheckIdentityKeysItem, BridgeConfirmedMfaKey,
+        BridgeCopyBackupMediaOutcome, BridgeDeleteBackupMediaItem, BridgeMediaBackupInfo,
+        BridgeMessageBackupInfo, BridgeMfaMetadata, BridgePendingTotpKey,
+        BridgeWebAuthnCreateParameters,
     };
     use libsignal_core::Aci;
     use libsignal_net_chat::api::purchase::{ChargeFailure, PaymentProvider};
@@ -536,6 +537,26 @@ mod remote_derives {
     use uuid::Uuid;
 
     use super::*;
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::test_cases::GetCapabilitiesArgs)]
+    pub struct UnauthGetCapabilitiesArgs {
+        pub aci: Aci,
+        pub auth: UserBasedAuthorization,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::test_cases::GetCapabilitiesOut)]
+    pub enum UnauthGetCapabilitiesOut {
+        Success(BridgeVec<DeviceCapability>),
+        Failure(UnauthGetCapabilitiesError),
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::profiles::GetCapabilitiesError)]
+    pub enum UnauthGetCapabilitiesError {
+        AccountNotFound,
+        FailedUnidentifiedAuthorization,
+    }
 
     #[derive(BridgedAsValue)]
     pub struct GetProfileArgs {
@@ -842,7 +863,7 @@ mod remote_derives {
         fn from(value: UserBasedAuthorization) -> Self {
             match value {
                 UserBasedAuthorization::AccessKey(key) => Self::AccessKey { key: key.to_vec() },
-                UserBasedAuthorization::Group(token) => Self::GroupSendToken {
+                UserBasedAuthorization::GroupSend(token) => Self::GroupSendToken {
                     token: ::zkgroup::serialize(&token),
                 },
                 UserBasedAuthorization::UnrestrictedUnauthenticatedAccess => Self::Unrestricted,
@@ -851,15 +872,17 @@ mod remote_derives {
     }
 
     #[derive(BridgedAsValue)]
-    pub struct GetPreKeysArgs {
+    pub struct UnauthGetPreKeysArgs {
         pub auth: TestingUserBasedAuthorization,
         pub target: ServiceId,
         pub device_id: i32,
     }
 
-    impl From<libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs> for GetPreKeysArgs {
-        fn from(value: libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs) -> Self {
-            let libsignal_net_chat::grpc::keys::test_cases::GetPreKeysArgs {
+    impl From<libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs>
+        for UnauthGetPreKeysArgs
+    {
+        fn from(value: libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs) -> Self {
+            let libsignal_net_chat::grpc::keys::test_cases::UnauthGetPreKeysArgs {
                 auth,
                 target,
                 device,
@@ -867,13 +890,34 @@ mod remote_derives {
             Self {
                 auth: auth.into(),
                 target,
-                // The app-language test harnesses interpret a negative device ID as "all
-                // devices"; `-1` is the sole sentinel produced by this bridge.
-                device_id: match device {
-                    DeviceSpecifier::AllDevices => -1,
-                    DeviceSpecifier::Specific(id) => i32::from(u8::from(id)),
-                },
+                device_id: testing_device_id(device),
             }
+        }
+    }
+
+    #[derive(BridgedAsValue)]
+    pub struct AuthGetPreKeysArgs {
+        pub target: ServiceId,
+        pub device_id: i32,
+    }
+
+    impl From<libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs> for AuthGetPreKeysArgs {
+        fn from(value: libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs) -> Self {
+            let libsignal_net_chat::grpc::keys::test_cases::AuthGetPreKeysArgs { target, device } =
+                value;
+            Self {
+                target,
+                device_id: testing_device_id(device),
+            }
+        }
+    }
+
+    /// The app-language test harnesses interpret a negative device ID as "all devices"; `-1` is
+    /// the sole sentinel produced by this bridge.
+    fn testing_device_id(device: DeviceSpecifier) -> i32 {
+        match device {
+            DeviceSpecifier::AllDevices => -1,
+            DeviceSpecifier::Specific(id) => i32::from(u8::from(id)),
         }
     }
 
@@ -1586,6 +1630,14 @@ mod remote_derives {
         ProfileDecodeError { log_safe: String },
         FailedUnidentifiedAuthorization,
     }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[bridge(arg = false)]
+    #[structural_from(libsignal_net_chat::grpc::keys::test_cases::CheckIdentityKeysOut)]
+    pub enum CheckIdentityKeysOut {
+        Item(BridgeCheckIdentityKeysItem),
+        InvalidDataInStream,
+    }
 }
 
 #[bridge_fn(nice = true)]
@@ -1633,9 +1685,14 @@ fn TESTING_GetDevicesTests() -> GrpcTestCases<(), remote_derives::GetDevicesOut>
     libsignal_net_chat::grpc::devices::test_cases::get_devices_test_cases().into()
 }
 #[bridge_fn(nice = true)]
-fn TESTING_GetPreKeysTests()
--> GrpcTestCases<remote_derives::GetPreKeysArgs, remote_derives::GetPreKeysOut> {
-    libsignal_net_chat::grpc::keys::test_cases::get_pre_keys_test_cases().into()
+fn TESTING_UnauthGetPreKeysTests()
+-> GrpcTestCases<remote_derives::UnauthGetPreKeysArgs, remote_derives::GetPreKeysOut> {
+    libsignal_net_chat::grpc::keys::test_cases::unauth_get_pre_keys_test_cases().into()
+}
+#[bridge_fn(nice = true)]
+fn TESTING_AuthGetPreKeysTests()
+-> GrpcTestCases<remote_derives::AuthGetPreKeysArgs, remote_derives::GetPreKeysOut> {
+    libsignal_net_chat::grpc::keys::test_cases::auth_get_pre_keys_test_cases().into()
 }
 // setPushToken is only bridged where each token kind is used: APNs for Swift
 // and FCM for Java. (Desktop never sets a push token.)
@@ -1732,7 +1789,9 @@ fn TESTING_CopyBackupMediaTests() -> GrpcTestCases<
     BridgeVec<remote_derives::CopyBackupMediaOut>,
 > {
     GrpcTestCases::from_generalized_test_cases(
-        libsignal_net_chat::grpc::backups::test_cases::copy_media_test_cases(),
+        libsignal_net_chat::grpc::backups::test_cases::copy_media_test_cases()
+            .into_iter()
+            .map(|case| case.map_request_grpc(|req| prost::Message::encode_to_vec(&req))),
     )
 }
 
@@ -1742,7 +1801,9 @@ fn TESTING_DeleteBackupMediaTests() -> GrpcTestCases<
     BridgeVec<remote_derives::DeleteBackupMediaOut>,
 > {
     GrpcTestCases::from_generalized_test_cases(
-        libsignal_net_chat::grpc::backups::test_cases::delete_media_test_cases(),
+        libsignal_net_chat::grpc::backups::test_cases::delete_media_test_cases()
+            .into_iter()
+            .map(|case| case.map_request_grpc(|req| prost::Message::encode_to_vec(&req))),
     )
 }
 
@@ -2028,4 +2089,41 @@ fn TESTING_UnauthGetProfileTests()
 fn TESTING_GetProductConfigurationTests() -> GrpcTestCases<(), PurchaseProductConfiguration> {
     libsignal_net_chat::grpc::subscriptions::test_cases::get_product_configuration_test_cases()
         .into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_UnauthGetCapabilitiesTests() -> GrpcTestCases<
+    remote_derives::UnauthGetCapabilitiesArgs,
+    remote_derives::UnauthGetCapabilitiesOut,
+> {
+    libsignal_net_chat::grpc::profiles::test_cases::get_capabilities_test_cases().into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_CheckIdentityKeysTests() -> GrpcTestCases<
+    BridgeVec<BridgeCheckIdentityKeysInput>,
+    BridgeVec<remote_derives::CheckIdentityKeysOut>,
+> {
+    GrpcTestCases::from_generalized_test_cases(
+        libsignal_net_chat::grpc::keys::test_cases::check_identity_keys_test_cases()
+            .into_iter()
+            .map(|case| {
+                case.map_request_grpc(|reqs| {
+                    reqs.into_iter()
+                        .flat_map(|next| {
+                            let next_encoded = prost::Message::encode_to_vec(&next);
+                            [
+                                TESTING_FakeChatRemoteEnd_GrpcFrameForMessageLength(
+                                    next_encoded
+                                        .len()
+                                        .try_into()
+                                        .expect("messages are never longer than u32"),
+                                ),
+                                next_encoded,
+                            ]
+                        })
+                        .concat()
+                })
+            }),
+    )
 }

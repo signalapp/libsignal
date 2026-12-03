@@ -145,7 +145,7 @@ pub(crate) mod testutil {
                 rng.random(),
             );
             let credential = context
-                .receive(response, &server_public, redemption_time)
+                .receive(response, &server_public, redemption_time, credential_type)
                 .expect("valid");
 
             let signing_key = libsignal_core::curve::KeyPair::generate(rng);

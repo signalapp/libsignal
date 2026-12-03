@@ -98,7 +98,7 @@ trait Parameters {
     fn encapsulate<R: CryptoRng + ?Sized>(
         pub_key: &KeyMaterial<Public>,
         csprng: &mut R,
-    ) -> std::result::Result<(SharedSecret, RawCiphertext), BadKEMKeyLength>;
+    ) -> std::result::Result<(SharedSecret, RawCiphertext), EncapsulateError>;
     fn decapsulate(
         secret_key: &KeyMaterial<Secret>,
         ciphertext: &[u8],
@@ -151,8 +151,11 @@ impl<T: Parameters> DynParameters for T {
         pub_key: &KeyMaterial<Public>,
         csprng: &mut dyn CryptoRng,
     ) -> Result<(Box<[u8]>, Box<[u8]>)> {
-        Self::encapsulate(pub_key, csprng).map_err(|BadKEMKeyLength| {
-            SignalProtocolError::BadKEMKeyLength(T::KEY_TYPE, pub_key.len())
+        Self::encapsulate(pub_key, csprng).map_err(|e| match e {
+            EncapsulateError::BadKeyLength => {
+                SignalProtocolError::BadKEMKeyLength(T::KEY_TYPE, pub_key.len())
+            }
+            EncapsulateError::BadKey => SignalProtocolError::BadKEMPublicKey(T::KEY_TYPE),
         })
     }
 
@@ -188,7 +191,11 @@ impl<const N: usize> ConstantLength for libcrux_ml_kem::MlKemCiphertext<N> {
 }
 
 /// Error returned from [`Parameters::encapsulate`].
-struct BadKEMKeyLength;
+enum EncapsulateError {
+    BadKeyLength,
+    /// The public key has the correct length but was rejected by the KEM's own validation.
+    BadKey,
+}
 
 /// Error returned from [`Parameters::decapsulate`].
 enum DecapsulateError {
@@ -670,6 +677,46 @@ mod tests {
         );
         let ss_for_recipient = kp.secret_key.decapsulate(&ct).expect("decapsulation works");
         assert_eq!(ss_for_recipient, ss_for_sender);
+    }
+
+    /// Replaces the first coefficient of a serialized public key with 3329 (= q), which is out of
+    /// range and must be rejected by the FIPS 203 §7.2 modulus check.
+    fn with_unreduced_coefficient(public_key: &PublicKey) -> PublicKey {
+        let mut serialized = public_key.serialize().into_vec();
+        // Byte 0 is the key type; coefficients are packed as 12-bit little-endian values.
+        serialized[1] = 0x01;
+        serialized[2] = (serialized[2] & 0xF0) | 0x0D;
+        PublicKey::deserialize(&serialized).expect("only the length and type are checked here")
+    }
+
+    fn assert_rejects_unreduced_public_key(key_type: KeyType) {
+        let mut rng = rand::rngs::OsRng.unwrap_err();
+        let kp = KeyPair::generate(key_type, &mut rng);
+        let bad_key = with_unreduced_coefficient(&kp.public_key);
+        let err = bad_key
+            .encapsulate(&mut rng)
+            .expect_err("unreduced public key should be rejected");
+        assert!(
+            matches!(err, SignalProtocolError::BadKEMPublicKey(t) if t == key_type),
+            "unexpected error: {err:?}"
+        );
+    }
+
+    #[test]
+    fn test_kyber1024_rejects_unreduced_public_key() {
+        assert_rejects_unreduced_public_key(KeyType::Kyber1024);
+    }
+
+    #[cfg(feature = "kyber768")]
+    #[test]
+    fn test_kyber768_rejects_unreduced_public_key() {
+        assert_rejects_unreduced_public_key(KeyType::Kyber768);
+    }
+
+    #[cfg(feature = "mlkem1024")]
+    #[test]
+    fn test_mlkem1024_rejects_unreduced_public_key() {
+        assert_rejects_unreduced_public_key(KeyType::MLKEM1024);
     }
 
     #[test]

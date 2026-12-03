@@ -29,13 +29,18 @@ import * as uuid from './uuid.js';
 import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
+import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
 import {
   DeviceId,
   Timestamp,
   cdnCredentialReturnConverter,
+  checkIdentityKeysStreamConverter,
   copyBackupMediaStreamConverter,
   deleteBackupMediaStreamConverter,
+  deviceSpecifierArgConverter,
   identity,
+  identityKeyOutcomeConverter,
+  preKeysReturnConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
   liftNull,

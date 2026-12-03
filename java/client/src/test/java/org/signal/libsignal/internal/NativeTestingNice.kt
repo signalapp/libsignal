@@ -33,12 +33,25 @@ public data class AnswerChallengeArgs(
   public val answer: org.signal.libsignal.internal.BridgeChallengeAnswer,
 )
 
+public data class AuthGetPreKeysArgs(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val deviceId: Int,
+)
+
 public sealed class AuthGetProfileError {
   public data object ProfileNotFound : AuthGetProfileError()
 
   public data class ProfileDecodeError(
     public val logSafe: String,
   ) : AuthGetProfileError()
+}
+
+public sealed class CheckIdentityKeysOut {
+  public data class Item(
+    public val _0: org.signal.libsignal.internal.BridgeCheckIdentityKeysItem,
+  ) : CheckIdentityKeysOut()
+
+  public data object InvalidDataInStream : CheckIdentityKeysOut()
 }
 
 public data class CheckSvrCredentialsArgs(
@@ -267,12 +280,6 @@ public sealed class GetMessageBackupInfoOut {
 
   public data object MissingResponse : GetMessageBackupInfoOut()
 }
-
-public data class GetPreKeysArgs(
-  public val auth: org.signal.libsignal.internal.TestingUserBasedAuthorization,
-  public val target: org.signal.libsignal.protocol.ServiceId,
-  public val deviceId: Int,
-)
 
 public sealed class GetPreKeysOut {
   public data class Success(
@@ -707,6 +714,33 @@ public sealed class TestingUserBasedAuthorization {
   public data object Unrestricted : TestingUserBasedAuthorization()
 }
 
+public data class UnauthGetCapabilitiesArgs(
+  public val aci: org.signal.libsignal.protocol.ServiceId.Aci,
+  public val auth: org.signal.libsignal.internal.UserBasedAuthorizationInternal,
+)
+
+public sealed class UnauthGetCapabilitiesError {
+  public data object AccountNotFound : UnauthGetCapabilitiesError()
+
+  public data object FailedUnidentifiedAuthorization : UnauthGetCapabilitiesError()
+}
+
+public sealed class UnauthGetCapabilitiesOut {
+  public data class Success(
+    public val _0: List<org.signal.libsignal.internal.DeviceCapabilityInternal>,
+  ) : UnauthGetCapabilitiesOut()
+
+  public data class Failure(
+    public val _0: org.signal.libsignal.internal.UnauthGetCapabilitiesError,
+  ) : UnauthGetCapabilitiesOut()
+}
+
+public data class UnauthGetPreKeysArgs(
+  public val auth: org.signal.libsignal.internal.TestingUserBasedAuthorization,
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val deviceId: Int,
+)
+
 public data class UnauthGetProfileArgs(
   public val inner: org.signal.libsignal.internal.GetProfileArgs,
   public val auth: org.signal.libsignal.internal.UnauthProfileAuthorization,
@@ -745,6 +779,23 @@ public object AnswerChallengeArgs_ReturnConverter {
         identity(token as String),
       answer =
         downcastFromObject<org.signal.libsignal.internal.BridgeChallengeAnswer>(answer as Object),
+    )
+}
+
+public object AuthGetPreKeysArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    device_id: Any?,
+  ): Any? =
+    AuthGetPreKeysArgs(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      deviceId =
+        identity(device_id as Int),
     )
 }
 
@@ -806,6 +857,31 @@ public object BridgeChallengeAnswer_Captcha_ReturnConverter {
     BridgeChallengeAnswer.Captcha(
       _0 =
         identity(_0 as String),
+    )
+}
+
+public object BridgeCheckIdentityKeysInput_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    identity_key: Any?,
+  ): Any? =
+    BridgeCheckIdentityKeysInput(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      identityKey =
+        (
+          { handle: ObjectHandle ->
+            org.signal.libsignal.protocol
+              .IdentityKey(
+                org.signal.libsignal.protocol.ecc
+                  .ECPublicKey(handle),
+              )
+          }
+        )(identity_key as ObjectHandle),
     )
 }
 
@@ -930,6 +1006,24 @@ public object CallQualitySurveyInternal_ReturnConverter {
       callIdHash =
         ({ x: ByteArray? -> x?.let { identity(it) } })(call_id_hash as ByteArray?),
     )
+}
+
+public object CheckIdentityKeysOut_Item_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CheckIdentityKeysOut.Item(
+      _0 =
+        downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>(_0 as Object),
+    )
+}
+
+public object CheckIdentityKeysOut_InvalidDataInStream_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CheckIdentityKeysOut.InvalidDataInStream
 }
 
 public object CheckSvrCredentialsArgs_ReturnConverter {
@@ -1579,26 +1673,6 @@ public object GetMessageBackupInfoOut_MissingResponse_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = GetMessageBackupInfoOut.MissingResponse
-}
-
-public object GetPreKeysArgs_ReturnConverter {
-  @CalledFromNative
-  @JvmStatic
-  @JvmName("fromNative")
-  internal fun fromNative(
-    auth: Any?,
-    target: Any?,
-    device_id: Any?,
-  ): Any? =
-    GetPreKeysArgs(
-      auth =
-        downcastFromObject<org.signal.libsignal.internal.TestingUserBasedAuthorization>(auth as Object),
-      target =
-        org.signal.libsignal.protocol.ServiceId
-          .parseFromFixedWidthBinary(target as ByteArray),
-      deviceId =
-        identity(device_id as Int),
-    )
 }
 
 public object GetPreKeysOut_Success_ReturnConverter {
@@ -2804,6 +2878,81 @@ public object TestingUserBasedAuthorization_Unrestricted_ReturnConverter {
   internal fun fromNative(): Any? = TestingUserBasedAuthorization.Unrestricted
 }
 
+public object UnauthGetCapabilitiesArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    aci: Any?,
+    auth: Any?,
+  ): Any? =
+    UnauthGetCapabilitiesArgs(
+      aci =
+        org.signal.libsignal.protocol.ServiceId.Aci
+          .parseFromFixedWidthBinary(aci as ByteArray),
+      auth =
+        downcastFromObject<org.signal.libsignal.internal.UserBasedAuthorizationInternal>(auth as Object),
+    )
+}
+
+public object UnauthGetCapabilitiesError_AccountNotFound_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = UnauthGetCapabilitiesError.AccountNotFound
+}
+
+public object UnauthGetCapabilitiesError_FailedUnidentifiedAuthorization_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = UnauthGetCapabilitiesError.FailedUnidentifiedAuthorization
+}
+
+public object UnauthGetCapabilitiesOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    UnauthGetCapabilitiesOut.Success(
+      _0 =
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.DeviceCapabilityInternal>({
+          downcastFromObject<org.signal.libsignal.internal.DeviceCapabilityInternal>(it)
+        })(_0 as Array<*>),
+    )
+}
+
+public object UnauthGetCapabilitiesOut_Failure_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    UnauthGetCapabilitiesOut.Failure(
+      _0 =
+        downcastFromObject<org.signal.libsignal.internal.UnauthGetCapabilitiesError>(_0 as Object),
+    )
+}
+
+public object UnauthGetPreKeysArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    auth: Any?,
+    target: Any?,
+    device_id: Any?,
+  ): Any? =
+    UnauthGetPreKeysArgs(
+      auth =
+        downcastFromObject<org.signal.libsignal.internal.TestingUserBasedAuthorization>(auth as Object),
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      deviceId =
+        identity(device_id as Int),
+    )
+}
+
 public object UnauthGetProfileArgs_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2896,6 +3045,40 @@ public object UnauthProfileAuthorization_GroupSend_ReturnConverter {
           }
         )(_0 as ByteArray),
     )
+}
+
+public object UserBasedAuthorizationInternal_AccessKey_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    UserBasedAuthorizationInternal.AccessKey(
+      _0 =
+        identity(_0 as ByteArray),
+    )
+}
+
+public object UserBasedAuthorizationInternal_GroupSend_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    UserBasedAuthorizationInternal.GroupSend(
+      _0 =
+        (
+          { x: ByteArray ->
+            org.signal.libsignal.zkgroup.groupsend
+              .GroupSendFullToken(x)
+          }
+        )(_0 as ByteArray),
+    )
+}
+
+public object UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess
 }
 
 public sealed class MyNiceTypeEnumNot_FfiArgType
@@ -3170,6 +3353,16 @@ public object NativeTestingNice {
       }, { identity(it) })(ffiOut)
   }
 
+  public fun TESTING_AuthGetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.AuthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_AuthGetPreKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.AuthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
+        downcastFromObject<org.signal.libsignal.internal.AuthGetPreKeysArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
+  }
+
   public fun TESTING_BackupDeleteAllTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.SimpleBackupTestOut>> {
     val ffiOut =
       NativeTesting.TESTING_BackupDeleteAllTests()
@@ -3208,6 +3401,22 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.SimpleBackupTestOut>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.internal.SimpleBackupTestOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_CheckIdentityKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>, List<org.signal.libsignal.internal.CheckIdentityKeysOut>>> {
+    val ffiOut =
+      NativeTesting.TESTING_CheckIdentityKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Array<*>, Array<*>, List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>, List<org.signal.libsignal.internal.CheckIdentityKeysOut>>({
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>({
+          downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>(it)
+        })(it)
+      }, {
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.CheckIdentityKeysOut>({
+          downcastFromObject<org.signal.libsignal.internal.CheckIdentityKeysOut>(it)
+        })(it)
+      })(ffiOut)
   }
 
   public fun TESTING_CheckSvrCredentialsTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.CheckSvrCredentialsArgs, List<Pair<String, org.signal.libsignal.net.AuthCheckResult>>>> {
@@ -3570,16 +3779,6 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.net.PreKeyCounts>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.net.PreKeyCounts>(it) })(ffiOut)
-  }
-
-  public fun TESTING_GetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.GetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
-    val ffiOut =
-      NativeTesting.TESTING_GetPreKeysTests()
-
-    return org.signal.libsignal.net.GrpcTestCase
-      .resultConverter<Object, Object, org.signal.libsignal.internal.GetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
-        downcastFromObject<org.signal.libsignal.internal.GetPreKeysArgs>(it)
-      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetProductConfigurationTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.net.PurchaseProductConfiguration>> {
@@ -4148,6 +4347,26 @@ public object NativeTestingNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
+  }
+
+  public fun TESTING_UnauthGetCapabilitiesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.UnauthGetCapabilitiesArgs, org.signal.libsignal.internal.UnauthGetCapabilitiesOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_UnauthGetCapabilitiesTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.UnauthGetCapabilitiesArgs, org.signal.libsignal.internal.UnauthGetCapabilitiesOut>({
+        downcastFromObject<org.signal.libsignal.internal.UnauthGetCapabilitiesArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.UnauthGetCapabilitiesOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_UnauthGetPreKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.UnauthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_UnauthGetPreKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.UnauthGetPreKeysArgs, org.signal.libsignal.internal.GetPreKeysOut>({
+        downcastFromObject<org.signal.libsignal.internal.UnauthGetPreKeysArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetPreKeysOut>(it) })(ffiOut)
   }
 
   public fun TESTING_UnauthGetProfileTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.UnauthGetProfileArgs, org.signal.libsignal.internal.UnauthGetProfileOut>> {

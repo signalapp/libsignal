@@ -11,5 +11,9 @@ v0.108.0
 v0.108.4
 v0.108.5
 v0.108.7
+v0.109.0
 
-- Change profiles v2 encryption
+- zkgroup: `BackupAuthCredentialRequestContext.receive()` now takes the expected `BackupCredentialType` and rejects a response issued with a different type.
+
+- Typed APIs:
+  - UnauthKeysService.checkIdentityKeys

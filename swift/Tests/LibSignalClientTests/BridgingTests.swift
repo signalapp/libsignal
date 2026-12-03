@@ -449,7 +449,7 @@ final class BridgingTests: TestCaseBase {
 
     func testMapFailedBitPattern() {
         // Make sure our copy of MAP_FAILED is correct.
-        XCTAssertEqual(BulkPolledStreamTerminationConverter.MAP_FAILED_BIT_PATTERN, Int(bitPattern: MAP_FAILED))
+        XCTAssertEqual(MAP_FAILED_BIT_PATTERN, Int(bitPattern: MAP_FAILED))
     }
 }
 

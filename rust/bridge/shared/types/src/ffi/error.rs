@@ -22,7 +22,7 @@ use libsignal_net_chat::api::messages::{MismatchedDeviceError, UploadTooLarge};
 use libsignal_net_chat::api::purchase::ChargeFailure;
 use libsignal_net_chat::api::registration::{RegistrationLock, VerificationCodeNotDeliverable};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
-use libsignal_net_chat::grpc::keys::GetPreKeysFailure;
+use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -43,146 +43,146 @@ use crate::support::{IllegalArgumentError, WithContext, describe_panic};
 pub enum SignalErrorCode {
     #[allow(dead_code)]
     UnknownError = 1,
-    InvalidState = 2,
-    InternalError = 3,
-    NullParameter = 4,
-    InvalidArgument = 5,
-    InvalidType = 6,
-    InvalidUtf8String = 7,
-    Cancelled = 8,
+    InvalidState,
+    InternalError,
+    NullParameter,
+    InvalidArgument,
+    InvalidType,
+    InvalidUtf8String,
+    Cancelled,
 
-    ProtobufError = 10,
+    ProtobufError,
 
-    LegacyCiphertextVersion = 21,
-    UnknownCiphertextVersion = 22,
-    UnrecognizedMessageVersion = 23,
+    LegacyCiphertextVersion,
+    UnknownCiphertextVersion,
+    UnrecognizedMessageVersion,
 
-    InvalidMessage = 30,
-    SealedSenderSelfSend = 31,
+    InvalidMessage,
+    SealedSenderSelfSend,
 
-    InvalidKey = 40,
-    InvalidSignature = 41,
-    InvalidAttestationData = 42,
+    InvalidKey,
+    InvalidSignature,
+    InvalidAttestationData,
 
-    FingerprintVersionMismatch = 51,
-    FingerprintParsingError = 52,
+    FingerprintVersionMismatch,
+    FingerprintParsingError,
 
-    UntrustedIdentity = 60,
+    UntrustedIdentity,
 
-    InvalidKeyIdentifier = 70,
+    InvalidKeyIdentifier,
 
-    SessionNotFound = 80,
-    InvalidRegistrationId = 81,
-    InvalidSession = 82,
-    InvalidSenderKeySession = 83,
-    InvalidProtocolAddress = 84,
+    SessionNotFound,
+    InvalidRegistrationId,
+    InvalidSession,
+    InvalidSenderKeySession,
+    InvalidProtocolAddress,
 
-    DuplicatedMessage = 90,
+    DuplicatedMessage,
 
-    CallbackError = 100,
+    CallbackError,
 
-    VerificationFailure = 110,
+    VerificationFailure,
 
-    UsernameCannotBeEmpty = 120,
-    UsernameCannotStartWithDigit = 121,
-    UsernameMissingSeparator = 122,
-    UsernameBadDiscriminatorCharacter = 123,
-    UsernameBadNicknameCharacter = 124,
-    UsernameTooShort = 125,
-    UsernameTooLong = 126,
-    UsernameLinkInvalidEntropyDataLength = 127,
-    UsernameLinkInvalid = 128,
+    UsernameCannotBeEmpty,
+    UsernameCannotStartWithDigit,
+    UsernameMissingSeparator,
+    UsernameBadDiscriminatorCharacter,
+    UsernameBadNicknameCharacter,
+    UsernameTooShort,
+    UsernameTooLong,
+    UsernameLinkInvalidEntropyDataLength,
+    UsernameLinkInvalid,
 
-    UsernameDiscriminatorCannotBeEmpty = 130,
-    UsernameDiscriminatorCannotBeZero = 131,
-    UsernameDiscriminatorCannotBeSingleDigit = 132,
-    UsernameDiscriminatorCannotHaveLeadingZeros = 133,
-    UsernameDiscriminatorTooLarge = 134,
+    UsernameDiscriminatorCannotBeEmpty,
+    UsernameDiscriminatorCannotBeZero,
+    UsernameDiscriminatorCannotBeSingleDigit,
+    UsernameDiscriminatorCannotHaveLeadingZeros,
+    UsernameDiscriminatorTooLarge,
 
-    IoError = 140,
+    IoError,
     #[allow(dead_code)]
-    InvalidMediaInput = 141,
+    InvalidMediaInput,
     #[allow(dead_code)]
-    UnsupportedMediaInput = 142,
+    UnsupportedMediaInput,
 
-    ConnectionTimedOut = 143,
-    NetworkProtocol = 144,
-    RateLimited = 145,
-    WebSocket = 146,
-    CdsiInvalidToken = 147,
-    ConnectionFailed = 148,
-    ChatServiceInactive = 149,
-    RequestTimedOut = 150,
-    RateLimitChallenge = 151,
-    PossibleCaptiveNetwork = 152,
+    ConnectionTimedOut,
+    NetworkProtocol,
+    RateLimited,
+    WebSocket,
+    CdsiInvalidToken,
+    ConnectionFailed,
+    ChatServiceInactive,
+    RequestTimedOut,
+    RateLimitChallenge,
+    PossibleCaptiveNetwork,
 
-    SvrDataMissing = 160,
-    SvrRestoreFailed = 161,
-    SvrRotationMachineTooManySteps = 162,
-    SvrRequestFailed = 163,
+    SvrDataMissing,
+    SvrRestoreFailed,
+    SvrRotationMachineTooManySteps,
+    SvrRequestFailed,
 
-    AppExpired = 170,
-    DeviceDeregistered = 171,
-    ConnectionInvalidated = 172,
-    ConnectedElsewhere = 173,
+    AppExpired,
+    DeviceDeregistered,
+    ConnectionInvalidated,
+    ConnectedElsewhere,
 
-    BackupValidation = 180,
+    BackupValidation,
 
-    RegistrationInvalidSessionId = 190,
-    RegistrationUnknown = 192,
-    RegistrationSessionNotFound = 193,
-    RegistrationNotReadyForVerification = 194,
-    RegistrationSendVerificationCodeFailed = 195,
-    RegistrationCodeNotDeliverable = 196,
-    RegistrationSessionUpdateRejected = 197,
-    RegistrationCredentialsCouldNotBeParsed = 198,
-    RegistrationDeviceTransferPossible = 199,
-    RegistrationRecoveryVerificationFailed = 200,
-    RegistrationLock = 201,
-    RegisterAccountRequestRejected = 202,
-    RegistrationRecoveryPasswordRequired = 203,
-    RegistrationOneTimePasswordRequired = 204,
-    RegistrationInvalidSession = 205,
-    RegistrationInvalidReceipt = 206,
+    RegistrationInvalidSessionId,
+    RegistrationUnknown,
+    RegistrationSessionNotFound,
+    RegistrationNotReadyForVerification,
+    RegistrationSendVerificationCodeFailed,
+    RegistrationCodeNotDeliverable,
+    RegistrationSessionUpdateRejected,
+    RegistrationCredentialsCouldNotBeParsed,
+    RegistrationDeviceTransferPossible,
+    RegistrationRecoveryVerificationFailed,
+    RegistrationLock,
+    RegisterAccountRequestRejected,
+    RegistrationRecoveryPasswordRequired,
+    RegistrationOneTimePasswordRequired,
+    RegistrationInvalidSession,
+    RegistrationInvalidReceipt,
 
-    KeyTransparencyError = 210,
-    KeyTransparencyVerificationFailed = 211,
+    KeyTransparencyError,
+    KeyTransparencyVerificationFailed,
 
-    RequestUnauthorized = 220,
-    MismatchedDevices = 221,
+    RequestUnauthorized,
+    MismatchedDevices,
 
-    ServiceIdNotFound = 222,
-    UploadTooLarge = 223,
+    ServiceIdNotFound,
+    UploadTooLarge,
 
-    DeviceIdNotFound = 224,
-    UsernameNotAvailable = 225,
-    UsernameNotSet = 226,
-    UsernameReservationNotFound = 227,
-    InvalidReceipt = 228,
-    MissingBackupId = 229,
+    DeviceIdNotFound,
+    UsernameNotAvailable,
+    UsernameNotSet,
+    UsernameReservationNotFound,
+    InvalidReceipt,
+    MissingBackupId,
 
-    ReceiptCredentialErrorPaymentStillProcessing = 230,
-    ReceiptCredentialErrorPaymentRequired = 231,
-    ReceiptCredentialErrorPaymentNotFound = 232,
-    ReceiptCredentialErrorReceiptAlreadyIssued = 233,
-    TooManyTotpKeys = 234,
-    TooManyMfaKeys = 235,
-    MfaNotVerified = 236,
-    MfaKeyNotFound = 237,
-    WebAuthnRegistrationUnsuccessful = 238,
+    ReceiptCredentialErrorPaymentStillProcessing,
+    ReceiptCredentialErrorPaymentRequired,
+    ReceiptCredentialErrorPaymentNotFound,
+    ReceiptCredentialErrorReceiptAlreadyIssued,
+    TooManyTotpKeys,
+    TooManyMfaKeys,
+    MfaNotVerified,
+    MfaKeyNotFound,
+    WebAuthnRegistrationUnsuccessful,
 
-    ProfileNotFound = 239,
+    ProfileNotFound,
 
-    ReceiptAlreadyRedeemed = 240,
-    InvalidAvatarUploadCredentialPresentation = 241,
-    AccountMissingZkCredentialKey = 242,
+    ReceiptAlreadyRedeemed,
+    InvalidAvatarUploadCredentialPresentation,
+    AccountMissingZkCredentialKey,
 
-    SetProfileInvalidProfile = 243,
-    SetProfileExpectedDataWriteConflict = 244,
-    SetProfileExpectedVersionWriteConflict = 245,
-    SetProfilePaymentsForbiddenInRegion = 246,
+    SetProfileInvalidProfile,
+    SetProfileExpectedDataWriteConflict,
+    SetProfileExpectedVersionWriteConflict,
+    SetProfilePaymentsForbiddenInRegion,
 
-    ProfileCantBeDecoded = 247,
+    ProfileCantBeDecoded,
 }
 
 pub trait UpcastAsAny {
@@ -485,7 +485,8 @@ impl IntoFfiError for SignalProtocolError {
             | Self::InvalidMacKeyLength(_)
             | Self::BadKEMKeyType(_)
             | Self::WrongKEMKeyType(_, _)
-            | Self::BadKEMKeyLength(_, _) => SignalErrorCode::InvalidKey,
+            | Self::BadKEMKeyLength(_, _)
+            | Self::BadKEMPublicKey(_) => SignalErrorCode::InvalidKey,
             Self::SignatureValidationFailed => SignalErrorCode::InvalidSignature,
             Self::UntrustedIdentity(_) => SignalErrorCode::UntrustedIdentity,
             Self::InvalidPreKeyId | Self::InvalidSignedPreKeyId | Self::InvalidKyberPreKeyId => {
@@ -908,6 +909,12 @@ impl IntoFfiError for GetPreKeysFailure {
             GetPreKeysFailure::NotFound => SignalErrorCode::ServiceIdNotFound,
         };
         SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for PreKeysNotFound {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(SignalErrorCode::ServiceIdNotFound, self.to_string())
     }
 }
 
@@ -1572,6 +1579,18 @@ impl IntoFfiError for libsignal_net_chat::grpc::profiles::AccountMissingZkCreden
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(
             SignalErrorCode::AccountMissingZkCredentialKey,
+            self.to_string(),
+        )
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(
+            match &self {
+                libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => SignalErrorCode::ServiceIdNotFound,
+                libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => SignalErrorCode::RequestUnauthorized,
+            },
             self.to_string(),
         )
     }

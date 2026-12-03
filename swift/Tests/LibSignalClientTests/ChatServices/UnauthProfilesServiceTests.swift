@@ -191,6 +191,39 @@ class UnauthProfilesServiceTests: UnauthChatServiceTestBase<any UnauthProfilesSe
             }
         )
     }
+
+    func testGetCapabilities() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_UnauthGetCapabilitiesTests(),
+            invoke: { api, args in
+                try await api.getCapabilities(
+                    aci: args.aci,
+                    auth: args.auth,
+                )
+            },
+            check: { expected, actual in
+                switch expected {
+                case .success(let out):
+                    XCTAssertEqual(Set(out), try actual.get())
+                case .failure(let e):
+                    switch e {
+                    case .accountNotFound:
+                        do {
+                            _ = try actual.get()
+                            XCTFail("Expected exception")
+                        } catch SignalError.serviceIdNotFound(_) {
+                        }
+                    case .failedUnidentifiedAuthorization:
+                        do {
+                            _ = try actual.get()
+                            XCTFail("Expected exception")
+                        } catch SignalError.requestUnauthorized(_) {
+                        }
+                    }
+                }
+            }
+        )
+    }
 }
 
 #endif

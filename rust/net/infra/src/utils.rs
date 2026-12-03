@@ -67,9 +67,7 @@ pub(crate) fn development_only_enable_nss_standard_debug_interop(
 ) -> Result<(), crate::errors::TransportConnectError> {
     use std::fs::OpenOptions;
     use std::io::Write as _;
-    use std::sync::Mutex;
-
-    use once_cell::sync::OnceCell;
+    use std::sync::{Mutex, OnceLock};
 
     use crate::errors::TransportConnectError;
 
@@ -80,16 +78,18 @@ pub(crate) fn development_only_enable_nss_standard_debug_interop(
         // This copies the behavior from BoringSSL where the connection will fail if
         //  SSLKEYLOGFILE is set but the file cannot be created. See:
         //  https://boringssl.googlesource.com/boringssl/+/refs/heads/master/tool/client.cc#400
-        static FILE_OPEN_MUTEX: OnceCell<Mutex<std::fs::File>> = OnceCell::new();
+        static FILE_OPEN_MUTEX: OnceLock<std::io::Result<Mutex<std::fs::File>>> = OnceLock::new();
 
         let file_mutex = FILE_OPEN_MUTEX
-            .get_or_try_init(|| {
+            .get_or_init(|| {
                 OpenOptions::new()
                     .append(true)
                     .create(true)
-                    .open(keylog_path)
+                    .open(&keylog_path)
                     .map(Mutex::new)
+                    .inspect_err(|e| log::error!("failed to open {keylog_path}: {e}"))
             })
+            .as_ref()
             .map_err(|_| TransportConnectError::ClientAbort)?;
 
         ssl.set_keylog_callback(move |_ssl_ref, keylogfile_formatted_line| {

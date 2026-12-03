@@ -18,9 +18,11 @@ import type {
   ProfileNotFound,
   ProfileCantBeDecoded,
   InvalidAvatarUploadCredentialPresentation,
+  ServiceIdNotFound,
 } from '../../Errors.js';
 import type { S3UploadForm } from '../Chat.js';
 import * as zkgroup from '../../zkgroup/index.js';
+import type { DeviceCapability } from './AuthDevicesService.js';
 import type { Bytes } from '@signalapp/types';
 import type {
   FetchedProfile,
@@ -154,6 +156,23 @@ export interface UnauthProfilesService {
     },
     options?: RequestOptions
   ) => Promise<FetchedProfile | null>;
+  /**
+   * Gets the publicly-visible capabilities enabled on the account identified by the provided
+   * ACI.
+   *
+   * @throws {RequestUnauthorizedError} if authorization fails
+   * @throws {ServiceIdNotFound} if a valid group send token is provided
+   * for an account which no longer exists. (A UAK for a missing user will yield
+   * a RequestUnauthorizedError.)
+   * @throws {StandardNetworkError}
+   */
+  getCapabilities: (
+    request: {
+      aci: Aci;
+      auth: { accessKey: Bytes } | GroupSendFullToken | 'unrestricted';
+    },
+    options?: RequestOptions
+  ) => Promise<Set<DeviceCapability>>;
 }
 
 UnauthenticatedChatConnection.prototype.accountExists = async function (
@@ -254,4 +273,24 @@ UnauthenticatedChatConnection.prototype.getProfile = async function (
     etag,
     avatarCdnConfig: avatarCdnUrlValidationConfig,
   });
+};
+
+UnauthenticatedChatConnection.prototype.getCapabilities = async function (
+  { aci, auth },
+  options?: RequestOptions
+): Promise<Set<DeviceCapability>> {
+  return new Set(
+    await NativeNice.UnauthenticatedChatConnection_get_capabilities({
+      asyncContext: this._asyncContext,
+      abortSignal: options?.abortSignal,
+      chat: this._chatService,
+      aci,
+      auth:
+        'unrestricted' === auth
+          ? 'unrestrictedUnauthenticatedAccess'
+          : 'accessKey' in auth
+          ? { accessKey: auth.accessKey }
+          : { groupSend: auth },
+    })
+  );
 };
