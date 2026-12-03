@@ -61,6 +61,8 @@ typedef enum {
   SignalMySimpleTestEnumFfiArgA,
   SignalMySimpleTestEnumFfiArgB,
 } SignalMySimpleTestEnumFfiArg;
+static_assert(SignalMySimpleTestEnumFfiArgA == 0, "mismatched enum value");
+static_assert(SignalMySimpleTestEnumFfiArgB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMySimpleTestEnumFfiArg) == 4);
 static_assert_64bit(alignof(SignalMySimpleTestEnumFfiArg) == 4);
 typedef const SignalMySimpleTestEnumFfiArg* SignalType_ConstPointer_SignalMySimpleTestEnumFfiArg;
@@ -313,6 +315,8 @@ typedef enum {
   SignalMyNiceTypeSimpleEnumNotFfiResultA,
   SignalMyNiceTypeSimpleEnumNotFfiResultB,
 } SignalMyNiceTypeSimpleEnumNotFfiResult;
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiResultA == 0, "mismatched enum value");
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiResultB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMyNiceTypeSimpleEnumNotFfiResult) == 4);
 static_assert_64bit(alignof(SignalMyNiceTypeSimpleEnumNotFfiResult) == 4);
 typedef SignalMyNiceTypeSimpleEnumNotFfiResult* SignalType_MutPointer_SignalMyNiceTypeSimpleEnumNotFfiResult;
@@ -333,6 +337,8 @@ typedef enum {
   SignalMySimpleTestEnumFfiResultA,
   SignalMySimpleTestEnumFfiResultB,
 } SignalMySimpleTestEnumFfiResult;
+static_assert(SignalMySimpleTestEnumFfiResultA == 0, "mismatched enum value");
+static_assert(SignalMySimpleTestEnumFfiResultB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMySimpleTestEnumFfiResult) == 4);
 static_assert_64bit(alignof(SignalMySimpleTestEnumFfiResult) == 4);
 typedef SignalMySimpleTestEnumFfiResult* SignalType_MutPointer_SignalMySimpleTestEnumFfiResult;
@@ -963,6 +969,8 @@ typedef enum {
   SignalLoginReceiptLevelFfiResultNormal,
   SignalLoginReceiptLevelFfiResultSandbox,
 } SignalLoginReceiptLevelFfiResult;
+static_assert(SignalLoginReceiptLevelFfiResultNormal == 0, "mismatched enum value");
+static_assert(SignalLoginReceiptLevelFfiResultSandbox == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalLoginReceiptLevelFfiResult) == 4);
 static_assert_64bit(alignof(SignalLoginReceiptLevelFfiResult) == 4);
 typedef struct {
@@ -1052,6 +1060,8 @@ typedef enum {
   SignalFinishMfaVerificationOutFfiResultSuccess,
   SignalFinishMfaVerificationOutFfiResultFailedToVerify,
 } SignalFinishMfaVerificationOutFfiResult;
+static_assert(SignalFinishMfaVerificationOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalFinishMfaVerificationOutFfiResultFailedToVerify == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalFinishMfaVerificationOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalFinishMfaVerificationOutFfiResult) == 4);
 typedef struct {
@@ -1286,6 +1296,8 @@ typedef enum {
   SignalProfileKeyCredentialRequestErrorFfiResultAuthFailed,
   SignalProfileKeyCredentialRequestErrorFfiResultProfileNotFound,
 } SignalProfileKeyCredentialRequestErrorFfiResult;
+static_assert(SignalProfileKeyCredentialRequestErrorFfiResultAuthFailed == 0, "mismatched enum value");
+static_assert(SignalProfileKeyCredentialRequestErrorFfiResultProfileNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalProfileKeyCredentialRequestErrorFfiResult) == 4);
 static_assert_64bit(alignof(SignalProfileKeyCredentialRequestErrorFfiResult) == 4);
 typedef enum {
@@ -1473,6 +1485,10 @@ typedef enum {
   SignalRedeemBackupReceiptOutFfiResultMissingBackupId,
   SignalRedeemBackupReceiptOutFfiResultMissingResponse,
 } SignalRedeemBackupReceiptOutFfiResult;
+static_assert(SignalRedeemBackupReceiptOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultInvalidReceipt == 1, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultMissingBackupId == 2, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultMissingResponse == 3, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRedeemBackupReceiptOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRedeemBackupReceiptOutFfiResult) == 4);
 typedef enum {
@@ -1480,6 +1496,9 @@ typedef enum {
   SignalBadgeVisibilityFfiResultSetVisible,
   SignalBadgeVisibilityFfiResultSetPrimary,
 } SignalBadgeVisibilityFfiResult;
+static_assert(SignalBadgeVisibilityFfiResultDoNotSet == 0, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiResultSetVisible == 1, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiResultSetPrimary == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalBadgeVisibilityFfiResult) == 4);
 static_assert_64bit(alignof(SignalBadgeVisibilityFfiResult) == 4);
 typedef struct {
@@ -1516,6 +1535,7 @@ static_assert_64bit(alignof(SignalRemoveDeviceArgsFfiResult) == 1);
 typedef enum {
   SignalRemoveDeviceOutFfiResultSuccess,
 } SignalRemoveDeviceOutFfiResult;
+static_assert(SignalRemoveDeviceOutFfiResultSuccess == 0, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRemoveDeviceOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRemoveDeviceOutFfiResult) == 4);
 typedef struct {
@@ -1527,6 +1547,7 @@ static_assert_64bit(alignof(SignalRemoveMfaKeyArgsFfiResult) == 4);
 typedef enum {
   SignalRemoveMfaKeyOutFfiResultSuccess,
 } SignalRemoveMfaKeyOutFfiResult;
+static_assert(SignalRemoveMfaKeyOutFfiResultSuccess == 0, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRemoveMfaKeyOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRemoveMfaKeyOutFfiResult) == 4);
 typedef struct {
@@ -1578,6 +1599,8 @@ typedef enum {
   SignalSetDeviceNameOutFfiResultSuccess,
   SignalSetDeviceNameOutFfiResultDeviceNotFound,
 } SignalSetDeviceNameOutFfiResult;
+static_assert(SignalSetDeviceNameOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSetDeviceNameOutFfiResultDeviceNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSetDeviceNameOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSetDeviceNameOutFfiResult) == 4);
 typedef struct {
@@ -1604,6 +1627,8 @@ typedef enum {
   SignalSetMfaKeyMetadataOutFfiResultSuccess,
   SignalSetMfaKeyMetadataOutFfiResultKeyNotFound,
 } SignalSetMfaKeyMetadataOutFfiResult;
+static_assert(SignalSetMfaKeyMetadataOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSetMfaKeyMetadataOutFfiResultKeyNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSetMfaKeyMetadataOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSetMfaKeyMetadataOutFfiResult) == 4);
 typedef struct {
@@ -1737,6 +1762,9 @@ typedef enum {
   SignalSimpleBackupTestOutFfiResultCredentialRejected,
   SignalSimpleBackupTestOutFfiResultMissingResponse,
 } SignalSimpleBackupTestOutFfiResult;
+static_assert(SignalSimpleBackupTestOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSimpleBackupTestOutFfiResultCredentialRejected == 1, "mismatched enum value");
+static_assert(SignalSimpleBackupTestOutFfiResultMissingResponse == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSimpleBackupTestOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSimpleBackupTestOutFfiResult) == 4);
 typedef enum {
@@ -1821,6 +1849,8 @@ typedef enum {
   SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound,
   SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization,
 } SignalUnauthGetCapabilitiesErrorFfiResult;
+static_assert(SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound == 0, "mismatched enum value");
+static_assert(SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
 static_assert_64bit(alignof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
 typedef enum {
@@ -1933,6 +1963,8 @@ typedef enum {
   SignalMyNiceTypeSimpleEnumNotFfiArgA,
   SignalMyNiceTypeSimpleEnumNotFfiArgB,
 } SignalMyNiceTypeSimpleEnumNotFfiArg;
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiArgA == 0, "mismatched enum value");
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiArgB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMyNiceTypeSimpleEnumNotFfiArg) == 4);
 static_assert_64bit(alignof(SignalMyNiceTypeSimpleEnumNotFfiArg) == 4);
 typedef struct {

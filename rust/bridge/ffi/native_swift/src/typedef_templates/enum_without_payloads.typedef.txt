@@ -14,3 +14,8 @@
     {{ body }}
   } {{ type_name }};
 {% endif %}
+
+
+{%- for (name, value) in variants -%}
+  static_assert({{ type_name }}{{ name }} == {{ value }}, "mismatched enum value");
+{% endfor -%}

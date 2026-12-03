@@ -751,6 +751,9 @@ typedef enum {
   SignalAuthCheckResultFfiResultNoMatch,
   SignalAuthCheckResultFfiResultInvalid,
 } SignalAuthCheckResultFfiResult;
+static_assert(SignalAuthCheckResultFfiResultMatch == 0, "mismatched enum value");
+static_assert(SignalAuthCheckResultFfiResultNoMatch == 1, "mismatched enum value");
+static_assert(SignalAuthCheckResultFfiResultInvalid == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalAuthCheckResultFfiResult) == 4);
 static_assert_64bit(alignof(SignalAuthCheckResultFfiResult) == 4);
 typedef struct {
@@ -805,6 +808,9 @@ typedef enum {
   SignalBridgeMfaKeyKindFfiResultWebAuthn,
   SignalBridgeMfaKeyKindFfiResultUnknown,
 } SignalBridgeMfaKeyKindFfiResult;
+static_assert(SignalBridgeMfaKeyKindFfiResultTotp == 0, "mismatched enum value");
+static_assert(SignalBridgeMfaKeyKindFfiResultWebAuthn == 1, "mismatched enum value");
+static_assert(SignalBridgeMfaKeyKindFfiResultUnknown == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalBridgeMfaKeyKindFfiResult) == 4);
 static_assert_64bit(alignof(SignalBridgeMfaKeyKindFfiResult) == 4);
 typedef struct {
@@ -844,6 +850,15 @@ typedef enum {
   SignalDeviceCapabilityInternalFfiResultContactDelete,
   SignalDeviceCapabilityInternalFfiResultAdminRemoveAndDelete,
 } SignalDeviceCapabilityInternalFfiResult;
+static_assert(SignalDeviceCapabilityInternalFfiResultStorage == 0, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultTransfer == 1, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultAttachmentBackfill == 2, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultSparsePostQuantumRatchet == 3, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultUsernameChangeSyncMessage == 4, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultOptionalPhoneNumber == 5, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultReplyPrivately == 6, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultContactDelete == 7, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiResultAdminRemoveAndDelete == 8, "mismatched enum value");
 static_assert_64bit(sizeof(SignalDeviceCapabilityInternalFfiResult) == 4);
 static_assert_64bit(alignof(SignalDeviceCapabilityInternalFfiResult) == 4);
 typedef SignalDeviceCapabilityInternalFfiResult* SignalType_MutPointer_SignalDeviceCapabilityInternalFfiResult;
@@ -1509,6 +1524,15 @@ typedef enum {
   SignalDeviceCapabilityInternalFfiArgContactDelete,
   SignalDeviceCapabilityInternalFfiArgAdminRemoveAndDelete,
 } SignalDeviceCapabilityInternalFfiArg;
+static_assert(SignalDeviceCapabilityInternalFfiArgStorage == 0, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgTransfer == 1, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgAttachmentBackfill == 2, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgSparsePostQuantumRatchet == 3, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgUsernameChangeSyncMessage == 4, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgOptionalPhoneNumber == 5, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgReplyPrivately == 6, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgContactDelete == 7, "mismatched enum value");
+static_assert(SignalDeviceCapabilityInternalFfiArgAdminRemoveAndDelete == 8, "mismatched enum value");
 static_assert_64bit(sizeof(SignalDeviceCapabilityInternalFfiArg) == 4);
 static_assert_64bit(alignof(SignalDeviceCapabilityInternalFfiArg) == 4);
 typedef const SignalDeviceCapabilityInternalFfiArg* SignalType_ConstPointer_SignalDeviceCapabilityInternalFfiArg;
@@ -1659,6 +1683,12 @@ typedef enum {
   SignalPaymentMethodInternalFfiResultGooglePlayBilling,
   SignalPaymentMethodInternalFfiResultAppleAppStore,
 } SignalPaymentMethodInternalFfiResult;
+static_assert(SignalPaymentMethodInternalFfiResultCard == 0, "mismatched enum value");
+static_assert(SignalPaymentMethodInternalFfiResultSepaDebit == 1, "mismatched enum value");
+static_assert(SignalPaymentMethodInternalFfiResultIdeal == 2, "mismatched enum value");
+static_assert(SignalPaymentMethodInternalFfiResultPayPal == 3, "mismatched enum value");
+static_assert(SignalPaymentMethodInternalFfiResultGooglePlayBilling == 4, "mismatched enum value");
+static_assert(SignalPaymentMethodInternalFfiResultAppleAppStore == 5, "mismatched enum value");
 static_assert_64bit(sizeof(SignalPaymentMethodInternalFfiResult) == 4);
 static_assert_64bit(alignof(SignalPaymentMethodInternalFfiResult) == 4);
 typedef SignalPaymentMethodInternalFfiResult* SignalType_MutPointer_SignalPaymentMethodInternalFfiResult;
@@ -2894,6 +2924,10 @@ typedef enum {
   SignalPaymentProviderInternalFfiResultStripe,
   SignalPaymentProviderInternalFfiResultBraintree,
 } SignalPaymentProviderInternalFfiResult;
+static_assert(SignalPaymentProviderInternalFfiResultGooglePlayBilling == 0, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiResultAppleAppStore == 1, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiResultStripe == 2, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiResultBraintree == 3, "mismatched enum value");
 static_assert_64bit(sizeof(SignalPaymentProviderInternalFfiResult) == 4);
 static_assert_64bit(alignof(SignalPaymentProviderInternalFfiResult) == 4);
 typedef struct {
@@ -3814,6 +3848,12 @@ typedef enum {
   SignalProfileFieldWithMaxLengthFfiResultAvatar,
   SignalProfileFieldWithMaxLengthFfiResultPaymentAddress,
 } SignalProfileFieldWithMaxLengthFfiResult;
+static_assert(SignalProfileFieldWithMaxLengthFfiResultGivenName == 0, "mismatched enum value");
+static_assert(SignalProfileFieldWithMaxLengthFfiResultFamilyName == 1, "mismatched enum value");
+static_assert(SignalProfileFieldWithMaxLengthFfiResultAbout == 2, "mismatched enum value");
+static_assert(SignalProfileFieldWithMaxLengthFfiResultAboutEmoji == 3, "mismatched enum value");
+static_assert(SignalProfileFieldWithMaxLengthFfiResultAvatar == 4, "mismatched enum value");
+static_assert(SignalProfileFieldWithMaxLengthFfiResultPaymentAddress == 5, "mismatched enum value");
 static_assert_64bit(sizeof(SignalProfileFieldWithMaxLengthFfiResult) == 4);
 static_assert_64bit(alignof(SignalProfileFieldWithMaxLengthFfiResult) == 4);
 typedef enum {
@@ -3857,6 +3897,11 @@ typedef enum {
   SignalLogLevelDebug = 4,
   SignalLogLevelTrace = 5,
 } SignalLogLevel;
+static_assert(SignalLogLevelError == 1, "mismatched enum value");
+static_assert(SignalLogLevelWarn == 2, "mismatched enum value");
+static_assert(SignalLogLevelInfo == 3, "mismatched enum value");
+static_assert(SignalLogLevelDebug == 4, "mismatched enum value");
+static_assert(SignalLogLevelTrace == 5, "mismatched enum value");
 static_assert_64bit(sizeof(SignalLogLevel) == 4);
 static_assert_64bit(alignof(SignalLogLevel) == 4);
 typedef int32_t (*SignalType_FunctionPointer_int32_t_MutPointer_void_SignalLogLevel_SignalCStringPtr_uint32_t_SignalCStringPtr)(SignalType_MutPointer_void, SignalLogLevel, SignalCStringPtr, uint32_t, SignalCStringPtr);
@@ -4359,6 +4404,8 @@ enum SignalFfiPublicKeyType {
   SignalFfiPublicKeyTypeKyber,
 };
 typedef uint8_t SignalFfiPublicKeyType;
+static_assert(SignalFfiPublicKeyTypeECC == 0, "mismatched enum value");
+static_assert(SignalFfiPublicKeyTypeKyber == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalFfiPublicKeyType) == 1);
 static_assert_64bit(alignof(SignalFfiPublicKeyType) == 1);
 typedef struct {
@@ -4436,122 +4483,237 @@ typedef enum {
   SignalErrorCodeInvalidType = 6,
   SignalErrorCodeInvalidUtf8String = 7,
   SignalErrorCodeCancelled = 8,
-  SignalErrorCodeProtobufError = 10,
-  SignalErrorCodeLegacyCiphertextVersion = 21,
-  SignalErrorCodeUnknownCiphertextVersion = 22,
-  SignalErrorCodeUnrecognizedMessageVersion = 23,
-  SignalErrorCodeInvalidMessage = 30,
-  SignalErrorCodeSealedSenderSelfSend = 31,
-  SignalErrorCodeInvalidKey = 40,
-  SignalErrorCodeInvalidSignature = 41,
-  SignalErrorCodeInvalidAttestationData = 42,
-  SignalErrorCodeFingerprintVersionMismatch = 51,
-  SignalErrorCodeFingerprintParsingError = 52,
-  SignalErrorCodeUntrustedIdentity = 60,
-  SignalErrorCodeInvalidKeyIdentifier = 70,
-  SignalErrorCodeSessionNotFound = 80,
-  SignalErrorCodeInvalidRegistrationId = 81,
-  SignalErrorCodeInvalidSession = 82,
-  SignalErrorCodeInvalidSenderKeySession = 83,
-  SignalErrorCodeInvalidProtocolAddress = 84,
-  SignalErrorCodeDuplicatedMessage = 90,
-  SignalErrorCodeCallbackError = 100,
-  SignalErrorCodeVerificationFailure = 110,
-  SignalErrorCodeUsernameCannotBeEmpty = 120,
-  SignalErrorCodeUsernameCannotStartWithDigit = 121,
-  SignalErrorCodeUsernameMissingSeparator = 122,
-  SignalErrorCodeUsernameBadDiscriminatorCharacter = 123,
-  SignalErrorCodeUsernameBadNicknameCharacter = 124,
-  SignalErrorCodeUsernameTooShort = 125,
-  SignalErrorCodeUsernameTooLong = 126,
-  SignalErrorCodeUsernameLinkInvalidEntropyDataLength = 127,
-  SignalErrorCodeUsernameLinkInvalid = 128,
-  SignalErrorCodeUsernameDiscriminatorCannotBeEmpty = 130,
-  SignalErrorCodeUsernameDiscriminatorCannotBeZero = 131,
-  SignalErrorCodeUsernameDiscriminatorCannotBeSingleDigit = 132,
-  SignalErrorCodeUsernameDiscriminatorCannotHaveLeadingZeros = 133,
-  SignalErrorCodeUsernameDiscriminatorTooLarge = 134,
-  SignalErrorCodeIoError = 140,
-  SignalErrorCodeInvalidMediaInput = 141,
-  SignalErrorCodeUnsupportedMediaInput = 142,
-  SignalErrorCodeConnectionTimedOut = 143,
-  SignalErrorCodeNetworkProtocol = 144,
-  SignalErrorCodeRateLimited = 145,
-  SignalErrorCodeWebSocket = 146,
-  SignalErrorCodeCdsiInvalidToken = 147,
-  SignalErrorCodeConnectionFailed = 148,
-  SignalErrorCodeChatServiceInactive = 149,
-  SignalErrorCodeRequestTimedOut = 150,
-  SignalErrorCodeRateLimitChallenge = 151,
-  SignalErrorCodePossibleCaptiveNetwork = 152,
-  SignalErrorCodeSvrDataMissing = 160,
-  SignalErrorCodeSvrRestoreFailed = 161,
-  SignalErrorCodeSvrRotationMachineTooManySteps = 162,
-  SignalErrorCodeSvrRequestFailed = 163,
-  SignalErrorCodeAppExpired = 170,
-  SignalErrorCodeDeviceDeregistered = 171,
-  SignalErrorCodeConnectionInvalidated = 172,
-  SignalErrorCodeConnectedElsewhere = 173,
-  SignalErrorCodeBackupValidation = 180,
-  SignalErrorCodeRegistrationInvalidSessionId = 190,
-  SignalErrorCodeRegistrationUnknown = 192,
-  SignalErrorCodeRegistrationSessionNotFound = 193,
-  SignalErrorCodeRegistrationNotReadyForVerification = 194,
-  SignalErrorCodeRegistrationSendVerificationCodeFailed = 195,
-  SignalErrorCodeRegistrationCodeNotDeliverable = 196,
-  SignalErrorCodeRegistrationSessionUpdateRejected = 197,
-  SignalErrorCodeRegistrationCredentialsCouldNotBeParsed = 198,
-  SignalErrorCodeRegistrationDeviceTransferPossible = 199,
-  SignalErrorCodeRegistrationRecoveryVerificationFailed = 200,
-  SignalErrorCodeRegistrationLock = 201,
-  SignalErrorCodeRegisterAccountRequestRejected = 202,
-  SignalErrorCodeRegistrationRecoveryPasswordRequired = 203,
-  SignalErrorCodeRegistrationOneTimePasswordRequired = 204,
-  SignalErrorCodeRegistrationInvalidSession = 205,
-  SignalErrorCodeRegistrationInvalidReceipt = 206,
-  SignalErrorCodeKeyTransparencyError = 210,
-  SignalErrorCodeKeyTransparencyVerificationFailed = 211,
-  SignalErrorCodeRequestUnauthorized = 220,
-  SignalErrorCodeMismatchedDevices = 221,
-  SignalErrorCodeServiceIdNotFound = 222,
-  SignalErrorCodeUploadTooLarge = 223,
-  SignalErrorCodeDeviceIdNotFound = 224,
-  SignalErrorCodeUsernameNotAvailable = 225,
-  SignalErrorCodeUsernameNotSet = 226,
-  SignalErrorCodeUsernameReservationNotFound = 227,
-  SignalErrorCodeInvalidReceipt = 228,
-  SignalErrorCodeMissingBackupId = 229,
-  SignalErrorCodeReceiptCredentialErrorPaymentStillProcessing = 230,
-  SignalErrorCodeReceiptCredentialErrorPaymentRequired = 231,
-  SignalErrorCodeReceiptCredentialErrorPaymentNotFound = 232,
-  SignalErrorCodeReceiptCredentialErrorReceiptAlreadyIssued = 233,
-  SignalErrorCodeTooManyTotpKeys = 234,
-  SignalErrorCodeTooManyMfaKeys = 235,
-  SignalErrorCodeMfaNotVerified = 236,
-  SignalErrorCodeMfaKeyNotFound = 237,
-  SignalErrorCodeWebAuthnRegistrationUnsuccessful = 238,
-  SignalErrorCodeProfileNotFound = 239,
-  SignalErrorCodeReceiptAlreadyRedeemed = 240,
-  SignalErrorCodeInvalidAvatarUploadCredentialPresentation = 241,
-  SignalErrorCodeAccountMissingZkCredentialKey = 242,
-  SignalErrorCodeSetProfileInvalidProfile = 243,
-  SignalErrorCodeSetProfileExpectedDataWriteConflict = 244,
-  SignalErrorCodeSetProfileExpectedVersionWriteConflict = 245,
-  SignalErrorCodeSetProfilePaymentsForbiddenInRegion = 246,
-  SignalErrorCodeProfileCantBeDecoded = 247,
+  SignalErrorCodeProtobufError = 9,
+  SignalErrorCodeLegacyCiphertextVersion = 10,
+  SignalErrorCodeUnknownCiphertextVersion = 11,
+  SignalErrorCodeUnrecognizedMessageVersion = 12,
+  SignalErrorCodeInvalidMessage = 13,
+  SignalErrorCodeSealedSenderSelfSend = 14,
+  SignalErrorCodeInvalidKey = 15,
+  SignalErrorCodeInvalidSignature = 16,
+  SignalErrorCodeInvalidAttestationData = 17,
+  SignalErrorCodeFingerprintVersionMismatch = 18,
+  SignalErrorCodeFingerprintParsingError = 19,
+  SignalErrorCodeUntrustedIdentity = 20,
+  SignalErrorCodeInvalidKeyIdentifier = 21,
+  SignalErrorCodeSessionNotFound = 22,
+  SignalErrorCodeInvalidRegistrationId = 23,
+  SignalErrorCodeInvalidSession = 24,
+  SignalErrorCodeInvalidSenderKeySession = 25,
+  SignalErrorCodeInvalidProtocolAddress = 26,
+  SignalErrorCodeDuplicatedMessage = 27,
+  SignalErrorCodeCallbackError = 28,
+  SignalErrorCodeVerificationFailure = 29,
+  SignalErrorCodeUsernameCannotBeEmpty = 30,
+  SignalErrorCodeUsernameCannotStartWithDigit = 31,
+  SignalErrorCodeUsernameMissingSeparator = 32,
+  SignalErrorCodeUsernameBadDiscriminatorCharacter = 33,
+  SignalErrorCodeUsernameBadNicknameCharacter = 34,
+  SignalErrorCodeUsernameTooShort = 35,
+  SignalErrorCodeUsernameTooLong = 36,
+  SignalErrorCodeUsernameLinkInvalidEntropyDataLength = 37,
+  SignalErrorCodeUsernameLinkInvalid = 38,
+  SignalErrorCodeUsernameDiscriminatorCannotBeEmpty = 39,
+  SignalErrorCodeUsernameDiscriminatorCannotBeZero = 40,
+  SignalErrorCodeUsernameDiscriminatorCannotBeSingleDigit = 41,
+  SignalErrorCodeUsernameDiscriminatorCannotHaveLeadingZeros = 42,
+  SignalErrorCodeUsernameDiscriminatorTooLarge = 43,
+  SignalErrorCodeIoError = 44,
+  SignalErrorCodeInvalidMediaInput = 45,
+  SignalErrorCodeUnsupportedMediaInput = 46,
+  SignalErrorCodeConnectionTimedOut = 47,
+  SignalErrorCodeNetworkProtocol = 48,
+  SignalErrorCodeRateLimited = 49,
+  SignalErrorCodeWebSocket = 50,
+  SignalErrorCodeCdsiInvalidToken = 51,
+  SignalErrorCodeConnectionFailed = 52,
+  SignalErrorCodeChatServiceInactive = 53,
+  SignalErrorCodeRequestTimedOut = 54,
+  SignalErrorCodeRateLimitChallenge = 55,
+  SignalErrorCodePossibleCaptiveNetwork = 56,
+  SignalErrorCodeSvrDataMissing = 57,
+  SignalErrorCodeSvrRestoreFailed = 58,
+  SignalErrorCodeSvrRotationMachineTooManySteps = 59,
+  SignalErrorCodeSvrRequestFailed = 60,
+  SignalErrorCodeAppExpired = 61,
+  SignalErrorCodeDeviceDeregistered = 62,
+  SignalErrorCodeConnectionInvalidated = 63,
+  SignalErrorCodeConnectedElsewhere = 64,
+  SignalErrorCodeBackupValidation = 65,
+  SignalErrorCodeRegistrationInvalidSessionId = 66,
+  SignalErrorCodeRegistrationUnknown = 67,
+  SignalErrorCodeRegistrationSessionNotFound = 68,
+  SignalErrorCodeRegistrationNotReadyForVerification = 69,
+  SignalErrorCodeRegistrationSendVerificationCodeFailed = 70,
+  SignalErrorCodeRegistrationCodeNotDeliverable = 71,
+  SignalErrorCodeRegistrationSessionUpdateRejected = 72,
+  SignalErrorCodeRegistrationCredentialsCouldNotBeParsed = 73,
+  SignalErrorCodeRegistrationDeviceTransferPossible = 74,
+  SignalErrorCodeRegistrationRecoveryVerificationFailed = 75,
+  SignalErrorCodeRegistrationLock = 76,
+  SignalErrorCodeRegisterAccountRequestRejected = 77,
+  SignalErrorCodeRegistrationRecoveryPasswordRequired = 78,
+  SignalErrorCodeRegistrationOneTimePasswordRequired = 79,
+  SignalErrorCodeRegistrationInvalidSession = 80,
+  SignalErrorCodeRegistrationInvalidReceipt = 81,
+  SignalErrorCodeKeyTransparencyError = 82,
+  SignalErrorCodeKeyTransparencyVerificationFailed = 83,
+  SignalErrorCodeRequestUnauthorized = 84,
+  SignalErrorCodeMismatchedDevices = 85,
+  SignalErrorCodeServiceIdNotFound = 86,
+  SignalErrorCodeUploadTooLarge = 87,
+  SignalErrorCodeDeviceIdNotFound = 88,
+  SignalErrorCodeUsernameNotAvailable = 89,
+  SignalErrorCodeUsernameNotSet = 90,
+  SignalErrorCodeUsernameReservationNotFound = 91,
+  SignalErrorCodeInvalidReceipt = 92,
+  SignalErrorCodeMissingBackupId = 93,
+  SignalErrorCodeReceiptCredentialErrorPaymentStillProcessing = 94,
+  SignalErrorCodeReceiptCredentialErrorPaymentRequired = 95,
+  SignalErrorCodeReceiptCredentialErrorPaymentNotFound = 96,
+  SignalErrorCodeReceiptCredentialErrorReceiptAlreadyIssued = 97,
+  SignalErrorCodeTooManyTotpKeys = 98,
+  SignalErrorCodeTooManyMfaKeys = 99,
+  SignalErrorCodeMfaNotVerified = 100,
+  SignalErrorCodeMfaKeyNotFound = 101,
+  SignalErrorCodeWebAuthnRegistrationUnsuccessful = 102,
+  SignalErrorCodeProfileNotFound = 103,
+  SignalErrorCodeReceiptAlreadyRedeemed = 104,
+  SignalErrorCodeInvalidAvatarUploadCredentialPresentation = 105,
+  SignalErrorCodeAccountMissingZkCredentialKey = 106,
+  SignalErrorCodeSetProfileInvalidProfile = 107,
+  SignalErrorCodeSetProfileExpectedDataWriteConflict = 108,
+  SignalErrorCodeSetProfileExpectedVersionWriteConflict = 109,
+  SignalErrorCodeSetProfilePaymentsForbiddenInRegion = 110,
+  SignalErrorCodeProfileCantBeDecoded = 111,
 } SignalErrorCode;
+static_assert(SignalErrorCodeUnknownError == 1, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidState == 2, "mismatched enum value");
+static_assert(SignalErrorCodeInternalError == 3, "mismatched enum value");
+static_assert(SignalErrorCodeNullParameter == 4, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidArgument == 5, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidType == 6, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidUtf8String == 7, "mismatched enum value");
+static_assert(SignalErrorCodeCancelled == 8, "mismatched enum value");
+static_assert(SignalErrorCodeProtobufError == 9, "mismatched enum value");
+static_assert(SignalErrorCodeLegacyCiphertextVersion == 10, "mismatched enum value");
+static_assert(SignalErrorCodeUnknownCiphertextVersion == 11, "mismatched enum value");
+static_assert(SignalErrorCodeUnrecognizedMessageVersion == 12, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidMessage == 13, "mismatched enum value");
+static_assert(SignalErrorCodeSealedSenderSelfSend == 14, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidKey == 15, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidSignature == 16, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidAttestationData == 17, "mismatched enum value");
+static_assert(SignalErrorCodeFingerprintVersionMismatch == 18, "mismatched enum value");
+static_assert(SignalErrorCodeFingerprintParsingError == 19, "mismatched enum value");
+static_assert(SignalErrorCodeUntrustedIdentity == 20, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidKeyIdentifier == 21, "mismatched enum value");
+static_assert(SignalErrorCodeSessionNotFound == 22, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidRegistrationId == 23, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidSession == 24, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidSenderKeySession == 25, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidProtocolAddress == 26, "mismatched enum value");
+static_assert(SignalErrorCodeDuplicatedMessage == 27, "mismatched enum value");
+static_assert(SignalErrorCodeCallbackError == 28, "mismatched enum value");
+static_assert(SignalErrorCodeVerificationFailure == 29, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameCannotBeEmpty == 30, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameCannotStartWithDigit == 31, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameMissingSeparator == 32, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameBadDiscriminatorCharacter == 33, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameBadNicknameCharacter == 34, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameTooShort == 35, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameTooLong == 36, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameLinkInvalidEntropyDataLength == 37, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameLinkInvalid == 38, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameDiscriminatorCannotBeEmpty == 39, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameDiscriminatorCannotBeZero == 40, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameDiscriminatorCannotBeSingleDigit == 41, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameDiscriminatorCannotHaveLeadingZeros == 42, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameDiscriminatorTooLarge == 43, "mismatched enum value");
+static_assert(SignalErrorCodeIoError == 44, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidMediaInput == 45, "mismatched enum value");
+static_assert(SignalErrorCodeUnsupportedMediaInput == 46, "mismatched enum value");
+static_assert(SignalErrorCodeConnectionTimedOut == 47, "mismatched enum value");
+static_assert(SignalErrorCodeNetworkProtocol == 48, "mismatched enum value");
+static_assert(SignalErrorCodeRateLimited == 49, "mismatched enum value");
+static_assert(SignalErrorCodeWebSocket == 50, "mismatched enum value");
+static_assert(SignalErrorCodeCdsiInvalidToken == 51, "mismatched enum value");
+static_assert(SignalErrorCodeConnectionFailed == 52, "mismatched enum value");
+static_assert(SignalErrorCodeChatServiceInactive == 53, "mismatched enum value");
+static_assert(SignalErrorCodeRequestTimedOut == 54, "mismatched enum value");
+static_assert(SignalErrorCodeRateLimitChallenge == 55, "mismatched enum value");
+static_assert(SignalErrorCodePossibleCaptiveNetwork == 56, "mismatched enum value");
+static_assert(SignalErrorCodeSvrDataMissing == 57, "mismatched enum value");
+static_assert(SignalErrorCodeSvrRestoreFailed == 58, "mismatched enum value");
+static_assert(SignalErrorCodeSvrRotationMachineTooManySteps == 59, "mismatched enum value");
+static_assert(SignalErrorCodeSvrRequestFailed == 60, "mismatched enum value");
+static_assert(SignalErrorCodeAppExpired == 61, "mismatched enum value");
+static_assert(SignalErrorCodeDeviceDeregistered == 62, "mismatched enum value");
+static_assert(SignalErrorCodeConnectionInvalidated == 63, "mismatched enum value");
+static_assert(SignalErrorCodeConnectedElsewhere == 64, "mismatched enum value");
+static_assert(SignalErrorCodeBackupValidation == 65, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationInvalidSessionId == 66, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationUnknown == 67, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationSessionNotFound == 68, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationNotReadyForVerification == 69, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationSendVerificationCodeFailed == 70, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationCodeNotDeliverable == 71, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationSessionUpdateRejected == 72, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationCredentialsCouldNotBeParsed == 73, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationDeviceTransferPossible == 74, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationRecoveryVerificationFailed == 75, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationLock == 76, "mismatched enum value");
+static_assert(SignalErrorCodeRegisterAccountRequestRejected == 77, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationRecoveryPasswordRequired == 78, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationOneTimePasswordRequired == 79, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationInvalidSession == 80, "mismatched enum value");
+static_assert(SignalErrorCodeRegistrationInvalidReceipt == 81, "mismatched enum value");
+static_assert(SignalErrorCodeKeyTransparencyError == 82, "mismatched enum value");
+static_assert(SignalErrorCodeKeyTransparencyVerificationFailed == 83, "mismatched enum value");
+static_assert(SignalErrorCodeRequestUnauthorized == 84, "mismatched enum value");
+static_assert(SignalErrorCodeMismatchedDevices == 85, "mismatched enum value");
+static_assert(SignalErrorCodeServiceIdNotFound == 86, "mismatched enum value");
+static_assert(SignalErrorCodeUploadTooLarge == 87, "mismatched enum value");
+static_assert(SignalErrorCodeDeviceIdNotFound == 88, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameNotAvailable == 89, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameNotSet == 90, "mismatched enum value");
+static_assert(SignalErrorCodeUsernameReservationNotFound == 91, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidReceipt == 92, "mismatched enum value");
+static_assert(SignalErrorCodeMissingBackupId == 93, "mismatched enum value");
+static_assert(SignalErrorCodeReceiptCredentialErrorPaymentStillProcessing == 94, "mismatched enum value");
+static_assert(SignalErrorCodeReceiptCredentialErrorPaymentRequired == 95, "mismatched enum value");
+static_assert(SignalErrorCodeReceiptCredentialErrorPaymentNotFound == 96, "mismatched enum value");
+static_assert(SignalErrorCodeReceiptCredentialErrorReceiptAlreadyIssued == 97, "mismatched enum value");
+static_assert(SignalErrorCodeTooManyTotpKeys == 98, "mismatched enum value");
+static_assert(SignalErrorCodeTooManyMfaKeys == 99, "mismatched enum value");
+static_assert(SignalErrorCodeMfaNotVerified == 100, "mismatched enum value");
+static_assert(SignalErrorCodeMfaKeyNotFound == 101, "mismatched enum value");
+static_assert(SignalErrorCodeWebAuthnRegistrationUnsuccessful == 102, "mismatched enum value");
+static_assert(SignalErrorCodeProfileNotFound == 103, "mismatched enum value");
+static_assert(SignalErrorCodeReceiptAlreadyRedeemed == 104, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidAvatarUploadCredentialPresentation == 105, "mismatched enum value");
+static_assert(SignalErrorCodeAccountMissingZkCredentialKey == 106, "mismatched enum value");
+static_assert(SignalErrorCodeSetProfileInvalidProfile == 107, "mismatched enum value");
+static_assert(SignalErrorCodeSetProfileExpectedDataWriteConflict == 108, "mismatched enum value");
+static_assert(SignalErrorCodeSetProfileExpectedVersionWriteConflict == 109, "mismatched enum value");
+static_assert(SignalErrorCodeSetProfilePaymentsForbiddenInRegion == 110, "mismatched enum value");
+static_assert(SignalErrorCodeProfileCantBeDecoded == 111, "mismatched enum value");
 static_assert_64bit(sizeof(SignalErrorCode) == 4);
 static_assert_64bit(alignof(SignalErrorCode) == 4);
 typedef enum {
   SignalChallengeOptionPushChallenge,
   SignalChallengeOptionCaptcha,
 } SignalChallengeOption;
+static_assert(SignalChallengeOptionPushChallenge == 0, "mismatched enum value");
+static_assert(SignalChallengeOptionCaptcha == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalChallengeOption) == 4);
 static_assert_64bit(alignof(SignalChallengeOption) == 4);
 typedef enum {
   SignalIdentityChangeNewOrUnchanged,
   SignalIdentityChangeReplacedExisting,
 } SignalIdentityChange;
+static_assert(SignalIdentityChangeNewOrUnchanged == 0, "mismatched enum value");
+static_assert(SignalIdentityChangeReplacedExisting == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalIdentityChange) == 4);
 static_assert_64bit(alignof(SignalIdentityChange) == 4);
 enum SignalSvr2CredentialsResult {
@@ -4560,6 +4722,9 @@ enum SignalSvr2CredentialsResult {
   SignalSvr2CredentialsResultInvalid,
 };
 typedef uint8_t SignalSvr2CredentialsResult;
+static_assert(SignalSvr2CredentialsResultMatch == 0, "mismatched enum value");
+static_assert(SignalSvr2CredentialsResultNoMatch == 1, "mismatched enum value");
+static_assert(SignalSvr2CredentialsResultInvalid == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSvr2CredentialsResult) == 1);
 static_assert_64bit(alignof(SignalSvr2CredentialsResult) == 1);
 typedef enum {
@@ -4567,6 +4732,9 @@ typedef enum {
   SignalBadgeVisibilityFfiArgSetVisible,
   SignalBadgeVisibilityFfiArgSetPrimary,
 } SignalBadgeVisibilityFfiArg;
+static_assert(SignalBadgeVisibilityFfiArgDoNotSet == 0, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiArgSetVisible == 1, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiArgSetPrimary == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalBadgeVisibilityFfiArg) == 4);
 static_assert_64bit(alignof(SignalBadgeVisibilityFfiArg) == 4);
 typedef enum {
@@ -4659,6 +4827,8 @@ typedef enum {
   SignalLoginReceiptLevelFfiArgNormal,
   SignalLoginReceiptLevelFfiArgSandbox,
 } SignalLoginReceiptLevelFfiArg;
+static_assert(SignalLoginReceiptLevelFfiArgNormal == 0, "mismatched enum value");
+static_assert(SignalLoginReceiptLevelFfiArgSandbox == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalLoginReceiptLevelFfiArg) == 4);
 static_assert_64bit(alignof(SignalLoginReceiptLevelFfiArg) == 4);
 typedef enum {
@@ -4667,6 +4837,10 @@ typedef enum {
   SignalPaymentProviderInternalFfiArgStripe,
   SignalPaymentProviderInternalFfiArgBraintree,
 } SignalPaymentProviderInternalFfiArg;
+static_assert(SignalPaymentProviderInternalFfiArgGooglePlayBilling == 0, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiArgAppleAppStore == 1, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiArgStripe == 2, "mismatched enum value");
+static_assert(SignalPaymentProviderInternalFfiArgBraintree == 3, "mismatched enum value");
 static_assert_64bit(sizeof(SignalPaymentProviderInternalFfiArg) == 4);
 static_assert_64bit(alignof(SignalPaymentProviderInternalFfiArg) == 4);
 typedef struct {
@@ -4734,6 +4908,10 @@ typedef enum {
   SignalCiphertextMessageTypeSenderKey = 7,
   SignalCiphertextMessageTypePlaintext = 8,
 } SignalCiphertextMessageType;
+static_assert(SignalCiphertextMessageTypeWhisper == 2, "mismatched enum value");
+static_assert(SignalCiphertextMessageTypePreKey == 3, "mismatched enum value");
+static_assert(SignalCiphertextMessageTypeSenderKey == 7, "mismatched enum value");
+static_assert(SignalCiphertextMessageTypePlaintext == 8, "mismatched enum value");
 static_assert_64bit(sizeof(SignalCiphertextMessageType) == 4);
 static_assert_64bit(alignof(SignalCiphertextMessageType) == 4);
 typedef enum {
@@ -4741,12 +4919,17 @@ typedef enum {
   SignalContentHintResendable,
   SignalContentHintImplicit,
 } SignalContentHint;
+static_assert(SignalContentHintDefault == 0, "mismatched enum value");
+static_assert(SignalContentHintResendable == 1, "mismatched enum value");
+static_assert(SignalContentHintImplicit == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalContentHint) == 4);
 static_assert_64bit(alignof(SignalContentHint) == 4);
 typedef enum {
   SignalDirectionSending,
   SignalDirectionReceiving,
 } SignalDirection;
+static_assert(SignalDirectionSending == 0, "mismatched enum value");
+static_assert(SignalDirectionReceiving == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalDirection) == 4);
 static_assert_64bit(alignof(SignalDirection) == 4);
 typedef struct {
