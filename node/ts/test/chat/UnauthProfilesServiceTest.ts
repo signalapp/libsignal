@@ -248,4 +248,52 @@ describe('UnauthProfilesService', () => {
       }
     );
   });
+
+  describe('getCapabilities', () => {
+    defineTestGrpcCases(
+      NativeNice.TESTING_UnauthGetCapabilitiesTests(),
+      connectUnauth<UnauthProfilesService>,
+      async (
+        chat: UnauthProfilesService,
+        { aci, auth }: NativeNice.UnauthGetCapabilitiesArgs,
+        resp: NativeNice.UnauthGetCapabilitiesOut
+      ) => {
+        const out = chat.getCapabilities({
+          aci,
+          auth:
+            auth === 'unrestrictedUnauthenticatedAccess'
+              ? 'unrestricted'
+              : 'accessKey' in auth
+              ? { accessKey: auth.accessKey }
+              : auth.groupSend,
+        });
+        if ('success' in resp) {
+          expect(await out).to.deep.equal(new Set(resp.success));
+        } else if ('failure' in resp) {
+          switch (resp.failure) {
+            case 'failedUnidentifiedAuthorization':
+              await expect(out)
+                .to.eventually.be.rejectedWith(LibSignalErrorBase)
+                .and.deep.include({
+                  code: ErrorCode.RequestUnauthorized,
+                });
+              break;
+            case 'accountNotFound':
+              await expect(out)
+                .to.eventually.be.rejectedWith(LibSignalErrorBase)
+                .and.deep.include({
+                  code: ErrorCode.ServiceIdNotFound,
+                });
+              break;
+            default:
+              resp.failure satisfies never;
+              throw new Error('Unreachable');
+          }
+        } else {
+          resp satisfies never;
+          throw new Error('Unreachable');
+        }
+      }
+    );
+  });
 });

@@ -15,6 +15,7 @@ import type {
   StringMapFfiContents,
   ArgFfiBadgeVisibility,
   ArgFfiBridgeChallengeAnswer,
+  ArgFfiBridgeCheckIdentityKeysInput,
   ArgFfiBridgeCopyBackupMediaItem,
   ArgFfiBridgeDeleteBackupMediaItem,
   ArgFfiBridgeMfaVerificationCredential,
@@ -30,9 +31,11 @@ import type {
   ArgFfiPaymentProviderInternal,
   ArgFfiProfile,
   ArgFfiUnauthProfileAuthorization,
+  ArgFfiUserBasedAuthorizationInternal,
   ReturnFfiAccountEntitlements,
   ReturnFfiAnswerChallengeArgs,
   ReturnFfiAuthCheckResult,
+  ReturnFfiAuthGetPreKeysArgs,
   ReturnFfiAuthGetProfileError,
   ReturnFfiBackupConfiguration,
   ReturnFfiBackupEntitlement,
@@ -44,6 +47,8 @@ import type {
   ReturnFfiBadgeVisibility,
   ReturnFfiBridgeAccountIdentity,
   ReturnFfiBridgeChallengeAnswer,
+  ReturnFfiBridgeCheckIdentityKeysInput,
+  ReturnFfiBridgeCheckIdentityKeysItem,
   ReturnFfiBridgeConfirmedMfaKey,
   ReturnFfiBridgeConfirmedMfaKeyMetadata,
   ReturnFfiBridgeCopyBackupMediaItem,
@@ -61,6 +66,8 @@ import type {
   ReturnFfiBridgeWebAuthnAuthenticationParameters,
   ReturnFfiBridgeWebAuthnCreateParameters,
   ReturnFfiCallQualitySurveyInternal,
+  ReturnFfiCheckIdentityKeysNextChunk,
+  ReturnFfiCheckIdentityKeysOut,
   ReturnFfiCheckSvrCredentialsArgs,
   ReturnFfiConfirmTotpKeyArgs,
   ReturnFfiConfirmTotpKeyOut,
@@ -95,7 +102,6 @@ import type {
   ReturnFfiGetEntitlementsOut,
   ReturnFfiGetMediaBackupInfoOut,
   ReturnFfiGetMessageBackupInfoOut,
-  ReturnFfiGetPreKeysArgs,
   ReturnFfiGetPreKeysOut,
   ReturnFfiGetProfileArgs,
   ReturnFfiGetProfileKeyCredentialArgs,
@@ -165,10 +171,15 @@ import type {
   ReturnFfiTestStreamChunk,
   ReturnFfiTestingAnySignedPreKey,
   ReturnFfiTestingUserBasedAuthorization,
+  ReturnFfiUnauthGetCapabilitiesArgs,
+  ReturnFfiUnauthGetCapabilitiesError,
+  ReturnFfiUnauthGetCapabilitiesOut,
+  ReturnFfiUnauthGetPreKeysArgs,
   ReturnFfiUnauthGetProfileArgs,
   ReturnFfiUnauthGetProfileError,
   ReturnFfiUnauthGetProfileOut,
   ReturnFfiUnauthProfileAuthorization,
+  ReturnFfiUserBasedAuthorizationInternal,
   /* eslint-enable @typescript-eslint/no-unused-vars */
 } from './Native.js';
 
@@ -179,13 +190,18 @@ import * as uuid from './uuid.js';
 import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
+import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
 import {
   DeviceId,
   Timestamp,
   cdnCredentialReturnConverter,
+  checkIdentityKeysStreamConverter,
   copyBackupMediaStreamConverter,
   deleteBackupMediaStreamConverter,
+  deviceSpecifierArgConverter,
   identity,
+  identityKeyOutcomeConverter,
+  preKeysReturnConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
   liftNull,
@@ -207,6 +223,11 @@ export type AnswerChallengeArgs = {
 };
 
 export type AuthCheckResult = 'match' | 'noMatch' | 'invalid';
+
+export type AuthGetPreKeysArgs = {
+  target: ServiceId;
+  deviceId: number;
+};
 
 export type AuthGetProfileError =
   | 'profileNotFound'
@@ -273,6 +294,16 @@ export type BridgeChallengeAnswer =
   | {
       captcha: string;
     };
+
+export type BridgeCheckIdentityKeysInput = {
+  target: ServiceId;
+  identityKey: EcKeys.PublicKey;
+};
+
+export type BridgeCheckIdentityKeysItem = {
+  target: ServiceId;
+  outcome: EcKeys.PublicKey | 'notFound' | null;
+};
 
 export type BridgeConfirmedMfaKey = {
   id: number;
@@ -393,6 +424,17 @@ export type CallQualitySurveyInternal = {
   callTelemetry: Bytes | null;
   callIdHash: Bytes | null;
 };
+
+export type CheckIdentityKeysNextChunk = {
+  chunk: Array<BridgeCheckIdentityKeysItem>;
+  termination: ('finished' | Error) | null;
+};
+
+export type CheckIdentityKeysOut =
+  | {
+      item: BridgeCheckIdentityKeysItem;
+    }
+  | 'invalidDataInStream';
 
 export type CheckSvrCredentialsArgs = {
   number: string;
@@ -619,12 +661,6 @@ export type GetMessageBackupInfoOut =
     }
   | 'credentialRejected'
   | 'missingResponse';
-
-export type GetPreKeysArgs = {
-  auth: TestingUserBasedAuthorization;
-  target: ServiceId;
-  deviceId: number;
-};
 
 export type GetPreKeysOut =
   | {
@@ -1066,6 +1102,29 @@ export type TestingUserBasedAuthorization =
     }
   | 'unrestricted';
 
+export type UnauthGetCapabilitiesArgs = {
+  aci: Aci;
+  auth: UserBasedAuthorizationInternal;
+};
+
+export type UnauthGetCapabilitiesError =
+  | 'accountNotFound'
+  | 'failedUnidentifiedAuthorization';
+
+export type UnauthGetCapabilitiesOut =
+  | {
+      success: Array<DeviceCapabilityInternal>;
+    }
+  | {
+      failure: UnauthGetCapabilitiesError;
+    };
+
+export type UnauthGetPreKeysArgs = {
+  auth: TestingUserBasedAuthorization;
+  target: ServiceId;
+  deviceId: number;
+};
+
 export type UnauthGetProfileArgs = {
   inner: GetProfileArgs;
   auth: UnauthProfileAuthorization;
@@ -1093,6 +1152,15 @@ export type UnauthProfileAuthorization =
   | {
       groupSend: zkgroup.GroupSendFullToken;
     };
+
+export type UserBasedAuthorizationInternal =
+  | {
+      accessKey: Bytes;
+    }
+  | {
+      groupSend: zkgroup.GroupSendFullToken;
+    }
+  | 'unrestrictedUnauthenticatedAccess';
 
 export function returnConverterAccountEntitlements(
   ffiInput: Native.ReturnFfiAccountEntitlements
@@ -1128,6 +1196,16 @@ export function returnConverterAuthCheckResult(
       ffiInput satisfies never;
       throw new Error('Unknown FFI return enum type for AuthCheckResult');
   }
+}
+
+export function returnConverterAuthGetPreKeysArgs(
+  ffiInput: Native.ReturnFfiAuthGetPreKeysArgs
+): AuthGetPreKeysArgs {
+  return {
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    deviceId: identity(ffiInput.device_id),
+  };
 }
 
 export function returnConverterAuthGetProfileError(
@@ -1268,6 +1346,26 @@ export function returnConverterBridgeChallengeAnswer(
       ffiInput satisfies never;
       throw new Error('Unknown FFI return enum type for BridgeChallengeAnswer');
   }
+}
+
+export function returnConverterBridgeCheckIdentityKeysInput(
+  ffiInput: Native.ReturnFfiBridgeCheckIdentityKeysInput
+): BridgeCheckIdentityKeysInput {
+  return {
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    identityKey: EcKeys.PublicKey._fromNativeHandle(ffiInput.identity_key),
+  };
+}
+
+export function returnConverterBridgeCheckIdentityKeysItem(
+  ffiInput: Native.ReturnFfiBridgeCheckIdentityKeysItem
+): BridgeCheckIdentityKeysItem {
+  return {
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    outcome: identityKeyOutcomeConverter(ffiInput.outcome),
+  };
 }
 
 export function returnConverterBridgeConfirmedMfaKey(
@@ -1521,6 +1619,33 @@ export function returnConverterCallQualitySurveyInternal(
     callTelemetry: liftNull(identity)(ffiInput.call_telemetry),
     callIdHash: liftNull(identity)(ffiInput.call_id_hash),
   };
+}
+
+export function returnConverterCheckIdentityKeysNextChunk(
+  ffiInput: Native.ReturnFfiCheckIdentityKeysNextChunk
+): CheckIdentityKeysNextChunk {
+  return {
+    chunk: ((arr: Array<ReturnFfiBridgeCheckIdentityKeysItem>) =>
+      arr.map(returnConverterBridgeCheckIdentityKeysItem))(ffiInput.chunk),
+    termination: liftNull(identity)(ffiInput.termination),
+  };
+}
+
+export function returnConverterCheckIdentityKeysOut(
+  ffiInput: Native.ReturnFfiCheckIdentityKeysOut
+): CheckIdentityKeysOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        item: returnConverterBridgeCheckIdentityKeysItem(ffiInput._0),
+      };
+    case 1:
+      return 'invalidDataInStream';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for CheckIdentityKeysOut');
+  }
 }
 
 export function returnConverterCheckSvrCredentialsArgs(
@@ -2086,17 +2211,6 @@ export function returnConverterGetMessageBackupInfoOut(
         'Unknown FFI return enum type for GetMessageBackupInfoOut'
       );
   }
-}
-
-export function returnConverterGetPreKeysArgs(
-  ffiInput: Native.ReturnFfiGetPreKeysArgs
-): GetPreKeysArgs {
-  return {
-    auth: returnConverterTestingUserBasedAuthorization(ffiInput.auth),
-    target: ((__bytes: Bytes) =>
-      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
-    deviceId: identity(ffiInput.device_id),
-  };
 }
 
 export function returnConverterGetPreKeysOut(
@@ -3168,6 +3282,66 @@ export function returnConverterTestingUserBasedAuthorization(
   }
 }
 
+export function returnConverterUnauthGetCapabilitiesArgs(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesArgs
+): UnauthGetCapabilitiesArgs {
+  return {
+    aci: ((__bytes: Bytes) => Aci.parseFromServiceIdFixedWidthBinary(__bytes))(
+      ffiInput.aci
+    ),
+    auth: returnConverterUserBasedAuthorizationInternal(ffiInput.auth),
+  };
+}
+
+export function returnConverterUnauthGetCapabilitiesError(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesError
+): UnauthGetCapabilitiesError {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'accountNotFound';
+    case 1:
+      return 'failedUnidentifiedAuthorization';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UnauthGetCapabilitiesError'
+      );
+  }
+}
+
+export function returnConverterUnauthGetCapabilitiesOut(
+  ffiInput: Native.ReturnFfiUnauthGetCapabilitiesOut
+): UnauthGetCapabilitiesOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: ((arr: Array<ReturnFfiDeviceCapabilityInternal>) =>
+          arr.map(returnConverterDeviceCapabilityInternal))(ffiInput._0),
+      };
+    case 1:
+      return {
+        failure: returnConverterUnauthGetCapabilitiesError(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UnauthGetCapabilitiesOut'
+      );
+  }
+}
+
+export function returnConverterUnauthGetPreKeysArgs(
+  ffiInput: Native.ReturnFfiUnauthGetPreKeysArgs
+): UnauthGetPreKeysArgs {
+  return {
+    auth: returnConverterTestingUserBasedAuthorization(ffiInput.auth),
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    deviceId: identity(ffiInput.device_id),
+  };
+}
+
 export function returnConverterUnauthGetProfileArgs(
   ffiInput: Native.ReturnFfiUnauthGetProfileArgs
 ): UnauthGetProfileArgs {
@@ -3236,6 +3410,31 @@ export function returnConverterUnauthProfileAuthorization(
   }
 }
 
+export function returnConverterUserBasedAuthorizationInternal(
+  ffiInput: Native.ReturnFfiUserBasedAuthorizationInternal
+): UserBasedAuthorizationInternal {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        accessKey: identity(ffiInput._0),
+      };
+    case 1:
+      return {
+        groupSend: ((x: Bytes) => new zkgroup.GroupSendFullToken(x))(
+          ffiInput._0
+        ),
+      };
+    case 2:
+      return 'unrestrictedUnauthenticatedAccess';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for UserBasedAuthorizationInternal'
+      );
+  }
+}
+
 export function argConverterBadgeVisibility(
   niceInput: BadgeVisibility
 ): Native.ArgFfiBadgeVisibility {
@@ -3274,6 +3473,16 @@ export function argConverterBridgeChallengeAnswer(
 
   niceInput satisfies never;
   throw new Error('Cannot match on BridgeChallengeAnswer argument');
+}
+
+export function argConverterBridgeCheckIdentityKeysInput(
+  niceInput: BridgeCheckIdentityKeysInput
+): Native.ArgFfiBridgeCheckIdentityKeysInput {
+  const { target: target, identityKey: identity_key } = niceInput;
+  return {
+    target: serviceIdArgConverter(target),
+    identity_key: identity(identity_key),
+  };
 }
 
 export function argConverterBridgeCopyBackupMediaItem(
@@ -3630,6 +3839,31 @@ export function argConverterUnauthProfileAuthorization(
 
   niceInput satisfies never;
   throw new Error('Cannot match on UnauthProfileAuthorization argument');
+}
+
+export function argConverterUserBasedAuthorizationInternal(
+  niceInput: UserBasedAuthorizationInternal
+): Native.ArgFfiUserBasedAuthorizationInternal {
+  if (niceInput === 'unrestrictedUnauthenticatedAccess') {
+    return { __type: 2 };
+  }
+
+  if ('accessKey' in niceInput) {
+    return {
+      __type: 0,
+      _0: identity(niceInput.accessKey),
+    };
+  }
+
+  if ('groupSend' in niceInput) {
+    return {
+      __type: 1,
+      _0: ByteArray.prototype.getContents.call(niceInput.groupSend),
+    };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on UserBasedAuthorizationInternal argument');
 }
 
 export async function AuthenticatedChatConnection_answer_challenge({
@@ -4114,6 +4348,31 @@ export async function AuthenticatedChatConnection_get_pre_key_count({
       Native.AuthenticatedChatConnection_get_pre_key_count(
         asyncContext,
         identity(chat)
+      )
+    )
+  );
+}
+export async function AuthenticatedChatConnection_get_pre_keys({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  target: target,
+  device: device,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  target: ServiceId;
+  device: DeviceSpecifier;
+}): Promise<PreKeys> {
+  return preKeysReturnConverter(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_get_pre_keys(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(target),
+        deviceSpecifierArgConverter(device)
       )
     )
   );
@@ -4737,6 +4996,22 @@ export async function AuthenticatedChatConnection_start_web_authn_registration({
     )
   );
 }
+export async function CheckIdentityKeysStream_next({
+  asyncContext,
+  abortSignal,
+  stream: stream,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  stream: Native.Wrapper<Native.CheckIdentityKeysStream>;
+}): Promise<CheckIdentityKeysNextChunk> {
+  return returnConverterCheckIdentityKeysNextChunk(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.CheckIdentityKeysStream_next(asyncContext, identity(stream))
+    )
+  );
+}
 export async function CopyBackupMediaStream_next({
   asyncContext,
   abortSignal,
@@ -4851,6 +5126,15 @@ export function TESTING_AnswerChallengeTests(): Array<
   )(Native.TESTING_AnswerChallengeTests());
 }
 
+export function TESTING_AuthGetPreKeysTests(): Array<
+  GrpcTestCase<AuthGetPreKeysArgs, GetPreKeysOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterAuthGetPreKeysArgs,
+    returnConverterGetPreKeysOut
+  )(Native.TESTING_AuthGetPreKeysTests());
+}
+
 export function TESTING_BackupDeleteAllTests(): Array<
   GrpcTestCase<void, SimpleBackupTestOut>
 > {
@@ -4885,6 +5169,17 @@ export function TESTING_BackupSetPublicKeyTests(): Array<
     identity,
     returnConverterSimpleBackupTestOut
   )(Native.TESTING_BackupSetPublicKeyTests());
+}
+
+export function TESTING_CheckIdentityKeysTests(): Array<
+  GrpcTestCase<Array<BridgeCheckIdentityKeysInput>, Array<CheckIdentityKeysOut>>
+> {
+  return grpcTestCaseConverter(
+    (arr: Array<ReturnFfiBridgeCheckIdentityKeysInput>) =>
+      arr.map(returnConverterBridgeCheckIdentityKeysInput),
+    (arr: Array<ReturnFfiCheckIdentityKeysOut>) =>
+      arr.map(returnConverterCheckIdentityKeysOut)
+  )(Native.TESTING_CheckIdentityKeysTests());
 }
 
 export function TESTING_CheckSvrCredentialsTests(): Array<
@@ -5173,15 +5468,6 @@ export function TESTING_GetPreKeyCountTests(): Array<
     identity,
     returnConverterBridgePreKeyCounts
   )(Native.TESTING_GetPreKeyCountTests());
-}
-
-export function TESTING_GetPreKeysTests(): Array<
-  GrpcTestCase<GetPreKeysArgs, GetPreKeysOut>
-> {
-  return grpcTestCaseConverter(
-    returnConverterGetPreKeysArgs,
-    returnConverterGetPreKeysOut
-  )(Native.TESTING_GetPreKeysTests());
 }
 
 export function TESTING_GetProductConfigurationTests(): Array<
@@ -5749,6 +6035,24 @@ export async function TESTING_TokioAsyncContext_FutureSuccessBytes({
       )
     )
   );
+}
+
+export function TESTING_UnauthGetCapabilitiesTests(): Array<
+  GrpcTestCase<UnauthGetCapabilitiesArgs, UnauthGetCapabilitiesOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterUnauthGetCapabilitiesArgs,
+    returnConverterUnauthGetCapabilitiesOut
+  )(Native.TESTING_UnauthGetCapabilitiesTests());
+}
+
+export function TESTING_UnauthGetPreKeysTests(): Array<
+  GrpcTestCase<UnauthGetPreKeysArgs, GetPreKeysOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterUnauthGetPreKeysArgs,
+    returnConverterGetPreKeysOut
+  )(Native.TESTING_UnauthGetPreKeysTests());
 }
 
 export function TESTING_UnauthGetProfileTests(): Array<
@@ -6985,6 +7289,24 @@ export async function UnauthenticatedChatConnection_backup_set_public_key({
     )
   );
 }
+
+export function UnauthenticatedChatConnection_check_identity_keys({
+  chat: chat,
+  items: items,
+}: {
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  items: Array<BridgeCheckIdentityKeysInput>;
+}): (
+  asyncContext: TokioAsyncContext
+) => ReadableStream<Native.ReturnFfiBridgeCheckIdentityKeysItem> {
+  return checkIdentityKeysStreamConverter(
+    Native.UnauthenticatedChatConnection_check_identity_keys(
+      identity(chat),
+      ((arr: Array<BridgeCheckIdentityKeysInput>) =>
+        arr.map(argConverterBridgeCheckIdentityKeysInput))(items)
+    )
+  );
+}
 export async function UnauthenticatedChatConnection_check_svr_credentials({
   asyncContext,
   abortSignal,
@@ -7120,6 +7442,113 @@ export async function UnauthenticatedChatConnection_get_avatar_upload_form({
         identity(chat),
         ByteArray.prototype.getContents.call(credential),
         identity(upload_length)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_get_capabilities({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  aci: aci,
+  auth: auth,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  aci: Aci;
+  auth: UserBasedAuthorizationInternal;
+}): Promise<Array<DeviceCapabilityInternal>> {
+  return ((arr: Array<ReturnFfiDeviceCapabilityInternal>) =>
+    arr.map(returnConverterDeviceCapabilityInternal))(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_get_capabilities(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(aci),
+        argConverterUserBasedAuthorizationInternal(auth)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_get_pre_keys_access_key_auth({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  auth: auth,
+  target: target,
+  device: device,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  auth: Bytes;
+  target: ServiceId;
+  device: DeviceSpecifier;
+}): Promise<PreKeys> {
+  return preKeysReturnConverter(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+        asyncContext,
+        identity(chat),
+        identity(auth),
+        serviceIdArgConverter(target),
+        deviceSpecifierArgConverter(device)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_get_pre_keys_group_auth({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  auth: auth,
+  target: target,
+  device: device,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  auth: zkgroup.GroupSendFullToken;
+  target: ServiceId;
+  device: DeviceSpecifier;
+}): Promise<PreKeys> {
+  return preKeysReturnConverter(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_get_pre_keys_group_auth(
+        asyncContext,
+        identity(chat),
+        ByteArray.prototype.getContents.call(auth),
+        serviceIdArgConverter(target),
+        deviceSpecifierArgConverter(device)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  target: target,
+  device: device,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  target: ServiceId;
+  device: DeviceSpecifier;
+}): Promise<PreKeys> {
+  return preKeysReturnConverter(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(target),
+        deviceSpecifierArgConverter(device)
       )
     )
   );

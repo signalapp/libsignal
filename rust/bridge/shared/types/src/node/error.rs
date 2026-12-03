@@ -11,7 +11,7 @@ use libsignal_net::infra::ws::WebSocketConnectError;
 use libsignal_net_chat::api::backups::{BackupAuthCredentialRejected, GetUploadFormFailure};
 use libsignal_net_chat::api::messages::UploadTooLarge;
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
-use libsignal_net_chat::grpc::keys::GetPreKeysFailure;
+use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, ProfileValidationError, SetProfileError, UnauthGetProfileError,
 };
@@ -1088,6 +1088,12 @@ impl SimpleNodeError for GetPreKeysFailure {
     }
 }
 
+impl SimpleNodeError for PreKeysNotFound {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some("ServiceIdNotFound")
+    }
+}
+
 impl SimpleNodeError for libsignal_net_chat::api::keytrans::Error {
     fn js_error_name(&self) -> Option<&'static str> {
         use libsignal_keytrans::Error as KtError;
@@ -1408,5 +1414,14 @@ impl SignalNodeError for UnauthGetProfileError {
             operation_name,
             no_extra_properties,
         )
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some(match self {
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "ServiceIdNotFound",
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "RequestUnauthorized",
+        })
     }
 }

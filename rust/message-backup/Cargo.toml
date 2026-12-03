@@ -115,7 +115,6 @@ criterion = { workspace = true }
 dir-test = { workspace = true }
 futures = { workspace = true, features = ["executor"] }
 nonzero_ext = { workspace = true }
-once_cell = { workspace = true }
 pretty_assertions = { workspace = true }
 serde_json5 = { workspace = true }
 test-case = { workspace = true }

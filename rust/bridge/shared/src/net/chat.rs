@@ -61,7 +61,8 @@ use libsignal_net_chat::grpc::devices::{
 };
 use libsignal_net_chat::grpc::donations::{BadgeVisibility, RedeemDonationReceiptFailure};
 use libsignal_net_chat::grpc::keys::{
-    DeviceSpecifier, GetPreKeysFailure, PublicEcPreKey, PublicKemPreKey, PublicSignedEcPreKey,
+    DeviceSpecifier, GetPreKeysFailure, PreKeysNotFound, PublicEcPreKey, PublicKemPreKey,
+    PublicSignedEcPreKey,
 };
 use libsignal_net_chat::grpc::profiles::{
     AvatarCdnUrlValidationConfig, CdnUrl, ProfileDataHash, ProfileEtag,
@@ -84,6 +85,7 @@ bridge_handle_fns!(AuthenticatedChatConnection, clone = false);
 bridge_handle_fns!(ProvisioningChatConnection, clone = false);
 bridge_handle_fns!(CopyBackupMediaStream, clone = false);
 bridge_handle_fns!(DeleteBackupMediaStream, clone = false);
+bridge_handle_fns!(CheckIdentityKeysStream, clone = false);
 bridge_handle_fns!(AvatarCdnUrlValidationConfig, clone = false);
 
 #[bridge_fn(ffi = false)]
@@ -263,7 +265,7 @@ async fn UnauthenticatedChatConnection_send_message(
                 .expect("valid UAK"),
         )
         .into(),
-        UserBasedSendAuthorizationKind::Group => UserBasedAuthorization::Group(
+        UserBasedSendAuthorizationKind::Group => UserBasedAuthorization::GroupSend(
             ::zkgroup::deserialize(auth_buffer.as_deref().unwrap_or_default())
                 .expect("valid GroupSendFullToken"),
         )
@@ -409,9 +411,9 @@ async fn ProvisioningChatConnection_disconnect(chat: &ProvisioningChatConnection
     chat.disconnect().await
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     auth: [u8; 16],
     target: ServiceId,
     device: DeviceSpecifier,
@@ -427,9 +429,9 @@ async fn UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
     })
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     auth: GroupSendFullToken,
     target: ServiceId,
     device: DeviceSpecifier,
@@ -437,7 +439,7 @@ async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
     let (identity_key, pre_key_bundles) = chat
         .require_grpc()
         .await
-        .get_pre_keys(UserBasedAuthorization::Group(auth), target, device)
+        .get_pre_keys(UserBasedAuthorization::GroupSend(auth), target, device)
         .await?;
     Ok(PreKeysResponse {
         identity_key,
@@ -445,9 +447,9 @@ async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
     })
 }
 
-#[bridge_io(TokioAsyncContext)]
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
-    chat: &UnauthenticatedChatConnection,
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
@@ -459,6 +461,23 @@ async fn UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
             target,
             device,
         )
+        .await?;
+    Ok(PreKeysResponse {
+        identity_key,
+        pre_key_bundles,
+    })
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_pre_keys(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    target: ServiceId,
+    device: DeviceSpecifier,
+) -> Result<PreKeysResponse, RequestError<PreKeysNotFound>> {
+    let (identity_key, pre_key_bundles) = chat
+        .require_grpc()
+        .await
+        .get_pre_keys(target, device)
         .await?;
     Ok(PreKeysResponse {
         identity_key,
@@ -1803,4 +1822,66 @@ pub fn AvatarCdnUrlValidationConfig_new(
 ) -> AvatarCdnUrlValidationConfig {
     AvatarCdnUrlValidationConfig::new(valid_url_prefixes.0)
         .expect("AvatarCdnUrlValidationConfiguration was invalid")
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn UnauthenticatedChatConnection_get_capabilities(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    aci: Aci,
+    auth: UserBasedAuthorization,
+) -> Result<
+    BridgeVec<DeviceCapability>,
+    RequestError<libsignal_net_chat::grpc::profiles::GetCapabilitiesError>,
+> {
+    chat.require_grpc()
+        .await
+        .get_capabilities(aci, &auth)
+        .await
+        .map(|c| c.into_iter().collect())
+}
+
+#[bridge_fn(nice = true)]
+fn UnauthenticatedChatConnection_check_identity_keys(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    items: BridgeVec<BridgeCheckIdentityKeysInput>,
+) -> CheckIdentityKeysStream {
+    let stream = chat.blocking_require_grpc().check_identity_keys(
+        items
+            .into_iter()
+            .map(
+                |BridgeCheckIdentityKeysInput {
+                     target,
+                     identity_key,
+                 }| (target, identity_key),
+            )
+            .collect(),
+    );
+    CheckIdentityKeysStream::from(BridgeBulkPolledStream::new(
+        stream.map_ok(Into::into),
+        BULK_POLLED_STREAM_DEFAULT_CHUNK_SIZE,
+        BULK_POLLED_STREAM_DEFAULT_DEBOUNCE_TIME,
+    ))
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn CheckIdentityKeysStream_next(
+    stream: BridgeHandleRef<'_, CheckIdentityKeysStream>,
+) -> CheckIdentityKeysNextChunk {
+    match stream.next_chunk().await {
+        Ok(BulkPolledStreamChunk { chunk, termination }) => CheckIdentityKeysNextChunk {
+            chunk: chunk.into(),
+            termination,
+        },
+        Err(StreamCancelled) => CheckIdentityKeysNextChunk {
+            chunk: Default::default(),
+            termination: Some(BulkPolledStreamTerminationReason::Error(
+                RequestError::Timeout,
+            )),
+        },
+    }
+}
+
+#[bridge_fn]
+fn CheckIdentityKeysStream_cancel(stream: BridgeHandleRef<'_, CheckIdentityKeysStream>) {
+    stream.cancel();
 }

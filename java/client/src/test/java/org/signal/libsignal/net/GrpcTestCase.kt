@@ -91,13 +91,18 @@ public class GrpcTestCase<Req, Resp> {
       newService: (Conn) -> Service,
       invoke: (Service, Req) -> CompletableFuture<T>,
       check: (Resp, T) -> Unit,
-    ) =
-      this.runSuspendingTests(tests, newConnection, newService, { service, req -> invoke(service, req).await() }, check)
+    ) = this.runSuspendingTests(tests, newConnection, newService, invoke = {
+      service,
+      req,
+      ->
+      invoke(service, req).await()
+    }, check = check)
 
     internal suspend fun <Req, Resp, Conn, Service, T> runSuspendingTests(
       tests: List<GrpcTestCase<Req, Resp>>,
       newConnection: (TokioAsyncContext, NoOpListener) -> Pair<Conn, FakeChatRemote>,
       newService: (Conn) -> Service,
+      matchFullRequestBody: Boolean = false,
       invoke: suspend (Service, Req) -> T,
       check: (Resp, T) -> Unit,
     ) {
@@ -118,13 +123,17 @@ public class GrpcTestCase<Req, Resp> {
               }
             }
           assertEquals(request.pathAndQuery, test.method)
-          val (start, end) =
-            NativeTesting.TESTING_FakeChatRemoteEnd_NextGrpcMessage(
-              request.body,
-              0,
-            )
-          assertEquals(end, request.body.size)
-          assertContentEquals(test.requestGrpc, request.body.sliceArray(start..<request.body.size))
+          if (matchFullRequestBody) {
+            assertContentEquals(test.requestGrpc, request.body)
+          } else {
+            val (start, end) =
+              NativeTesting.TESTING_FakeChatRemoteEnd_NextGrpcMessage(
+                request.body,
+                0,
+              )
+            assertEquals(end, request.body.size)
+            assertContentEquals(test.requestGrpc, request.body.sliceArray(start..<request.body.size))
+          }
           fakeRemote.sendGrpcResponse(requestId, test.responseGrpc)
           val response =
             withContext(

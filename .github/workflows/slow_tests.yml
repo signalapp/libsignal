@@ -344,7 +344,7 @@ jobs:
 
   node-windows-arm64:
     name: Node (Windows ARM64 cross-compile)
-    runs-on: windows-latest
+    runs-on: windows-latest-4-cores
     if: ${{ github.event_name != 'schedule' || (github.repository_owner == 'signalapp' && endsWith(github.repository, '-private')) }}
     timeout-minutes: 45
 

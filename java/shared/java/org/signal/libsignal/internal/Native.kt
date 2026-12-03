@@ -445,6 +445,14 @@ internal object Native {
   ): CompletableFuture<Object>
 
   @JvmStatic
+  public external fun AuthenticatedChatConnection_get_pre_keys(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    target: ByteArray,
+    device: Int,
+  ): CompletableFuture<Object>
+
+  @JvmStatic
   public external fun AuthenticatedChatConnection_get_profile(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,
@@ -825,6 +833,7 @@ internal object Native {
     contextBytes: ByteArray,
     responseBytes: ByteArray,
     expectedRedemptionTime: Long,
+    expectedCredentialType: Int,
     paramsBytes: ByteArray,
   ): ByteArray
 
@@ -1087,6 +1096,18 @@ internal object Native {
 
   @JvmStatic
   public external fun ChatConnectionInfo_local_port(connectionInfo: ObjectHandle): Int
+
+  @JvmStatic
+  public external fun CheckIdentityKeysStream_Destroy(handle: ObjectHandle): Unit
+
+  @JvmStatic
+  public external fun CheckIdentityKeysStream_cancel(stream: SimpleOwner): Unit
+
+  @JvmStatic
+  public external fun CheckIdentityKeysStream_next(
+    asyncRuntime: ObjectHandle,
+    stream: SimpleOwner,
+  ): CompletableFuture<Object>
 
   @JvmStatic
   public external fun ConnectionManager_Destroy(handle: ObjectHandle): Unit
@@ -3523,6 +3544,12 @@ internal object Native {
   ): CompletableFuture<Void?>
 
   @JvmStatic
+  public external fun UnauthenticatedChatConnection_check_identity_keys(
+    chat: SimpleOwner,
+    items: Array<*>,
+  ): ObjectHandle
+
+  @JvmStatic
   public external fun UnauthenticatedChatConnection_check_svr_credentials(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,
@@ -3578,9 +3605,17 @@ internal object Native {
   ): CompletableFuture<Object>
 
   @JvmStatic
+  public external fun UnauthenticatedChatConnection_get_capabilities(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    aci: ByteArray,
+    auth: Object,
+  ): CompletableFuture<Array<*>>
+
+  @JvmStatic
   public external fun UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
     asyncRuntime: ObjectHandle,
-    chat: ObjectHandle,
+    chat: SimpleOwner,
     auth: ByteArray,
     target: ByteArray,
     device: Int,
@@ -3589,7 +3624,7 @@ internal object Native {
   @JvmStatic
   public external fun UnauthenticatedChatConnection_get_pre_keys_group_auth(
     asyncRuntime: ObjectHandle,
-    chat: ObjectHandle,
+    chat: SimpleOwner,
     auth: ByteArray,
     target: ByteArray,
     device: Int,
@@ -3598,7 +3633,7 @@ internal object Native {
   @JvmStatic
   public external fun UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
     asyncRuntime: ObjectHandle,
-    chat: ObjectHandle,
+    chat: SimpleOwner,
     target: ByteArray,
     device: Int,
   ): CompletableFuture<Object>

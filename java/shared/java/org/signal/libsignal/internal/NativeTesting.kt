@@ -100,6 +100,9 @@ public object NativeTesting {
   public external fun TESTING_AnswerChallengeTests(): Array<Object>
 
   @JvmStatic
+  public external fun TESTING_AuthGetPreKeysTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_BackupDeleteAllTests(): Array<Object>
 
   @JvmStatic
@@ -164,6 +167,9 @@ public object NativeTesting {
   @JvmStatic
   @Throws(Exception::class)
   public external fun TESTING_ChatSendErrorConvert(errorDescription: String): Unit
+
+  @JvmStatic
+  public external fun TESTING_CheckIdentityKeysTests(): Array<Object>
 
   @JvmStatic
   public external fun TESTING_CheckSvrCredentialsTests(): Array<Object>
@@ -459,9 +465,6 @@ public object NativeTesting {
 
   @JvmStatic
   public external fun TESTING_GetPreKeyCountTests(): Array<Object>
-
-  @JvmStatic
-  public external fun TESTING_GetPreKeysTests(): Array<Object>
 
   @JvmStatic
   public external fun TESTING_GetProductConfigurationTests(): Array<Object>
@@ -803,6 +806,12 @@ public object NativeTesting {
     asyncRuntime: ObjectHandle,
     input: Int,
   ): CompletableFuture<Int>
+
+  @JvmStatic
+  public external fun TESTING_UnauthGetCapabilitiesTests(): Array<Object>
+
+  @JvmStatic
+  public external fun TESTING_UnauthGetPreKeysTests(): Array<Object>
 
   @JvmStatic
   public external fun TESTING_UnauthGetProfileTests(): Array<Object>

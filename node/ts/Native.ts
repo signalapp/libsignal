@@ -181,6 +181,11 @@ export type ReturnFfiAuthCheckResult =
       __type: 2;
     };
 
+export type ReturnFfiAuthGetPreKeysArgs = {
+  target: Bytes;
+  device_id: number;
+};
+
 export type ReturnFfiAuthGetProfileError =
   | {
       __type: 0;
@@ -260,6 +265,16 @@ export type ReturnFfiBridgeChallengeAnswer =
       __type: 1;
       _0: string;
     };
+
+export type ReturnFfiBridgeCheckIdentityKeysInput = {
+  target: Bytes;
+  identity_key: PublicKey;
+};
+
+export type ReturnFfiBridgeCheckIdentityKeysItem = {
+  target: Bytes;
+  outcome: PublicKey | 'notFound' | null;
+};
 
 export type ReturnFfiBridgeConfirmedMfaKey = {
   id: number;
@@ -401,6 +416,20 @@ export type ReturnFfiCallQualitySurveyInternal = {
   call_telemetry: Bytes | null;
   call_id_hash: Bytes | null;
 };
+
+export type ReturnFfiCheckIdentityKeysNextChunk = {
+  chunk: Array<ReturnFfiBridgeCheckIdentityKeysItem>;
+  termination: ('finished' | Error) | null;
+};
+
+export type ReturnFfiCheckIdentityKeysOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiBridgeCheckIdentityKeysItem;
+    }
+  | {
+      __type: 1;
+    };
 
 export type ReturnFfiCheckSvrCredentialsArgs = {
   number: string;
@@ -722,12 +751,6 @@ export type ReturnFfiGetMessageBackupInfoOut =
   | {
       __type: 2;
     };
-
-export type ReturnFfiGetPreKeysArgs = {
-  auth: ReturnFfiTestingUserBasedAuthorization;
-  target: Bytes;
-  device_id: number;
-};
 
 export type ReturnFfiGetPreKeysOut =
   | {
@@ -1335,6 +1358,35 @@ export type ReturnFfiTestingUserBasedAuthorization =
       __type: 2;
     };
 
+export type ReturnFfiUnauthGetCapabilitiesArgs = {
+  aci: Bytes;
+  auth: ReturnFfiUserBasedAuthorizationInternal;
+};
+
+export type ReturnFfiUnauthGetCapabilitiesError =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
+export type ReturnFfiUnauthGetCapabilitiesOut =
+  | {
+      __type: 0;
+      _0: Array<ReturnFfiDeviceCapabilityInternal>;
+    }
+  | {
+      __type: 1;
+      _0: ReturnFfiUnauthGetCapabilitiesError;
+    };
+
+export type ReturnFfiUnauthGetPreKeysArgs = {
+  auth: ReturnFfiTestingUserBasedAuthorization;
+  target: Bytes;
+  device_id: number;
+};
+
 export type ReturnFfiUnauthGetProfileArgs = {
   inner: ReturnFfiGetProfileArgs;
   auth: ReturnFfiUnauthProfileAuthorization;
@@ -1372,6 +1424,19 @@ export type ReturnFfiUnauthProfileAuthorization =
       _0: Bytes;
     };
 
+export type ReturnFfiUserBasedAuthorizationInternal =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+      _0: Bytes;
+    }
+  | {
+      __type: 2;
+    };
+
 export type ArgFfiBadgeVisibility =
   | {
       __type: 0;
@@ -1392,6 +1457,11 @@ export type ArgFfiBridgeChallengeAnswer =
       __type: 1;
       _0: string;
     };
+
+export type ArgFfiBridgeCheckIdentityKeysInput = {
+  target: Bytes;
+  identity_key: Wrapper<PublicKey>;
+};
 
 export type ArgFfiBridgeCopyBackupMediaItem = {
   source_attachment_cdn: number;
@@ -1574,6 +1644,19 @@ export type ArgFfiUnauthProfileAuthorization =
   | {
       __type: 1;
       _0: Bytes;
+    };
+
+export type ArgFfiUserBasedAuthorizationInternal =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+      _0: Bytes;
+    }
+  | {
+      __type: 2;
     };
 
 export const NetRemoteConfigKeys = [
@@ -1763,6 +1846,12 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
   ) => CancellablePromise<ReturnFfiBridgePreKeyCounts>;
+  AuthenticatedChatConnection_get_pre_keys: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    target: Bytes,
+    device: number
+  ) => CancellablePromise<PreKeysResponse>;
   AuthenticatedChatConnection_get_profile: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>,
@@ -2043,6 +2132,7 @@ type NativeFunctions = {
     context_bytes: Bytes,
     response_bytes: Bytes,
     expected_redemption_time: Timestamp,
+    expected_credential_type: number,
     params_bytes: Bytes
   ) => Bytes;
   BackupAuthCredentialRequest_CheckValidContents: (
@@ -2190,6 +2280,13 @@ type NativeFunctions = {
   ChatConnectionInfo_local_port: (
     connection_info: Wrapper<ChatConnectionInfo>
   ) => number;
+  CheckIdentityKeysStream_cancel: (
+    stream: Wrapper<CheckIdentityKeysStream>
+  ) => void;
+  CheckIdentityKeysStream_next: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    stream: Wrapper<CheckIdentityKeysStream>
+  ) => CancellablePromise<ReturnFfiCheckIdentityKeysNextChunk>;
   CiphertextMessage_FromPlaintextContent: (
     m: Wrapper<PlaintextContent>
   ) => CiphertextMessage;
@@ -3503,6 +3600,9 @@ type NativeFunctions = {
   TESTING_AnswerChallengeTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiAnswerChallengeArgs, boolean>
   >;
+  TESTING_AuthGetPreKeysTests: () => Array<
+    GrpcTestCaseFfi<ReturnFfiAuthGetPreKeysArgs, ReturnFfiGetPreKeysOut>
+  >;
   TESTING_BackupDeleteAllTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiSimpleBackupTestOut>
   >;
@@ -3544,6 +3644,12 @@ type NativeFunctions = {
   TESTING_ChatRequestGetPath: (request: Wrapper<HttpRequest>) => string;
   TESTING_ChatResponseConvert: (body_present: boolean) => ChatResponse;
   TESTING_ChatSendErrorConvert: (error_description: string) => void;
+  TESTING_CheckIdentityKeysTests: () => Array<
+    GrpcTestCaseFfi<
+      Array<ReturnFfiBridgeCheckIdentityKeysInput>,
+      Array<ReturnFfiCheckIdentityKeysOut>
+    >
+  >;
   TESTING_CheckSvrCredentialsTests: () => Array<
     GrpcTestCaseFfi<
       ReturnFfiCheckSvrCredentialsArgs,
@@ -3786,9 +3892,6 @@ type NativeFunctions = {
   >;
   TESTING_GetPreKeyCountTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiBridgePreKeyCounts>
-  >;
-  TESTING_GetPreKeysTests: () => Array<
-    GrpcTestCaseFfi<ReturnFfiGetPreKeysArgs, ReturnFfiGetPreKeysOut>
   >;
   TESTING_GetProductConfigurationTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiPurchaseProductConfiguration>
@@ -4039,6 +4142,15 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     input: number
   ) => CancellablePromise<number>;
+  TESTING_UnauthGetCapabilitiesTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiUnauthGetCapabilitiesArgs,
+      ReturnFfiUnauthGetCapabilitiesOut
+    >
+  >;
+  TESTING_UnauthGetPreKeysTests: () => Array<
+    GrpcTestCaseFfi<ReturnFfiUnauthGetPreKeysArgs, ReturnFfiGetPreKeysOut>
+  >;
   TESTING_UnauthGetProfileTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiUnauthGetProfileArgs, ReturnFfiUnauthGetProfileOut>
   >;
@@ -4321,6 +4433,10 @@ type NativeFunctions = {
     signing_key: Wrapper<PrivateKey>,
     rng: RandomNumberGenerator
   ) => CancellablePromise<void>;
+  UnauthenticatedChatConnection_check_identity_keys: (
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    items: Array<ArgFfiBridgeCheckIdentityKeysInput>
+  ) => CheckIdentityKeysStream;
   UnauthenticatedChatConnection_check_svr_credentials: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4362,6 +4478,12 @@ type NativeFunctions = {
     credential: Bytes,
     upload_length: number
   ) => CancellablePromise<ReturnFfiS3UploadFormInternal>;
+  UnauthenticatedChatConnection_get_capabilities: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    aci: Bytes,
+    auth: ArgFfiUserBasedAuthorizationInternal
+  ) => CancellablePromise<Array<ReturnFfiDeviceCapabilityInternal>>;
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4569,6 +4691,7 @@ const {
   AuthenticatedChatConnection_get_devices,
   AuthenticatedChatConnection_get_entitlements,
   AuthenticatedChatConnection_get_pre_key_count,
+  AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -4672,6 +4795,8 @@ const {
   ChatConnectionInfo_ip_version,
   ChatConnectionInfo_is_direct,
   ChatConnectionInfo_local_port,
+  CheckIdentityKeysStream_cancel,
+  CheckIdentityKeysStream_next,
   CiphertextMessage_FromPlaintextContent,
   CiphertextMessage_Serialize,
   CiphertextMessage_Type,
@@ -5080,6 +5205,7 @@ const {
   SvrKey_DeriveRegistrationRecoveryPassword,
   SvrKey_DeriveStorageServiceKey,
   TESTING_AnswerChallengeTests,
+  TESTING_AuthGetPreKeysTests,
   TESTING_BackupDeleteAllTests,
   TESTING_BackupListMediaTests,
   TESTING_BackupRefreshTests,
@@ -5098,6 +5224,7 @@ const {
   TESTING_ChatRequestGetPath,
   TESTING_ChatResponseConvert,
   TESTING_ChatSendErrorConvert,
+  TESTING_CheckIdentityKeysTests,
   TESTING_CheckSvrCredentialsTests,
   TESTING_ClearPushTokenTests,
   TESTING_ClearRegistrationLockTests,
@@ -5169,7 +5296,6 @@ const {
   TESTING_GetMediaBackupInfoTests,
   TESTING_GetMessageBackupInfoTests,
   TESTING_GetPreKeyCountTests,
-  TESTING_GetPreKeysTests,
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
@@ -5269,6 +5395,8 @@ const {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetCapabilitiesTests,
+  TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
   TESTING_conversion_BridgeVecData32_identity_async,
@@ -5357,6 +5485,7 @@ const {
   UnauthenticatedChatConnection_backup_list_media,
   UnauthenticatedChatConnection_backup_refresh,
   UnauthenticatedChatConnection_backup_set_public_key,
+  UnauthenticatedChatConnection_check_identity_keys,
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
@@ -5364,6 +5493,7 @@ const {
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
   UnauthenticatedChatConnection_get_avatar_upload_form,
+  UnauthenticatedChatConnection_get_capabilities,
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth,
   UnauthenticatedChatConnection_get_pre_keys_group_auth,
   UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth,
@@ -5448,6 +5578,7 @@ export {
   AuthenticatedChatConnection_get_devices,
   AuthenticatedChatConnection_get_entitlements,
   AuthenticatedChatConnection_get_pre_key_count,
+  AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -5551,6 +5682,8 @@ export {
   ChatConnectionInfo_ip_version,
   ChatConnectionInfo_is_direct,
   ChatConnectionInfo_local_port,
+  CheckIdentityKeysStream_cancel,
+  CheckIdentityKeysStream_next,
   CiphertextMessage_FromPlaintextContent,
   CiphertextMessage_Serialize,
   CiphertextMessage_Type,
@@ -5959,6 +6092,7 @@ export {
   SvrKey_DeriveRegistrationRecoveryPassword,
   SvrKey_DeriveStorageServiceKey,
   TESTING_AnswerChallengeTests,
+  TESTING_AuthGetPreKeysTests,
   TESTING_BackupDeleteAllTests,
   TESTING_BackupListMediaTests,
   TESTING_BackupRefreshTests,
@@ -5977,6 +6111,7 @@ export {
   TESTING_ChatRequestGetPath,
   TESTING_ChatResponseConvert,
   TESTING_ChatSendErrorConvert,
+  TESTING_CheckIdentityKeysTests,
   TESTING_CheckSvrCredentialsTests,
   TESTING_ClearPushTokenTests,
   TESTING_ClearRegistrationLockTests,
@@ -6048,7 +6183,6 @@ export {
   TESTING_GetMediaBackupInfoTests,
   TESTING_GetMessageBackupInfoTests,
   TESTING_GetPreKeyCountTests,
-  TESTING_GetPreKeysTests,
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
@@ -6148,6 +6282,8 @@ export {
   TESTING_TokioAsyncContext_FutureSuccessBytes,
   TESTING_TokioAsyncContext_NewSingleThreaded,
   TESTING_TokioAsyncFuture,
+  TESTING_UnauthGetCapabilitiesTests,
+  TESTING_UnauthGetPreKeysTests,
   TESTING_UnauthGetProfileTests,
   TESTING_conversion_BridgeVecData32_identity,
   TESTING_conversion_BridgeVecData32_identity_async,
@@ -6236,6 +6372,7 @@ export {
   UnauthenticatedChatConnection_backup_list_media,
   UnauthenticatedChatConnection_backup_refresh,
   UnauthenticatedChatConnection_backup_set_public_key,
+  UnauthenticatedChatConnection_check_identity_keys,
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
@@ -6243,6 +6380,7 @@ export {
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
   UnauthenticatedChatConnection_get_avatar_upload_form,
+  UnauthenticatedChatConnection_get_capabilities,
   UnauthenticatedChatConnection_get_pre_keys_access_key_auth,
   UnauthenticatedChatConnection_get_pre_keys_group_auth,
   UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth,
@@ -6396,6 +6534,9 @@ export interface CdsiLookup {
   readonly __type: unique symbol;
 }
 export interface ChatConnectionInfo {
+  readonly __type: unique symbol;
+}
+export interface CheckIdentityKeysStream {
   readonly __type: unique symbol;
 }
 export interface CiphertextMessage {

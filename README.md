@@ -223,8 +223,10 @@ addition to rebuilding.
 
 Signal publishes the NPM package `@signalapp/libsignal-client` for its own use, including native
 libraries for Windows, macOS, and Debian-flavored Linux. Both x64 and arm64 builds are included for
-all three platforms, but the arm64 builds for Windows and Linux are considered experimental, since
-there are no official builds of Signal for those architectures.
+all three platforms.
+
+To use the client testing APIs, set `LIBSIGNAL_TESTING=1` in your environment. If you are packaging
+an app for distribution, you may want to omit the client testing libraries in testing/prebuilds.
 
 ### Testing a local build with Signal-Desktop
 

@@ -34,6 +34,66 @@ pub use vrf::PublicKey as VrfPublicKey;
 
 use crate::proto::AuditorTreeHead;
 
+/// Upper bound on the number of leaves accepted by the tree math.
+///
+/// Tree math in [`crate::implicit`] and [`crate::log`] performs arithmetic
+/// like `2*(n-1)+1` that would overflow for `n > 2^63`. Bounding the number of
+/// leaves at `2^62` keeps all such arithmetic safely within `u64`.
+pub(crate) const MAX_TREE_SIZE: u64 = 1u64 << 62;
+
+/// A number of leaves that has been checked against [`MAX_TREE_SIZE`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct TreeSize(u64);
+
+impl TreeSize {
+    pub(crate) fn new(n: u64) -> Option<Self> {
+        (n != 0 && n <= MAX_TREE_SIZE).then_some(Self(n))
+    }
+
+    pub(crate) fn get(self) -> u64 {
+        self.0
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(n: u64) -> Self {
+        Self::new(n).expect("valid tree size")
+    }
+}
+
+/// A half-open search range `[start, n)` with `start < n <= MAX_TREE_SIZE`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SearchRange {
+    start: u64,
+    n: TreeSize,
+}
+
+impl SearchRange {
+    pub(crate) fn new(start: u64, n: TreeSize) -> Option<Self> {
+        (start < n.get()).then_some(Self { start, n })
+    }
+
+    pub(crate) fn start(self) -> u64 {
+        self.start
+    }
+
+    pub(crate) fn n(self) -> u64 {
+        self.n.get()
+    }
+
+    pub(crate) fn size(self) -> TreeSize {
+        self.n
+    }
+
+    pub(crate) fn contains(self, x: u64) -> bool {
+        (self.start..self.n.get()).contains(&x)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(start: u64, n: u64) -> Self {
+        Self::new(start, TreeSize::for_test(n)).expect("valid range")
+    }
+}
+
 /// The keys of the third parties in a third-party deployment mode. There is
 /// always at least one.
 #[derive(PartialEq, Clone)]
@@ -339,8 +399,13 @@ impl Debug for MonitoringData {
 }
 
 impl MonitoringData {
-    /// The smallest tree size where monitoring would be valuable.
-    pub fn next_monitor(&self) -> u64 {
+    /// Returns the smallest tree size at which one of the monitored positions
+    /// gets a new parent to its right, which is when monitoring next has
+    /// something to check.
+    ///
+    /// Returns `None` if there are no entries, or if one of them lies far
+    /// outside any tree.
+    pub fn next_monitor(&self) -> Option<u64> {
         implicit::next_monitor(&self.entries())
     }
 
@@ -394,8 +459,12 @@ impl MonitoringData {
     }
 }
 
-impl From<StoredMonitoringData> for MonitoringData {
-    fn from(value: StoredMonitoringData) -> Self {
+impl TryFrom<StoredMonitoringData> for MonitoringData {
+    type Error = Error;
+
+    // Stored values come from disk, so this checks them before the rest of
+    // the crate relies on them.
+    fn try_from(value: StoredMonitoringData) -> Result<Self, Self::Error> {
         let StoredMonitoringData {
             index,
             pos,
@@ -404,14 +473,32 @@ impl From<StoredMonitoringData> for MonitoringData {
             search_key,
             max_observed_version,
         } = value;
-        Self {
-            index: index.try_into().expect("must be the right size"),
+        let index: [u8; 32] = index
+            .try_into()
+            .map_err(|_| Error::BadData("stored monitoring index is not 32 bytes".to_string()))?;
+        if pos >= MAX_TREE_SIZE {
+            return Err(Error::BadData(
+                "stored monitoring position is out of range".to_string(),
+            ));
+        }
+        if ptrs.is_empty() {
+            return Err(Error::BadData(
+                "stored monitoring data has no pointers".to_string(),
+            ));
+        }
+        if ptrs.keys().any(|p| *p < pos || *p >= MAX_TREE_SIZE) {
+            return Err(Error::BadData(
+                "stored monitoring pointer is out of range".to_string(),
+            ));
+        }
+        Ok(Self {
+            index,
             pos,
             ptrs,
             owned,
             search_key,
             max_observed_version,
-        }
+        })
     }
 }
 
@@ -437,13 +524,14 @@ impl TryFrom<StoredAccountData> for AccountData {
         let last_tree_head = last_tree_head.ok_or(Error::RequiredFieldMissing("last_tree_head"))?;
         Ok(Self {
             aci: aci
-                .map(MonitoringData::from)
+                .map(MonitoringData::try_from)
+                .transpose()?
                 .ok_or(Error::RequiredFieldMissing("aci"))?,
-            e164: e164.map(MonitoringData::from),
-            username_hash: username_hash.map(MonitoringData::from),
+            e164: e164.map(MonitoringData::try_from).transpose()?,
+            username_hash: username_hash.map(MonitoringData::try_from).transpose()?,
             last_tree_head: last_tree_head
                 .into_last_tree_head()
-                .expect("valid tree head"),
+                .ok_or_else(|| Error::BadData("stored last tree head is malformed".to_string()))?,
         })
     }
 }
@@ -670,6 +758,7 @@ fn find_matching<'a, 'b, A: 'a, B: 'b, C>(
 
 #[cfg(test)]
 mod test {
+    use assert_matches::assert_matches;
     use test_case::test_case;
 
     use super::*;
@@ -681,6 +770,69 @@ mod test {
         let keys =
             (1..=count).map(|i| ed25519_dalek::SigningKey::from_bytes(&[i; 32]).verifying_key());
         VerifyingKeys::new(keys);
+    }
+
+    fn stored_monitoring_data(index_len: usize, pos: u64, ptrs: &[u64]) -> StoredMonitoringData {
+        StoredMonitoringData {
+            index: vec![0; index_len],
+            pos,
+            ptrs: ptrs.iter().map(|p| (*p, 1)).collect(),
+            owned: true,
+            search_key: vec![],
+            max_observed_version: 1,
+        }
+    }
+
+    #[test_case(32, 0, &[0] => matches Ok(_); "valid")]
+    #[test_case(0, 0, &[0] => matches Err(Error::BadData(_)); "empty index")]
+    #[test_case(31, 0, &[0] => matches Err(Error::BadData(_)); "short index")]
+    #[test_case(33, 0, &[0] => matches Err(Error::BadData(_)); "long index")]
+    #[test_case(32, MAX_TREE_SIZE - 1, &[MAX_TREE_SIZE - 1] => matches Ok(_); "largest position")]
+    #[test_case(32, MAX_TREE_SIZE, &[MAX_TREE_SIZE] => matches Err(Error::BadData(_)); "position past max")]
+    #[test_case(32, 0, &[] => matches Err(Error::BadData(_)); "no pointers")]
+    #[test_case(32, 5, &[5] => matches Ok(_); "pointer at position")]
+    #[test_case(32, 5, &[4] => matches Err(Error::BadData(_)); "pointer before position")]
+    #[test_case(32, 0, &[MAX_TREE_SIZE] => matches Err(Error::BadData(_)); "pointer past max")]
+    fn monitoring_data_try_from(
+        index_len: usize,
+        pos: u64,
+        ptrs: &[u64],
+    ) -> Result<MonitoringData, Error> {
+        MonitoringData::try_from(stored_monitoring_data(index_len, pos, ptrs))
+    }
+
+    fn stored_account_data(aci: StoredMonitoringData, root_len: usize) -> StoredAccountData {
+        StoredAccountData {
+            aci: Some(aci),
+            e164: None,
+            username_hash: None,
+            last_tree_head: Some(StoredTreeHead {
+                tree_head: Some(TreeHead {
+                    tree_size: 8,
+                    timestamp: 0,
+                    signatures: vec![],
+                }),
+                root: vec![0; root_len],
+                stored_at_ms: 0,
+            }),
+        }
+    }
+
+    #[test]
+    fn account_data_accepts_well_formed_store() {
+        let stored = stored_account_data(stored_monitoring_data(32, 0, &[0]), 32);
+        assert_matches!(AccountData::try_from(stored), Ok(_));
+    }
+
+    #[test_case(0; "empty")]
+    #[test_case(31; "short")]
+    #[test_case(33; "long")]
+    fn account_data_rejects_malformed_stored_root(root_len: usize) {
+        let stored = stored_account_data(stored_monitoring_data(32, 0, &[0]), root_len);
+        assert_matches!(
+            AccountData::try_from(stored),
+            Err(Error::BadData(msg)) if msg.contains("last tree head")
+        );
     }
 
     #[test_case(&[1, 2, 3], &[10, 20, 30] => Some(vec![11, 22, 33]); "perfect match")]

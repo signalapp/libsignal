@@ -586,7 +586,8 @@ impl JniError for SignalProtocolError {
             | SignalProtocolError::InvalidMacKeyLength(_)
             | SignalProtocolError::BadKEMKeyType(_)
             | SignalProtocolError::WrongKEMKeyType(_, _)
-            | SignalProtocolError::BadKEMKeyLength(_, _) => {
+            | SignalProtocolError::BadKEMKeyLength(_, _)
+            | SignalProtocolError::BadKEMPublicKey(_) => {
                 ClassName("org.signal.libsignal.protocol.InvalidKeyException")
             }
 
@@ -1487,6 +1488,12 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::keys::GetPreKeys
     }
 }
 
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::keys::PreKeysNotFound {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.ServiceIdNotFoundException")
+    }
+}
+
 impl MessageOnlyExceptionJniError
     for libsignal_net_chat::grpc::backups::RedeemBackupReceiptFailure
 {
@@ -2293,5 +2300,14 @@ impl MessageOnlyExceptionJniError for UnauthGetProfileError {
                 ClassName("org.signal.libsignal.net.RequestUnauthorizedException")
             }
         }
+    }
+}
+
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::profiles::GetCapabilitiesError {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName(match self {
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "org.signal.libsignal.net.ServiceIdNotFoundException",
+            libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "org.signal.libsignal.net.RequestUnauthorizedException",
+        })
     }
 }

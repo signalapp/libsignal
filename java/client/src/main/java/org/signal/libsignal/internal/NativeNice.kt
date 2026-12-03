@@ -159,6 +159,16 @@ public sealed class BridgeChallengeAnswer {
   ) : BridgeChallengeAnswer()
 }
 
+public data class BridgeCheckIdentityKeysInput(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val identityKey: org.signal.libsignal.protocol.IdentityKey,
+)
+
+public data class BridgeCheckIdentityKeysItem(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val outcome: Any?,
+)
+
 public data class BridgeConfirmedMfaKey(
   public val id: Int,
   public val metadata: org.signal.libsignal.internal.BridgeConfirmedMfaKeyMetadata,
@@ -346,6 +356,11 @@ public data class ChargeFailure(
 )
 
 */
+
+public data class CheckIdentityKeysNextChunk(
+  public val chunk: List<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>,
+  public val termination: Any?,
+)
 
 public data class CopyBackupMediaNextChunk(
   public val chunk: List<org.signal.libsignal.internal.BridgeCopyBackupMediaOutcome>,
@@ -626,6 +641,18 @@ public sealed class UnauthProfileAuthorization {
   ) : UnauthProfileAuthorization()
 }
 
+public sealed class UserBasedAuthorizationInternal {
+  public data class AccessKey(
+    public val _0: ByteArray,
+  ) : UserBasedAuthorizationInternal()
+
+  public data class GroupSend(
+    public val _0: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
+  ) : UserBasedAuthorizationInternal()
+
+  public data object UnrestrictedUnauthenticatedAccess : UserBasedAuthorizationInternal()
+}
+
 public object AccountEntitlements_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -838,6 +865,23 @@ public object BridgeAccountIdentity_ReturnConverter {
         ({ x: ByteArray? -> x?.let { identity(it) } })(username_hash as ByteArray?),
       usernameLinkHandle =
         ({ x: java.util.UUID? -> x?.let { identity(it) } })(username_link_handle as java.util.UUID?),
+    )
+}
+
+public object BridgeCheckIdentityKeysItem_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    outcome: Any?,
+  ): Any? =
+    BridgeCheckIdentityKeysItem(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      outcome =
+        (org.signal.libsignal.net.CheckIdentityKeysOutcome::caseFromFfi)(outcome as Long),
     )
 }
 
@@ -1137,6 +1181,24 @@ public object ChargeFailure_ReturnConverter {
         ({ x: String? -> x?.let { identity(it) } })(outcome_reason as String?),
       outcomeType =
         ({ x: String? -> x?.let { identity(it) } })(outcome_type as String?),
+    )
+}
+
+public object CheckIdentityKeysNextChunk_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    chunk: Any?,
+    termination: Any?,
+  ): Any? =
+    CheckIdentityKeysNextChunk(
+      chunk =
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>({
+          downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>(it)
+        })(chunk as Array<*>),
+      termination =
+        identity(termination as Object?),
     )
 }
 
@@ -1808,6 +1870,31 @@ public fun BridgeChallengeAnswer.toFfiArgTypeObject(): Object =
 
 @CalledFromNative
 @Suppress("ktlint:standard:backing-property-naming")
+public class BridgeCheckIdentityKeysInput_FfiArgType {
+  @CalledFromNative
+  internal val target: Any?
+
+  @CalledFromNative
+  internal val identity_key: Any?
+  internal constructor(
+    target: Any?,
+    identity_key: Any?,
+  ) {
+    this.target = target
+    this.identity_key = identity_key
+  }
+}
+
+public fun BridgeCheckIdentityKeysInput.toFfiArgType(): BridgeCheckIdentityKeysInput_FfiArgType =
+  BridgeCheckIdentityKeysInput_FfiArgType(
+    target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target),
+    identity_key = (org.signal.libsignal.protocol.IdentityKey::getPublicKey)(identityKey),
+  )
+
+public fun BridgeCheckIdentityKeysInput.toFfiArgTypeObject(): Object = convertToObject(this.toFfiArgType())
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
 public class BridgeCopyBackupMediaItem_FfiArgType {
   @CalledFromNative
   internal val source_attachment_cdn: Int
@@ -2306,6 +2393,57 @@ public fun UnauthProfileAuthorization.toFfiArgTypeObject(): Object =
     },
   )
 
+public sealed class UserBasedAuthorizationInternal_FfiArgType
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
+public class UserBasedAuthorizationInternal_AccessKey_FfiArgType : UserBasedAuthorizationInternal_FfiArgType {
+  @CalledFromNative
+  internal val _0: Any?
+  internal constructor(
+    _0: Any?,
+  ) {
+    this._0 = _0
+  }
+}
+
+public fun UserBasedAuthorizationInternal.AccessKey.toFfiArgType(): UserBasedAuthorizationInternal_AccessKey_FfiArgType =
+  UserBasedAuthorizationInternal_AccessKey_FfiArgType(
+    _0 = identity(_0),
+  )
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
+public class UserBasedAuthorizationInternal_GroupSend_FfiArgType : UserBasedAuthorizationInternal_FfiArgType {
+  @CalledFromNative
+  internal val _0: Any?
+  internal constructor(
+    _0: Any?,
+  ) {
+    this._0 = _0
+  }
+}
+
+public fun UserBasedAuthorizationInternal.GroupSend.toFfiArgType(): UserBasedAuthorizationInternal_GroupSend_FfiArgType =
+  UserBasedAuthorizationInternal_GroupSend_FfiArgType(
+    _0 = (org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken::getInternalContentsForJNI)(_0),
+  )
+
+@CalledFromNative
+public object UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType : UserBasedAuthorizationInternal_FfiArgType()
+
+public fun UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess.toFfiArgType(): UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType =
+  UserBasedAuthorizationInternal_UnrestrictedUnauthenticatedAccess_FfiArgType
+
+public fun UserBasedAuthorizationInternal.toFfiArgTypeObject(): Object =
+  convertToObject(
+    when (this) {
+      is UserBasedAuthorizationInternal.AccessKey -> this.toFfiArgType()
+      is UserBasedAuthorizationInternal.GroupSend -> this.toFfiArgType()
+      is UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess -> this.toFfiArgType()
+    },
+  )
+
 public object NativeNice {
   public fun AuthenticatedChatConnection_answer_challenge(
     asyncCtx: TokioAsyncContext,
@@ -2779,6 +2917,32 @@ public object NativeNice {
     return ffiOut
       .makeCancelable(asyncCtx)
       .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeyCounts>(it) }
+  }
+
+  public fun AuthenticatedChatConnection_get_pre_keys(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_get_pre_keys(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
   }
 
   public fun AuthenticatedChatConnection_get_profile(
@@ -3401,6 +3565,23 @@ public object NativeNice {
       .AvatarCdnUrlValidationConfig(ffiOut)
   }
 
+  public fun CheckIdentityKeysStream_next(
+    asyncCtx: TokioAsyncContext,
+    stream: org.signal.libsignal.net.internal.CheckIdentityKeysStream,
+  ): CompletableFuture<org.signal.libsignal.internal.CheckIdentityKeysNextChunk> {
+    val ffi_stream = identity(stream)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.CheckIdentityKeysStream_next(
+          asyncCtxHandle.nativeHandle(),
+          ffi_stream,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.internal.CheckIdentityKeysNextChunk>(it) }
+  }
+
   public fun CopyBackupMediaStream_next(
     asyncCtx: TokioAsyncContext,
     stream: org.signal.libsignal.net.internal.CopyBackupMediaStream,
@@ -3898,6 +4079,25 @@ public object NativeNice {
       .makeCancelable(asyncCtx)
   }
 
+  public fun UnauthenticatedChatConnection_check_identity_keys(
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    items: List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>,
+  ): org.signal.libsignal.net.internal.CheckIdentityKeysStream {
+    val ffi_chat = identity(chat)
+    val ffi_items =
+      mapBridgeVecArg<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>({
+        (org.signal.libsignal.internal.BridgeCheckIdentityKeysInput::toFfiArgTypeObject)(it)
+      })(items)
+    val ffiOut =
+      Native.UnauthenticatedChatConnection_check_identity_keys(
+        ffi_chat,
+        ffi_items,
+      )
+
+    return org.signal.libsignal.net.internal
+      .CheckIdentityKeysStream(ffiOut)
+  }
+
   public fun UnauthenticatedChatConnection_check_svr_credentials(
     asyncCtx: TokioAsyncContext,
     chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
@@ -4041,6 +4241,117 @@ public object NativeNice {
     return ffiOut
       .makeCancelable(asyncCtx)
       .thenApply { downcastFromObject<org.signal.libsignal.net.S3UploadForm>(it) }
+  }
+
+  public fun UnauthenticatedChatConnection_get_capabilities(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    aci: org.signal.libsignal.protocol.ServiceId.Aci,
+    auth: org.signal.libsignal.internal.UserBasedAuthorizationInternal,
+  ): CompletableFuture<List<org.signal.libsignal.internal.DeviceCapabilityInternal>> {
+    val ffi_chat = identity(chat)
+    val ffi_aci = (org.signal.libsignal.protocol.ServiceId.Aci::toServiceIdFixedWidthBinary)(aci)
+    val ffi_auth = (org.signal.libsignal.internal.UserBasedAuthorizationInternal::toFfiArgTypeObject)(auth)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_capabilities(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_aci,
+          ffi_auth,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.DeviceCapabilityInternal>({
+          downcastFromObject<org.signal.libsignal.internal.DeviceCapabilityInternal>(it)
+        })(it)
+      }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    auth: ByteArray,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_auth = identity(auth)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_auth,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_group_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    auth: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_auth = (org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken::getInternalContentsForJNI)(auth)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_group_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_auth,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
+  }
+
+  public fun UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    target: org.signal.libsignal.protocol.ServiceId,
+    device: org.signal.libsignal.net.DeviceSpecifier,
+  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+    val ffi_chat = identity(chat)
+    val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
+    val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_target,
+          ffi_device,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.net
+          .preKeysFromNative(it)
+      }
   }
 
   public fun UnauthenticatedChatConnection_get_product_configuration(

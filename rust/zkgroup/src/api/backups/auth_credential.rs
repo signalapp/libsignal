@@ -9,6 +9,7 @@
 //! - a backup-id (a 16-byte value deterministically derived from the client's account entropy pool, blinded at issuance, revealed for verification)
 //! - a timestamp, truncated to day granularity (chosen by the chat server at issuance, passed publicly to the verifying server)
 //! - a receipt level (chosen by the chat server at issuance, passed publicly to the verifying server)
+//! - a credential type, e.g. 'messages', or 'media' (checked by the client at issuance, passed publicly to the verifying server)
 //!
 //! The BackupAuthCredentialPresentation includes the public backup-id in the clear for verification
 //!
@@ -213,6 +214,7 @@ impl BackupAuthCredentialRequestContext {
         response: BackupAuthCredentialResponse,
         params: &GenericServerPublicParams,
         expected_redemption_time: Timestamp,
+        expected_credential_type: BackupCredentialType,
     ) -> Result<BackupAuthCredential, ZkGroupVerificationFailure> {
         // The format change between V0 and V1 doesn't affect BackupAuthCredentials.
         let credential_key = match params {
@@ -222,6 +224,7 @@ impl BackupAuthCredentialRequestContext {
 
         if response.redemption_time != expected_redemption_time
             || !response.redemption_time.is_day_aligned()
+            || response.credential_type != expected_credential_type
         {
             return Err(ZkGroupVerificationFailure);
         }
@@ -391,7 +394,12 @@ mod tests {
         // client generated materials; issuance response -> redemption request
         let server_public_params = params.get_public_params();
         request_context
-            .receive(blinded_credential, &server_public_params, redemption_time)
+            .receive(
+                blinded_credential,
+                &server_public_params,
+                redemption_time,
+                BackupCredentialType::Messages,
+            )
             .expect("credential should be valid")
     }
 
@@ -486,6 +494,7 @@ mod tests {
                     blinded_credential,
                     &server_secret_params().get_public_params(),
                     redemption_time.add_seconds(SECONDS_PER_DAY),
+                    BackupCredentialType::Messages,
                 )
                 .is_err(),
             "client should require that timestamp matches its expectation"
@@ -511,10 +520,50 @@ mod tests {
                     blinded_credential,
                     &server_secret_params().get_public_params(),
                     redemption_time,
+                    BackupCredentialType::Messages,
                 )
                 .is_err(),
             "client should require that timestamp is on a day boundary"
         );
+    }
+
+    #[test_case(BackupCredentialType::Messages, BackupCredentialType::Media)]
+    #[test_case(BackupCredentialType::Media, BackupCredentialType::Messages)]
+    fn test_client_enforces_credential_type(
+        issued_type: BackupCredentialType,
+        expected_type: BackupCredentialType,
+    ) {
+        let redemption_time: Timestamp = DAY_ALIGNED_TIMESTAMP;
+
+        let request_context = BackupAuthCredentialRequestContext::new(&KEY, ACI.into());
+        let request = request_context.get_request();
+        let blinded_credential = request.issue(
+            redemption_time,
+            BackupLevel::Free,
+            issued_type,
+            &server_secret_params(),
+            ISSUE_RAND,
+        );
+        assert!(
+            request_context
+                .clone()
+                .receive(
+                    blinded_credential.clone(),
+                    &server_secret_params().get_public_params(),
+                    redemption_time,
+                    expected_type,
+                )
+                .is_err(),
+            "client should require that credential type matches its expectation"
+        );
+        request_context
+            .receive(
+                blinded_credential,
+                &server_secret_params().get_public_params(),
+                redemption_time,
+                issued_type,
+            )
+            .expect("credential should be valid for the issued type");
     }
 
     #[test]

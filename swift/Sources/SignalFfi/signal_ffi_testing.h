@@ -61,6 +61,8 @@ typedef enum {
   SignalMySimpleTestEnumFfiArgA,
   SignalMySimpleTestEnumFfiArgB,
 } SignalMySimpleTestEnumFfiArg;
+static_assert(SignalMySimpleTestEnumFfiArgA == 0, "mismatched enum value");
+static_assert(SignalMySimpleTestEnumFfiArgB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMySimpleTestEnumFfiArg) == 4);
 static_assert_64bit(alignof(SignalMySimpleTestEnumFfiArg) == 4);
 typedef const SignalMySimpleTestEnumFfiArg* SignalType_ConstPointer_SignalMySimpleTestEnumFfiArg;
@@ -221,6 +223,24 @@ typedef SignalGrpcTestCaseBridgedFfi* SignalType_MutPointer_SignalGrpcTestCaseBr
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalGrpcTestCaseBridgedFfi) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalGrpcTestCaseBridgedFfi) == 8);
 typedef enum {
+  SignalCheckIdentityKeysOutFfiResultItem,
+  SignalCheckIdentityKeysOutFfiResultInvalidDataInStream,
+} SignalCheckIdentityKeysOutFfiResult_Tag;
+typedef struct {
+  SignalBridgeCheckIdentityKeysItemFfiResult _0;
+} SignalCheckIdentityKeysOutFfiResultSignalItem_Body;
+typedef struct {
+  SignalCheckIdentityKeysOutFfiResult_Tag tag;
+  union {
+    SignalCheckIdentityKeysOutFfiResultSignalItem_Body item;
+  };
+} SignalCheckIdentityKeysOutFfiResult;
+static_assert_64bit(sizeof(SignalCheckIdentityKeysOutFfiResult) == 40);
+static_assert_64bit(alignof(SignalCheckIdentityKeysOutFfiResult) == 8);
+typedef SignalCheckIdentityKeysOutFfiResult* SignalType_MutPointer_SignalCheckIdentityKeysOutFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCheckIdentityKeysOutFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCheckIdentityKeysOutFfiResult) == 8);
+typedef enum {
   SignalCopyBackupMediaOutFfiResultItem,
   SignalCopyBackupMediaOutFfiResultInvalidDataInStream,
   SignalCopyBackupMediaOutFfiResultCredentialRejected,
@@ -295,6 +315,8 @@ typedef enum {
   SignalMyNiceTypeSimpleEnumNotFfiResultA,
   SignalMyNiceTypeSimpleEnumNotFfiResultB,
 } SignalMyNiceTypeSimpleEnumNotFfiResult;
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiResultA == 0, "mismatched enum value");
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiResultB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMyNiceTypeSimpleEnumNotFfiResult) == 4);
 static_assert_64bit(alignof(SignalMyNiceTypeSimpleEnumNotFfiResult) == 4);
 typedef SignalMyNiceTypeSimpleEnumNotFfiResult* SignalType_MutPointer_SignalMyNiceTypeSimpleEnumNotFfiResult;
@@ -315,6 +337,8 @@ typedef enum {
   SignalMySimpleTestEnumFfiResultA,
   SignalMySimpleTestEnumFfiResultB,
 } SignalMySimpleTestEnumFfiResult;
+static_assert(SignalMySimpleTestEnumFfiResultA == 0, "mismatched enum value");
+static_assert(SignalMySimpleTestEnumFfiResultB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMySimpleTestEnumFfiResult) == 4);
 static_assert_64bit(alignof(SignalMySimpleTestEnumFfiResult) == 4);
 typedef SignalMySimpleTestEnumFfiResult* SignalType_MutPointer_SignalMySimpleTestEnumFfiResult;
@@ -765,6 +789,17 @@ typedef SignalCPromiseOptionalOfPairOfMutPointerHttpRequestu64* SignalType_MutPo
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseOptionalOfPairOfMutPointerHttpRequestu64) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseOptionalOfPairOfMutPointerHttpRequestu64) == 8);
 typedef struct {
+  SignalType_FixedArray17_uint8_t target;
+  SignalMutPointerPublicKey identity_key;
+} SignalBridgeCheckIdentityKeysInputFfiResult;
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysInputFfiResult, target) == 0);
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysInputFfiResult, identity_key) == 24);
+static_assert_64bit(sizeof(SignalBridgeCheckIdentityKeysInputFfiResult) == 32);
+static_assert_64bit(alignof(SignalBridgeCheckIdentityKeysInputFfiResult) == 8);
+typedef SignalBridgeCheckIdentityKeysInputFfiResult* SignalType_MutPointer_SignalBridgeCheckIdentityKeysInputFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalBridgeCheckIdentityKeysInputFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalBridgeCheckIdentityKeysInputFfiResult) == 8);
+typedef struct {
   int32_t source_attachment_cdn;
   const int8_t* source_key;
   int64_t object_length;
@@ -814,6 +849,14 @@ static_assert_64bit(offsetof(SignalAnswerChallengeArgsFfiResult, token) == 0);
 static_assert_64bit(offsetof(SignalAnswerChallengeArgsFfiResult, answer) == 8);
 static_assert_64bit(sizeof(SignalAnswerChallengeArgsFfiResult) == 24);
 static_assert_64bit(alignof(SignalAnswerChallengeArgsFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray17_uint8_t target;
+  int32_t device_id;
+} SignalAuthGetPreKeysArgsFfiResult;
+static_assert_64bit(offsetof(SignalAuthGetPreKeysArgsFfiResult, target) == 0);
+static_assert_64bit(offsetof(SignalAuthGetPreKeysArgsFfiResult, device_id) == 20);
+static_assert_64bit(sizeof(SignalAuthGetPreKeysArgsFfiResult) == 24);
+static_assert_64bit(alignof(SignalAuthGetPreKeysArgsFfiResult) == 4);
 typedef enum {
   SignalAuthGetProfileErrorFfiResultProfileNotFound,
   SignalAuthGetProfileErrorFfiResultProfileDecodeError,
@@ -926,6 +969,8 @@ typedef enum {
   SignalLoginReceiptLevelFfiResultNormal,
   SignalLoginReceiptLevelFfiResultSandbox,
 } SignalLoginReceiptLevelFfiResult;
+static_assert(SignalLoginReceiptLevelFfiResultNormal == 0, "mismatched enum value");
+static_assert(SignalLoginReceiptLevelFfiResultSandbox == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalLoginReceiptLevelFfiResult) == 4);
 static_assert_64bit(alignof(SignalLoginReceiptLevelFfiResult) == 4);
 typedef struct {
@@ -1015,6 +1060,8 @@ typedef enum {
   SignalFinishMfaVerificationOutFfiResultSuccess,
   SignalFinishMfaVerificationOutFfiResultFailedToVerify,
 } SignalFinishMfaVerificationOutFfiResult;
+static_assert(SignalFinishMfaVerificationOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalFinishMfaVerificationOutFfiResultFailedToVerify == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalFinishMfaVerificationOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalFinishMfaVerificationOutFfiResult) == 4);
 typedef struct {
@@ -1208,36 +1255,6 @@ typedef struct {
 static_assert_64bit(sizeof(SignalGetMessageBackupInfoOutFfiResult) == 32);
 static_assert_64bit(alignof(SignalGetMessageBackupInfoOutFfiResult) == 8);
 typedef enum {
-  SignalTestingUserBasedAuthorizationFfiResultAccessKey,
-  SignalTestingUserBasedAuthorizationFfiResultGroupSendToken,
-  SignalTestingUserBasedAuthorizationFfiResultUnrestricted,
-} SignalTestingUserBasedAuthorizationFfiResult_Tag;
-typedef struct {
-  SignalOwnedBuffer key;
-} SignalTestingUserBasedAuthorizationFfiResultSignalAccessKey_Body;
-typedef struct {
-  SignalOwnedBuffer token;
-} SignalTestingUserBasedAuthorizationFfiResultSignalGroupSendToken_Body;
-typedef struct {
-  SignalTestingUserBasedAuthorizationFfiResult_Tag tag;
-  union {
-    SignalTestingUserBasedAuthorizationFfiResultSignalAccessKey_Body access_key;
-    SignalTestingUserBasedAuthorizationFfiResultSignalGroupSendToken_Body group_send_token;
-  };
-} SignalTestingUserBasedAuthorizationFfiResult;
-static_assert_64bit(sizeof(SignalTestingUserBasedAuthorizationFfiResult) == 24);
-static_assert_64bit(alignof(SignalTestingUserBasedAuthorizationFfiResult) == 8);
-typedef struct {
-  SignalTestingUserBasedAuthorizationFfiResult auth;
-  SignalType_FixedArray17_uint8_t target;
-  int32_t device_id;
-} SignalGetPreKeysArgsFfiResult;
-static_assert_64bit(offsetof(SignalGetPreKeysArgsFfiResult, auth) == 0);
-static_assert_64bit(offsetof(SignalGetPreKeysArgsFfiResult, target) == 24);
-static_assert_64bit(offsetof(SignalGetPreKeysArgsFfiResult, device_id) == 44);
-static_assert_64bit(sizeof(SignalGetPreKeysArgsFfiResult) == 48);
-static_assert_64bit(alignof(SignalGetPreKeysArgsFfiResult) == 8);
-typedef enum {
   SignalGetPreKeysOutFfiResultSuccess,
   SignalGetPreKeysOutFfiResultNotFound,
   SignalGetPreKeysOutFfiResultUnauthorized,
@@ -1279,6 +1296,8 @@ typedef enum {
   SignalProfileKeyCredentialRequestErrorFfiResultAuthFailed,
   SignalProfileKeyCredentialRequestErrorFfiResultProfileNotFound,
 } SignalProfileKeyCredentialRequestErrorFfiResult;
+static_assert(SignalProfileKeyCredentialRequestErrorFfiResultAuthFailed == 0, "mismatched enum value");
+static_assert(SignalProfileKeyCredentialRequestErrorFfiResultProfileNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalProfileKeyCredentialRequestErrorFfiResult) == 4);
 static_assert_64bit(alignof(SignalProfileKeyCredentialRequestErrorFfiResult) == 4);
 typedef enum {
@@ -1466,6 +1485,10 @@ typedef enum {
   SignalRedeemBackupReceiptOutFfiResultMissingBackupId,
   SignalRedeemBackupReceiptOutFfiResultMissingResponse,
 } SignalRedeemBackupReceiptOutFfiResult;
+static_assert(SignalRedeemBackupReceiptOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultInvalidReceipt == 1, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultMissingBackupId == 2, "mismatched enum value");
+static_assert(SignalRedeemBackupReceiptOutFfiResultMissingResponse == 3, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRedeemBackupReceiptOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRedeemBackupReceiptOutFfiResult) == 4);
 typedef enum {
@@ -1473,6 +1496,9 @@ typedef enum {
   SignalBadgeVisibilityFfiResultSetVisible,
   SignalBadgeVisibilityFfiResultSetPrimary,
 } SignalBadgeVisibilityFfiResult;
+static_assert(SignalBadgeVisibilityFfiResultDoNotSet == 0, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiResultSetVisible == 1, "mismatched enum value");
+static_assert(SignalBadgeVisibilityFfiResultSetPrimary == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalBadgeVisibilityFfiResult) == 4);
 static_assert_64bit(alignof(SignalBadgeVisibilityFfiResult) == 4);
 typedef struct {
@@ -1509,6 +1535,7 @@ static_assert_64bit(alignof(SignalRemoveDeviceArgsFfiResult) == 1);
 typedef enum {
   SignalRemoveDeviceOutFfiResultSuccess,
 } SignalRemoveDeviceOutFfiResult;
+static_assert(SignalRemoveDeviceOutFfiResultSuccess == 0, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRemoveDeviceOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRemoveDeviceOutFfiResult) == 4);
 typedef struct {
@@ -1520,6 +1547,7 @@ static_assert_64bit(alignof(SignalRemoveMfaKeyArgsFfiResult) == 4);
 typedef enum {
   SignalRemoveMfaKeyOutFfiResultSuccess,
 } SignalRemoveMfaKeyOutFfiResult;
+static_assert(SignalRemoveMfaKeyOutFfiResultSuccess == 0, "mismatched enum value");
 static_assert_64bit(sizeof(SignalRemoveMfaKeyOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalRemoveMfaKeyOutFfiResult) == 4);
 typedef struct {
@@ -1571,6 +1599,8 @@ typedef enum {
   SignalSetDeviceNameOutFfiResultSuccess,
   SignalSetDeviceNameOutFfiResultDeviceNotFound,
 } SignalSetDeviceNameOutFfiResult;
+static_assert(SignalSetDeviceNameOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSetDeviceNameOutFfiResultDeviceNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSetDeviceNameOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSetDeviceNameOutFfiResult) == 4);
 typedef struct {
@@ -1597,6 +1627,8 @@ typedef enum {
   SignalSetMfaKeyMetadataOutFfiResultSuccess,
   SignalSetMfaKeyMetadataOutFfiResultKeyNotFound,
 } SignalSetMfaKeyMetadataOutFfiResult;
+static_assert(SignalSetMfaKeyMetadataOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSetMfaKeyMetadataOutFfiResultKeyNotFound == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSetMfaKeyMetadataOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSetMfaKeyMetadataOutFfiResult) == 4);
 typedef struct {
@@ -1730,6 +1762,9 @@ typedef enum {
   SignalSimpleBackupTestOutFfiResultCredentialRejected,
   SignalSimpleBackupTestOutFfiResultMissingResponse,
 } SignalSimpleBackupTestOutFfiResult;
+static_assert(SignalSimpleBackupTestOutFfiResultSuccess == 0, "mismatched enum value");
+static_assert(SignalSimpleBackupTestOutFfiResultCredentialRejected == 1, "mismatched enum value");
+static_assert(SignalSimpleBackupTestOutFfiResultMissingResponse == 2, "mismatched enum value");
 static_assert_64bit(sizeof(SignalSimpleBackupTestOutFfiResult) == 4);
 static_assert_64bit(alignof(SignalSimpleBackupTestOutFfiResult) == 4);
 typedef enum {
@@ -1762,6 +1797,91 @@ typedef struct {
 } SignalStartWebAuthnRegistrationOutFfiResult;
 static_assert_64bit(sizeof(SignalStartWebAuthnRegistrationOutFfiResult) == 72);
 static_assert_64bit(alignof(SignalStartWebAuthnRegistrationOutFfiResult) == 8);
+typedef enum {
+  SignalTestingUserBasedAuthorizationFfiResultAccessKey,
+  SignalTestingUserBasedAuthorizationFfiResultGroupSendToken,
+  SignalTestingUserBasedAuthorizationFfiResultUnrestricted,
+} SignalTestingUserBasedAuthorizationFfiResult_Tag;
+typedef struct {
+  SignalOwnedBuffer key;
+} SignalTestingUserBasedAuthorizationFfiResultSignalAccessKey_Body;
+typedef struct {
+  SignalOwnedBuffer token;
+} SignalTestingUserBasedAuthorizationFfiResultSignalGroupSendToken_Body;
+typedef struct {
+  SignalTestingUserBasedAuthorizationFfiResult_Tag tag;
+  union {
+    SignalTestingUserBasedAuthorizationFfiResultSignalAccessKey_Body access_key;
+    SignalTestingUserBasedAuthorizationFfiResultSignalGroupSendToken_Body group_send_token;
+  };
+} SignalTestingUserBasedAuthorizationFfiResult;
+static_assert_64bit(sizeof(SignalTestingUserBasedAuthorizationFfiResult) == 24);
+static_assert_64bit(alignof(SignalTestingUserBasedAuthorizationFfiResult) == 8);
+typedef enum {
+  SignalUserBasedAuthorizationInternalFfiResultAccessKey,
+  SignalUserBasedAuthorizationInternalFfiResultGroupSend,
+  SignalUserBasedAuthorizationInternalFfiResultUnrestrictedUnauthenticatedAccess,
+} SignalUserBasedAuthorizationInternalFfiResult_Tag;
+typedef struct {
+  SignalType_FixedArray16_uint8_t _0;
+} SignalUserBasedAuthorizationInternalFfiResultSignalAccessKey_Body;
+typedef struct {
+  SignalOwnedBuffer _0;
+} SignalUserBasedAuthorizationInternalFfiResultSignalGroupSend_Body;
+typedef struct {
+  SignalUserBasedAuthorizationInternalFfiResult_Tag tag;
+  union {
+    SignalUserBasedAuthorizationInternalFfiResultSignalAccessKey_Body access_key;
+    SignalUserBasedAuthorizationInternalFfiResultSignalGroupSend_Body group_send;
+  };
+} SignalUserBasedAuthorizationInternalFfiResult;
+static_assert_64bit(sizeof(SignalUserBasedAuthorizationInternalFfiResult) == 24);
+static_assert_64bit(alignof(SignalUserBasedAuthorizationInternalFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray17_uint8_t aci;
+  SignalUserBasedAuthorizationInternalFfiResult auth;
+} SignalUnauthGetCapabilitiesArgsFfiResult;
+static_assert_64bit(offsetof(SignalUnauthGetCapabilitiesArgsFfiResult, aci) == 0);
+static_assert_64bit(offsetof(SignalUnauthGetCapabilitiesArgsFfiResult, auth) == 24);
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesArgsFfiResult) == 48);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesArgsFfiResult) == 8);
+typedef enum {
+  SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound,
+  SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization,
+} SignalUnauthGetCapabilitiesErrorFfiResult;
+static_assert(SignalUnauthGetCapabilitiesErrorFfiResultAccountNotFound == 0, "mismatched enum value");
+static_assert(SignalUnauthGetCapabilitiesErrorFfiResultFailedUnidentifiedAuthorization == 1, "mismatched enum value");
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesErrorFfiResult) == 4);
+typedef enum {
+  SignalUnauthGetCapabilitiesOutFfiResultSuccess,
+  SignalUnauthGetCapabilitiesOutFfiResultFailure,
+} SignalUnauthGetCapabilitiesOutFfiResult_Tag;
+typedef struct {
+  SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult _0;
+} SignalUnauthGetCapabilitiesOutFfiResultSignalSuccess_Body;
+typedef struct {
+  SignalUnauthGetCapabilitiesErrorFfiResult _0;
+} SignalUnauthGetCapabilitiesOutFfiResultSignalFailure_Body;
+typedef struct {
+  SignalUnauthGetCapabilitiesOutFfiResult_Tag tag;
+  union {
+    SignalUnauthGetCapabilitiesOutFfiResultSignalSuccess_Body success;
+    SignalUnauthGetCapabilitiesOutFfiResultSignalFailure_Body failure;
+  };
+} SignalUnauthGetCapabilitiesOutFfiResult;
+static_assert_64bit(sizeof(SignalUnauthGetCapabilitiesOutFfiResult) == 32);
+static_assert_64bit(alignof(SignalUnauthGetCapabilitiesOutFfiResult) == 8);
+typedef struct {
+  SignalTestingUserBasedAuthorizationFfiResult auth;
+  SignalType_FixedArray17_uint8_t target;
+  int32_t device_id;
+} SignalUnauthGetPreKeysArgsFfiResult;
+static_assert_64bit(offsetof(SignalUnauthGetPreKeysArgsFfiResult, auth) == 0);
+static_assert_64bit(offsetof(SignalUnauthGetPreKeysArgsFfiResult, target) == 24);
+static_assert_64bit(offsetof(SignalUnauthGetPreKeysArgsFfiResult, device_id) == 44);
+static_assert_64bit(sizeof(SignalUnauthGetPreKeysArgsFfiResult) == 48);
+static_assert_64bit(alignof(SignalUnauthGetPreKeysArgsFfiResult) == 8);
 typedef enum {
   SignalUnauthProfileAuthorizationFfiResultAccessKey,
   SignalUnauthProfileAuthorizationFfiResultGroupSend,
@@ -1843,6 +1963,8 @@ typedef enum {
   SignalMyNiceTypeSimpleEnumNotFfiArgA,
   SignalMyNiceTypeSimpleEnumNotFfiArgB,
 } SignalMyNiceTypeSimpleEnumNotFfiArg;
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiArgA == 0, "mismatched enum value");
+static_assert(SignalMyNiceTypeSimpleEnumNotFfiArgB == 1, "mismatched enum value");
 static_assert_64bit(sizeof(SignalMyNiceTypeSimpleEnumNotFfiArg) == 4);
 static_assert_64bit(alignof(SignalMyNiceTypeSimpleEnumNotFfiArg) == 4);
 typedef struct {
@@ -2056,6 +2178,16 @@ static_assert_64bit(offsetof(SignalOptionalOfPairOfOwnedBufferi64, value) == 8);
 static_assert_64bit(sizeof(SignalOptionalOfPairOfOwnedBufferi64) == 32);
 static_assert_64bit(alignof(SignalOptionalOfPairOfOwnedBufferi64) == 8);
 typedef struct {
+  SignalCheckIdentityKeysOutFfiResult* base;
+  size_t length;
+  size_t size_bytes;
+} SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult;
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult, base) == 0);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult, length) == 8);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult, size_bytes) == 16);
+static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult) == 24);
+static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult) == 8);
+typedef struct {
   SignalCopyBackupMediaOutFfiResult* base;
   size_t length;
   size_t size_bytes;
@@ -2075,6 +2207,16 @@ static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedDeleteBackupMediaOutFf
 static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedDeleteBackupMediaOutFfiResult, size_bytes) == 16);
 static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedDeleteBackupMediaOutFfiResult) == 24);
 static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedDeleteBackupMediaOutFfiResult) == 8);
+typedef struct {
+  SignalBridgeCheckIdentityKeysInputFfiResult* base;
+  size_t length;
+  size_t size_bytes;
+} SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult;
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult, base) == 0);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult, length) == 8);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult, size_bytes) == 16);
+static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult) == 24);
+static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult) == 8);
 typedef struct {
   SignalBridgeCopyBackupMediaItemFfiResult* base;
   size_t length;
@@ -2206,6 +2348,9 @@ SignalFfiError* signal_testing_NonSuspendingBackgroundThreadRuntime_destroy(
 SignalFfiError* signal_testing_answer_challenge_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
+SignalFfiError* signal_testing_auth_get_pre_keys_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
 SignalFfiError* signal_testing_backup_delete_all_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
@@ -2272,6 +2417,9 @@ SignalFfiError* signal_testing_chat_response_convert(
 );
 SignalFfiError* signal_testing_chat_send_error_convert(
   const int8_t* error_description
+);
+SignalFfiError* signal_testing_check_identity_keys_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_check_svr_credentials_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
@@ -2740,9 +2888,6 @@ SignalFfiError* signal_testing_get_message_backup_info_tests(
 SignalFfiError* signal_testing_get_pre_key_count_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
-SignalFfiError* signal_testing_get_pre_keys_tests(
-  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
-);
 SignalFfiError* signal_testing_get_product_configuration_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
@@ -3076,6 +3221,12 @@ SignalFfiError* signal_testing_tokio_async_future(
   SignalCPromisei32* promise,
   SignalConstPointerTokioAsyncContext async_runtime,
   uint8_t input
+);
+SignalFfiError* signal_testing_unauth_get_capabilities_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
+SignalFfiError* signal_testing_unauth_get_pre_keys_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_unauth_get_profile_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out

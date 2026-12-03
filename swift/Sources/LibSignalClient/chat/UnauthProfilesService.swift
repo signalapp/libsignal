@@ -12,6 +12,17 @@ public enum UnauthProfileAuthorization: Sendable {
 }
 
 public protocol UnauthProfilesService: Sendable {
+    /// Gets the publicly-visible capabilities enabled on the account identified by the provided
+    /// ACI.
+    ///
+    /// - Throws:
+    ///   - ``SignalError/requestUnauthorized(_:)`` if authorization failed
+    ///   - ``SignalError/serviceIdNotFound(_:)`` if a valid GroupSend token was presented for an account which no longer exists. (A UAK for a missing account will return an authorization error.)
+    ///   - the standard Signal network errors
+    func getCapabilities(
+        aci: Aci,
+        auth: UserBasedAuthorization,
+    ) async throws -> Set<DeviceCapability>
     /// Retrieves profile data.
     ///
     /// - Returns: nil if the provided etag is up-to-date
@@ -97,6 +108,16 @@ public protocol UnauthProfilesService: Sendable {
 }
 
 extension UnauthenticatedChatConnection: UnauthProfilesService {
+    public func getCapabilities(aci: Aci, auth: UserBasedAuthorization) async throws -> Set<DeviceCapability> {
+        return Set(
+            try await NativeNice.UnauthenticatedChatConnection_get_capabilities(
+                asyncContext: self.tokioAsyncContext,
+                chat: self,
+                aci: aci,
+                auth: auth,
+            )
+        )
+    }
 
     public func getProfile(
         aci: Aci,

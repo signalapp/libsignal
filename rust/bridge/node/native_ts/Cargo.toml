@@ -13,7 +13,7 @@ workspace = true
 libsignal-bridge = { workspace = true, features = ["node", "metadata"] }
 libsignal-bridge-testing = { workspace = true, features = ["node", "metadata"] }
 libsignal-bridge-types = { workspace = true, features = ["node", "metadata"] }
-libsignal-node = { workspace = true, features = ["node", "metadata"] }
+libsignal-node-impl = { workspace = true, features = ["metadata"] }
 
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }

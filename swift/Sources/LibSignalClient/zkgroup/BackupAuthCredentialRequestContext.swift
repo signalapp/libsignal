@@ -34,9 +34,16 @@ public class BackupAuthCredentialRequestContext: ByteArray, @unchecked Sendable 
         }
     }
 
+    /// Validates and unblinds a credential issued by the chat server.
+    ///
+    /// Throws if the response is invalid, or if it was not issued for `timestamp` and `type`.
+    ///
+    /// - Parameter timestamp: The redemption time the credential was requested for.
+    /// - Parameter type: The type of credential this context's backup ID was registered for.
     public func receive(
         _ response: BackupAuthCredentialResponse,
         timestamp: Date,
+        type: BackupCredentialType,
         params: GenericServerPublicParams
     ) throws -> BackupAuthCredential {
         return try withAllBorrowed(self, response, params) { contents, response, params in
@@ -46,6 +53,7 @@ public class BackupAuthCredentialRequestContext: ByteArray, @unchecked Sendable 
                     contents,
                     response,
                     UInt64(timestamp.timeIntervalSince1970),
+                    type.rawValue,
                     params
                 )
             }

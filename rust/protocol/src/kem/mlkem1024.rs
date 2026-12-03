@@ -10,7 +10,7 @@ use libcrux_ml_kem::mlkem1024::{
 use rand::Rng as _;
 
 use super::{
-    BadKEMKeyLength, ConstantLength as _, DecapsulateError, KeyMaterial, KeyType, Public, Secret,
+    ConstantLength as _, DecapsulateError, EncapsulateError, KeyMaterial, KeyType, Public, Secret,
 };
 
 pub(crate) struct Parameters;
@@ -33,10 +33,14 @@ impl super::Parameters for Parameters {
     fn encapsulate<R: rand::CryptoRng + ?Sized>(
         pub_key: &KeyMaterial<Public>,
         csprng: &mut R,
-    ) -> Result<(Box<[u8]>, Box<[u8]>), BadKEMKeyLength> {
+    ) -> Result<(Box<[u8]>, Box<[u8]>), EncapsulateError> {
         let _trace = libsignal_debug::trace_block!("Parameters::encapsulate");
-        let mlkem_pk =
-            MlKem1024PublicKey::try_from(pub_key.as_ref()).map_err(|_| BadKEMKeyLength)?;
+        let mlkem_pk = MlKem1024PublicKey::try_from(pub_key.as_ref())
+            .map_err(|_| EncapsulateError::BadKeyLength)?;
+        // FIPS 203 §7.2 modulus check: reject keys with unreduced coefficients.
+        if !mlkem1024::validate_public_key(&mlkem_pk) {
+            return Err(EncapsulateError::BadKey);
+        }
         let (mlkem_ct, mlkem_ss) = mlkem1024::encapsulate(&mlkem_pk, csprng.random());
         Ok((mlkem_ss.as_ref().into(), mlkem_ct.as_ref().into()))
     }
