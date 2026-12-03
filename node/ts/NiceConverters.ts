@@ -78,6 +78,28 @@ export function deleteBackupMediaStreamConverter(
   };
 }
 
+export function checkIdentityKeysStreamConverter(
+  streamHandle: Native.CheckIdentityKeysStream
+): (
+  asyncContext: TokioAsyncContext
+) => ReadableStream<Native.ReturnFfiBridgeCheckIdentityKeysItem> {
+  return (asyncContext) => {
+    return wrapStream(asyncContext, newNativeHandle(streamHandle), {
+      pull: Native.CheckIdentityKeysStream_next,
+      cancel: Native.CheckIdentityKeysStream_cancel,
+    });
+  };
+}
+
+export function identityKeyOutcomeConverter(
+  outcome: Native.PublicKey | null | 'notFound'
+): PublicKey | null | 'notFound' {
+  if (outcome === null || outcome === 'notFound') {
+    return outcome;
+  }
+  return PublicKey._fromNativeHandle(outcome);
+}
+
 export function grpcTestCaseConverter<ReqIn, ReqOut, RespIn, RespOut>(
   reqConverter: (x: ReqIn) => ReqOut,
   respConverter: (x: RespIn) => RespOut

@@ -380,14 +380,14 @@ internal struct OptionalErrorConverter: NiceReturnConverter {
     }
 }
 
-internal struct BulkPolledStreamTerminationConverter: NiceReturnConverter {
-    // The real MAP_FAILED constant lives in the C stdlib (Darwin, or Glibc for Linux testing)
-    // as a macro, so it's already part of the C library's ABI.
-    // But the Swift distribution shadows the macro to make sure it has a consistent type,
-    // and a side effect of that means it ends up being an opaque value.
-    // By redefining it here, we can inline it into the convert function.
-    static let MAP_FAILED_BIT_PATTERN: Int = -1
+// The real MAP_FAILED constant lives in the C stdlib (Darwin, or Glibc for Linux testing)
+// as a macro, so it's already part of the C library's ABI.
+// But the Swift distribution shadows the macro to make sure it has a consistent type,
+// and a side effect of that means it ends up being an opaque value.
+// By redefining it here, we can inline it into the convert function.
+internal let MAP_FAILED_BIT_PATTERN: Int = -1
 
+internal struct BulkPolledStreamTerminationConverter: NiceReturnConverter {
     typealias NiceReturn = BulkPolledStreamTermination?
     typealias FfiReturn = SignalFfiBulkPolledStreamTerminationReason
     static func emptyFfiReturn() -> SignalFfiBulkPolledStreamTerminationReason {
@@ -982,6 +982,21 @@ internal enum ProfileKeyVersionReturnConverter: NiceReturnConverter {
     }
 }
 
+internal enum IdentityKeyByValueArgConverter: NiceArgConverter {
+    typealias Inner = BridgeHandleRefConverter<SignalMutPointerPublicKey, PublicKey>
+
+    typealias NiceArg = IdentityKey
+    typealias FfiArg = Inner.FfiArg
+    typealias KeepAlive = Inner.KeepAlive
+
+    static func convertArg(_ arg: NiceArg) -> (FfiArg, KeepAlive?) {
+        Inner.convertArg(arg.publicKey)
+    }
+    static func convertArgBorrowed<Result>(_ arg: NiceArg, _ thunk: (FfiArg) throws -> Result) rethrows -> Result {
+        try Inner.convertArgBorrowed(arg.publicKey, thunk)
+    }
+}
+
 internal enum IdentityKeyResultConverter: NiceReturnConverter {
     typealias Inner = BridgeHandleConverter<SignalMutPointerPublicKey, PublicKey>
 
@@ -1039,5 +1054,24 @@ internal enum NonHighBitConverter<T: FixedWidthInteger>: NiceReturnConverter {
             return nil
         }
         return value
+    }
+}
+
+extension CheckIdentityKeysItem.Outcome {
+    internal enum Converter: NiceReturnConverter {
+        typealias NiceReturn = CheckIdentityKeysItem.Outcome
+        typealias FfiReturn = SignalFfiIdentityKeyOutcome
+
+        static func emptyFfiReturn() -> SignalFfiIdentityKeyOutcome {
+            SignalFfiIdentityKeyOutcome()
+        }
+
+        static func convertReturn(consuming value: SignalFfiIdentityKeyOutcome) throws -> NiceReturn {
+            switch Int(bitPattern: value.raw) {
+            case 0: .matched
+            case MAP_FAILED_BIT_PATTERN: .notFound
+            default: .newKey(IdentityKey(publicKey: PublicKey(owned: NonNull(untyped: value.raw))))
+            }
+        }
     }
 }

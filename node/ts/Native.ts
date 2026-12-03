@@ -266,6 +266,16 @@ export type ReturnFfiBridgeChallengeAnswer =
       _0: string;
     };
 
+export type ReturnFfiBridgeCheckIdentityKeysInput = {
+  target: Bytes;
+  identity_key: PublicKey;
+};
+
+export type ReturnFfiBridgeCheckIdentityKeysItem = {
+  target: Bytes;
+  outcome: PublicKey | 'notFound' | null;
+};
+
 export type ReturnFfiBridgeConfirmedMfaKey = {
   id: number;
   metadata: ReturnFfiBridgeConfirmedMfaKeyMetadata;
@@ -406,6 +416,20 @@ export type ReturnFfiCallQualitySurveyInternal = {
   call_telemetry: Bytes | null;
   call_id_hash: Bytes | null;
 };
+
+export type ReturnFfiCheckIdentityKeysNextChunk = {
+  chunk: Array<ReturnFfiBridgeCheckIdentityKeysItem>;
+  termination: ('finished' | Error) | null;
+};
+
+export type ReturnFfiCheckIdentityKeysOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiBridgeCheckIdentityKeysItem;
+    }
+  | {
+      __type: 1;
+    };
 
 export type ReturnFfiCheckSvrCredentialsArgs = {
   number: string;
@@ -1434,6 +1458,11 @@ export type ArgFfiBridgeChallengeAnswer =
       _0: string;
     };
 
+export type ArgFfiBridgeCheckIdentityKeysInput = {
+  target: Bytes;
+  identity_key: Wrapper<PublicKey>;
+};
+
 export type ArgFfiBridgeCopyBackupMediaItem = {
   source_attachment_cdn: number;
   source_key: string;
@@ -2251,6 +2280,13 @@ type NativeFunctions = {
   ChatConnectionInfo_local_port: (
     connection_info: Wrapper<ChatConnectionInfo>
   ) => number;
+  CheckIdentityKeysStream_cancel: (
+    stream: Wrapper<CheckIdentityKeysStream>
+  ) => void;
+  CheckIdentityKeysStream_next: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    stream: Wrapper<CheckIdentityKeysStream>
+  ) => CancellablePromise<ReturnFfiCheckIdentityKeysNextChunk>;
   CiphertextMessage_FromPlaintextContent: (
     m: Wrapper<PlaintextContent>
   ) => CiphertextMessage;
@@ -3608,6 +3644,12 @@ type NativeFunctions = {
   TESTING_ChatRequestGetPath: (request: Wrapper<HttpRequest>) => string;
   TESTING_ChatResponseConvert: (body_present: boolean) => ChatResponse;
   TESTING_ChatSendErrorConvert: (error_description: string) => void;
+  TESTING_CheckIdentityKeysTests: () => Array<
+    GrpcTestCaseFfi<
+      Array<ReturnFfiBridgeCheckIdentityKeysInput>,
+      Array<ReturnFfiCheckIdentityKeysOut>
+    >
+  >;
   TESTING_CheckSvrCredentialsTests: () => Array<
     GrpcTestCaseFfi<
       ReturnFfiCheckSvrCredentialsArgs,
@@ -4391,6 +4433,10 @@ type NativeFunctions = {
     signing_key: Wrapper<PrivateKey>,
     rng: RandomNumberGenerator
   ) => CancellablePromise<void>;
+  UnauthenticatedChatConnection_check_identity_keys: (
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    items: Array<ArgFfiBridgeCheckIdentityKeysInput>
+  ) => CheckIdentityKeysStream;
   UnauthenticatedChatConnection_check_svr_credentials: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4749,6 +4795,8 @@ const {
   ChatConnectionInfo_ip_version,
   ChatConnectionInfo_is_direct,
   ChatConnectionInfo_local_port,
+  CheckIdentityKeysStream_cancel,
+  CheckIdentityKeysStream_next,
   CiphertextMessage_FromPlaintextContent,
   CiphertextMessage_Serialize,
   CiphertextMessage_Type,
@@ -5176,6 +5224,7 @@ const {
   TESTING_ChatRequestGetPath,
   TESTING_ChatResponseConvert,
   TESTING_ChatSendErrorConvert,
+  TESTING_CheckIdentityKeysTests,
   TESTING_CheckSvrCredentialsTests,
   TESTING_ClearPushTokenTests,
   TESTING_ClearRegistrationLockTests,
@@ -5436,6 +5485,7 @@ const {
   UnauthenticatedChatConnection_backup_list_media,
   UnauthenticatedChatConnection_backup_refresh,
   UnauthenticatedChatConnection_backup_set_public_key,
+  UnauthenticatedChatConnection_check_identity_keys,
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
@@ -5632,6 +5682,8 @@ export {
   ChatConnectionInfo_ip_version,
   ChatConnectionInfo_is_direct,
   ChatConnectionInfo_local_port,
+  CheckIdentityKeysStream_cancel,
+  CheckIdentityKeysStream_next,
   CiphertextMessage_FromPlaintextContent,
   CiphertextMessage_Serialize,
   CiphertextMessage_Type,
@@ -6059,6 +6111,7 @@ export {
   TESTING_ChatRequestGetPath,
   TESTING_ChatResponseConvert,
   TESTING_ChatSendErrorConvert,
+  TESTING_CheckIdentityKeysTests,
   TESTING_CheckSvrCredentialsTests,
   TESTING_ClearPushTokenTests,
   TESTING_ClearRegistrationLockTests,
@@ -6319,6 +6372,7 @@ export {
   UnauthenticatedChatConnection_backup_list_media,
   UnauthenticatedChatConnection_backup_refresh,
   UnauthenticatedChatConnection_backup_set_public_key,
+  UnauthenticatedChatConnection_check_identity_keys,
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
@@ -6480,6 +6534,9 @@ export interface CdsiLookup {
   readonly __type: unique symbol;
 }
 export interface ChatConnectionInfo {
+  readonly __type: unique symbol;
+}
+export interface CheckIdentityKeysStream {
   readonly __type: unique symbol;
 }
 export interface CiphertextMessage {

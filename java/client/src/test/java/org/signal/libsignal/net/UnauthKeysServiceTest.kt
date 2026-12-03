@@ -5,7 +5,11 @@
 
 package org.signal.libsignal.net
 
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import org.signal.libsignal.internal.CheckIdentityKeysOut
 import org.signal.libsignal.internal.GetPreKeysOut
 import org.signal.libsignal.internal.NativeTestingNice
 import org.signal.libsignal.internal.TestingUserBasedAuthorization
@@ -15,6 +19,7 @@ import org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 class UnauthKeysServiceTest {
@@ -53,6 +58,49 @@ class UnauthKeysServiceTest {
           )
         },
         check = ::checkGetPreKeysResult,
+      )
+    }
+
+  @Test
+  fun testCheckIdentityKeys() =
+    runTest {
+      GrpcTestCase.runSuspendingTests(
+        NativeTestingNice.TESTING_CheckIdentityKeysTests(),
+        { asyncRuntime, listener ->
+          UnauthenticatedChatConnection.fakeConnect(
+            asyncRuntime,
+            listener,
+            Network.Environment.STAGING,
+          )
+        },
+        ::UnauthKeysService,
+        matchFullRequestBody = true,
+        invoke = { chat, items ->
+          val inputs = items.asSequence().map { it.target to it.identityKey }
+          chat
+            .checkIdentityKeys(inputs)
+            .map { it as Any }
+            .catch { emit(it.toRequestResult() as Any) }
+            .toList()
+        },
+        check = { expected, actual ->
+          val actualIter = actual.iterator()
+          for (entry in expected) {
+            val next = actualIter.next()
+            when (entry) {
+              is CheckIdentityKeysOut.Item -> {
+                assertIs<CheckIdentityKeysOutcome>(next)
+                assertEquals(CheckIdentityKeysOutcome.fromFfi(entry._0), next)
+              }
+
+              is CheckIdentityKeysOut.InvalidDataInStream -> {
+                val error = assertIs<RequestResult.ApplicationError>(next)
+                assertIs<UnexpectedResponseException>(error.cause)
+              }
+            }
+          }
+          assertFalse(actualIter.hasNext())
+        },
       )
     }
 }

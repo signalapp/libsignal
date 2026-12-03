@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-import { expect, use } from 'chai';
+import { assert, expect, use } from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 
 import {
@@ -82,6 +82,20 @@ export function connectAuth<
   );
 }
 
+export type GrpcTestCaseOptions<
+  Conn,
+  Api extends Subset<Conn, Api>,
+  Req,
+  Resp
+> = {
+  tests: Array<Native.GrpcTestCase<Req, Resp>>;
+  connect: (
+    asyncContext: TokioAsyncContext
+  ) => [PickSubset<Conn, Api>, FakeChatRemote];
+  check: (chat: PickSubset<Conn, Api>, req: Req, resp: Resp) => Promise<void>;
+  matchFullRequestBody?: boolean;
+};
+
 export function defineTestGrpcCases<
   Conn,
   Api extends Subset<Conn, Api>,
@@ -93,7 +107,42 @@ export function defineTestGrpcCases<
     asyncContext: TokioAsyncContext
   ) => [PickSubset<Conn, Api>, FakeChatRemote],
   check: (chat: PickSubset<Conn, Api>, req: Req, resp: Resp) => Promise<void>
+): void;
+export function defineTestGrpcCases<
+  Conn,
+  Api extends Subset<Conn, Api>,
+  Req,
+  Resp
+>(options: GrpcTestCaseOptions<Conn, Api, Req, Resp>): void;
+export function defineTestGrpcCases<
+  Conn,
+  Api extends Subset<Conn, Api>,
+  Req,
+  Resp
+>(
+  testsOrOptions:
+    | Array<Native.GrpcTestCase<Req, Resp>>
+    | GrpcTestCaseOptions<Conn, Api, Req, Resp>,
+  maybeConnect?: (
+    asyncContext: TokioAsyncContext
+  ) => [PickSubset<Conn, Api>, FakeChatRemote],
+  maybeCheck?: (
+    chat: PickSubset<Conn, Api>,
+    req: Req,
+    resp: Resp
+  ) => Promise<void>
 ): void {
+  if (testsOrOptions instanceof Array) {
+    assert(maybeConnect);
+    assert(maybeCheck);
+    return defineTestGrpcCases({
+      tests: testsOrOptions,
+      connect: maybeConnect,
+      check: maybeCheck,
+    });
+  }
+
+  const { tests, connect, check, matchFullRequestBody } = testsOrOptions;
   tests.forEach((test) => {
     // "void" is needed since eslint doesn't realize that it() doesn't return a promise
     void it(test.name, async () => {
@@ -103,14 +152,18 @@ export function defineTestGrpcCases<
       const responseFuture = check(chat, test.request, test.response);
       const grpcRequest = await fakeRemote.assertReceiveIncomingGrpcRequest();
       expect(grpcRequest.path).to.equal(test.method);
-      const [start, end] = Native.TESTING_FakeChatRemoteEnd_NextGrpcMessage(
-        grpcRequest.body,
-        0
-      );
-      expect(end).to.equal(grpcRequest.body.length);
-      expect(grpcRequest.body.slice(start, end)).to.deep.equal(
-        test.requestGrpc
-      );
+      if (matchFullRequestBody) {
+        expect(grpcRequest.body).to.deep.equal(test.requestGrpc);
+      } else {
+        const [start, end] = Native.TESTING_FakeChatRemoteEnd_NextGrpcMessage(
+          grpcRequest.body,
+          0
+        );
+        expect(end).to.equal(grpcRequest.body.length);
+        expect(grpcRequest.body.slice(start, end)).to.deep.equal(
+          test.requestGrpc
+        );
+      }
       await fakeRemote.sendRawGrpcReplyTo(grpcRequest, test.responseGrpc);
       await responseFuture;
     });

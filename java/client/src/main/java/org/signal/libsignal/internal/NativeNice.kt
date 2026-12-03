@@ -159,6 +159,16 @@ public sealed class BridgeChallengeAnswer {
   ) : BridgeChallengeAnswer()
 }
 
+public data class BridgeCheckIdentityKeysInput(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val identityKey: org.signal.libsignal.protocol.IdentityKey,
+)
+
+public data class BridgeCheckIdentityKeysItem(
+  public val target: org.signal.libsignal.protocol.ServiceId,
+  public val outcome: Any?,
+)
+
 public data class BridgeConfirmedMfaKey(
   public val id: Int,
   public val metadata: org.signal.libsignal.internal.BridgeConfirmedMfaKeyMetadata,
@@ -346,6 +356,11 @@ public data class ChargeFailure(
 )
 
 */
+
+public data class CheckIdentityKeysNextChunk(
+  public val chunk: List<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>,
+  public val termination: Any?,
+)
 
 public data class CopyBackupMediaNextChunk(
   public val chunk: List<org.signal.libsignal.internal.BridgeCopyBackupMediaOutcome>,
@@ -853,6 +868,23 @@ public object BridgeAccountIdentity_ReturnConverter {
     )
 }
 
+public object BridgeCheckIdentityKeysItem_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    outcome: Any?,
+  ): Any? =
+    BridgeCheckIdentityKeysItem(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      outcome =
+        (org.signal.libsignal.net.CheckIdentityKeysOutcome::caseFromFfi)(outcome as Long),
+    )
+}
+
 public object BridgeConfirmedMfaKey_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -1149,6 +1181,24 @@ public object ChargeFailure_ReturnConverter {
         ({ x: String? -> x?.let { identity(it) } })(outcome_reason as String?),
       outcomeType =
         ({ x: String? -> x?.let { identity(it) } })(outcome_type as String?),
+    )
+}
+
+public object CheckIdentityKeysNextChunk_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    chunk: Any?,
+    termination: Any?,
+  ): Any? =
+    CheckIdentityKeysNextChunk(
+      chunk =
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>({
+          downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>(it)
+        })(chunk as Array<*>),
+      termination =
+        identity(termination as Object?),
     )
 }
 
@@ -1817,6 +1867,31 @@ public fun BridgeChallengeAnswer.toFfiArgTypeObject(): Object =
       is BridgeChallengeAnswer.Captcha -> this.toFfiArgType()
     },
   )
+
+@CalledFromNative
+@Suppress("ktlint:standard:backing-property-naming")
+public class BridgeCheckIdentityKeysInput_FfiArgType {
+  @CalledFromNative
+  internal val target: Any?
+
+  @CalledFromNative
+  internal val identity_key: Any?
+  internal constructor(
+    target: Any?,
+    identity_key: Any?,
+  ) {
+    this.target = target
+    this.identity_key = identity_key
+  }
+}
+
+public fun BridgeCheckIdentityKeysInput.toFfiArgType(): BridgeCheckIdentityKeysInput_FfiArgType =
+  BridgeCheckIdentityKeysInput_FfiArgType(
+    target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target),
+    identity_key = (org.signal.libsignal.protocol.IdentityKey::getPublicKey)(identityKey),
+  )
+
+public fun BridgeCheckIdentityKeysInput.toFfiArgTypeObject(): Object = convertToObject(this.toFfiArgType())
 
 @CalledFromNative
 @Suppress("ktlint:standard:backing-property-naming")
@@ -3490,6 +3565,23 @@ public object NativeNice {
       .AvatarCdnUrlValidationConfig(ffiOut)
   }
 
+  public fun CheckIdentityKeysStream_next(
+    asyncCtx: TokioAsyncContext,
+    stream: org.signal.libsignal.net.internal.CheckIdentityKeysStream,
+  ): CompletableFuture<org.signal.libsignal.internal.CheckIdentityKeysNextChunk> {
+    val ffi_stream = identity(stream)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.CheckIdentityKeysStream_next(
+          asyncCtxHandle.nativeHandle(),
+          ffi_stream,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.internal.CheckIdentityKeysNextChunk>(it) }
+  }
+
   public fun CopyBackupMediaStream_next(
     asyncCtx: TokioAsyncContext,
     stream: org.signal.libsignal.net.internal.CopyBackupMediaStream,
@@ -3985,6 +4077,25 @@ public object NativeNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
+  }
+
+  public fun UnauthenticatedChatConnection_check_identity_keys(
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    items: List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>,
+  ): org.signal.libsignal.net.internal.CheckIdentityKeysStream {
+    val ffi_chat = identity(chat)
+    val ffi_items =
+      mapBridgeVecArg<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>({
+        (org.signal.libsignal.internal.BridgeCheckIdentityKeysInput::toFfiArgTypeObject)(it)
+      })(items)
+    val ffiOut =
+      Native.UnauthenticatedChatConnection_check_identity_keys(
+        ffi_chat,
+        ffi_items,
+      )
+
+    return org.signal.libsignal.net.internal
+      .CheckIdentityKeysStream(ffiOut)
   }
 
   public fun UnauthenticatedChatConnection_check_svr_credentials(

@@ -411,6 +411,40 @@ extension SignalOwnedBufferOfMaxAlignedc_uchar32: SignalOwnedBufferOfMaxAligned 
 
 }
 
+extension SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult: SignalOwnedBufferOfMaxAligned {
+
+    public typealias Element = SignalCheckIdentityKeysOutFfiResult
+
+    public init(
+        generic_base: SignalType_MutPointer_SignalCheckIdentityKeysOutFfiResult?,
+        generic_length: size_t,
+        generic_size_bytes: size_t,
+    ) {
+        self.init(
+            base: generic_base,
+            length: generic_length,
+            size_bytes: generic_size_bytes,
+
+        )
+    }
+
+    public var generic_base: SignalType_MutPointer_SignalCheckIdentityKeysOutFfiResult? {
+        get { self.base }
+        set { base = newValue }
+    }
+
+    public var generic_length: size_t {
+        get { self.length }
+        set { length = newValue }
+    }
+
+    public var generic_size_bytes: size_t {
+        get { self.size_bytes }
+        set { size_bytes = newValue }
+    }
+
+}
+
 extension SignalOwnedBufferOfMaxAlignedCopyBackupMediaOutFfiResult: SignalOwnedBufferOfMaxAligned {
 
     public typealias Element = SignalCopyBackupMediaOutFfiResult
@@ -633,6 +667,40 @@ extension SignalOwnedBufferOfMaxAlignedPairOfProfileFieldWithMaxLengthFfiResulti
     }
 
     public var generic_base: SignalType_MutPointer_SignalPairOfProfileFieldWithMaxLengthFfiResulti32? {
+        get { self.base }
+        set { base = newValue }
+    }
+
+    public var generic_length: size_t {
+        get { self.length }
+        set { length = newValue }
+    }
+
+    public var generic_size_bytes: size_t {
+        get { self.size_bytes }
+        set { size_bytes = newValue }
+    }
+
+}
+
+extension SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult: SignalOwnedBufferOfMaxAligned {
+
+    public typealias Element = SignalBridgeCheckIdentityKeysInputFfiResult
+
+    public init(
+        generic_base: SignalType_MutPointer_SignalBridgeCheckIdentityKeysInputFfiResult?,
+        generic_length: size_t,
+        generic_size_bytes: size_t,
+    ) {
+        self.init(
+            base: generic_base,
+            length: generic_length,
+            size_bytes: generic_size_bytes,
+
+        )
+    }
+
+    public var generic_base: SignalType_MutPointer_SignalBridgeCheckIdentityKeysInputFfiResult? {
         get { self.base }
         set { base = newValue }
     }
@@ -1126,6 +1194,11 @@ internal struct AuthGetPreKeysArgs {
 internal enum AuthGetProfileError {
     case profileNotFound
     case profileDecodeError(logSafe: String)
+}
+
+internal enum CheckIdentityKeysOut {
+    case item(CheckIdentityKeysItem)
+    case invalidDataInStream
 }
 
 internal struct CheckSvrCredentialsArgs {
@@ -1812,6 +1885,21 @@ internal enum DerivedReturnConverterBridgeChallengeAnswer: NiceReturnConverter {
     }
 }
 
+internal enum DerivedReturnConverterBridgeCheckIdentityKeysInput: NiceReturnConverter {
+    typealias NiceReturn = BridgeCheckIdentityKeysInput
+    typealias FfiReturn = SignalBridgeCheckIdentityKeysInputFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalBridgeCheckIdentityKeysInputFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let target = Result { try ServiceIdConverter.convertReturn(consuming: ffiValue.target) }
+        let identity_key = Result { try IdentityKeyResultConverter.convertReturn(consuming: ffiValue.identity_key) }
+
+        return BridgeCheckIdentityKeysInput(target: try target.get(), identityKey: try identity_key.get())
+    }
+}
+
 internal enum DerivedReturnConverterBridgeCopyBackupMediaItem: NiceReturnConverter {
     typealias NiceReturn = BridgeCopyBackupMediaItem
     typealias FfiReturn = SignalBridgeCopyBackupMediaItemFfiResult
@@ -1988,6 +2076,30 @@ internal enum DerivedReturnConverterCallQualitySurveyInternal: NiceReturnConvert
             callTelemetry: try call_telemetry.get(),
             callIdHash: try call_id_hash.get()
         )
+    }
+}
+
+internal enum DerivedReturnConverterCheckIdentityKeysOut: NiceReturnConverter {
+    typealias NiceReturn = CheckIdentityKeysOut
+    typealias FfiReturn = SignalCheckIdentityKeysOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCheckIdentityKeysOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalCheckIdentityKeysOutFfiResultItem:
+            let _0 = Result {
+                try DerivedReturnConverterBridgeCheckIdentityKeysItem.convertReturn(
+                    consuming: ffiValue.item._0
+                )
+            }
+            return CheckIdentityKeysOut.item(try _0.get())
+        case SignalCheckIdentityKeysOutFfiResultInvalidDataInStream:
+            return CheckIdentityKeysOut.invalidDataInStream
+        default:
+            throw SignalError.internalError("Unexpected enum tag for CheckIdentityKeysOut: \(ffiTag)")
+        }
     }
 }
 
@@ -5131,6 +5243,34 @@ internal enum NativeTestingNice {
         return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterSimpleBackupTestOut>.convertReturn(
             consuming: rawOutput
         )
+
+    }
+    internal static func TESTING_CheckIdentityKeysTests() throws -> [GrpcTestCase<
+        [BridgeCheckIdentityKeysInput], [CheckIdentityKeysOut]
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            ArrayReturnConverter<
+                DerivedReturnConverterBridgeCheckIdentityKeysInput,
+                SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult
+            >,
+            ArrayReturnConverter<
+                DerivedReturnConverterCheckIdentityKeysOut, SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult
+            >
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_check_identity_keys_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            ArrayReturnConverter<
+                DerivedReturnConverterBridgeCheckIdentityKeysInput,
+                SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysInputFfiResult
+            >,
+            ArrayReturnConverter<
+                DerivedReturnConverterCheckIdentityKeysOut, SignalOwnedBufferOfMaxAlignedCheckIdentityKeysOutFfiResult
+            >
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_CheckSvrCredentialsTests() throws -> [GrpcTestCase<

@@ -35,6 +35,35 @@ class UnauthKeysServiceTests: UnauthChatServiceTestBase<any UnauthKeysService> {
             check: checkGetPreKeysResult,
         )
     }
+
+    func testCheckIdentityKeys() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_CheckIdentityKeysTests(),
+            matchFullRequestBody: true,
+            invoke: { api, args in
+                let entries = args.map { ($0.target, $0.identityKey) }
+                return try await api.checkIdentityKeys(entries).collectUntilError()
+            },
+            check: { (expected: [CheckIdentityKeysOut], actual) in
+                var (actualItems, maybeError) = try! actual.get()
+                for nextExpected in expected {
+                    switch nextExpected {
+                    case .item(let nextItem):
+                        let actualItem: CheckIdentityKeysItem = actualItems.removeFirst()
+                        XCTAssertEqual(nextItem, actualItem)
+                    case .invalidDataInStream:
+                        if case SignalError.networkProtocolError(_)? = maybeError.take() {
+                        } else {
+                            XCTFail("expected error not seen: \(maybeError, default: "<none>")")
+                        }
+                    }
+                }
+                XCTAssertEqual(actualItems, [])
+                XCTAssertNil(maybeError)
+            }
+        )
+
+    }
 }
 
 // MARK: Shared by the tests for UnauthKeysService.getPreKeys and AuthKeysService.getPreKeys

@@ -15,6 +15,7 @@ import type {
   StringMapFfiContents,
   ArgFfiBadgeVisibility,
   ArgFfiBridgeChallengeAnswer,
+  ArgFfiBridgeCheckIdentityKeysInput,
   ArgFfiBridgeCopyBackupMediaItem,
   ArgFfiBridgeDeleteBackupMediaItem,
   ArgFfiBridgeMfaVerificationCredential,
@@ -46,6 +47,8 @@ import type {
   ReturnFfiBadgeVisibility,
   ReturnFfiBridgeAccountIdentity,
   ReturnFfiBridgeChallengeAnswer,
+  ReturnFfiBridgeCheckIdentityKeysInput,
+  ReturnFfiBridgeCheckIdentityKeysItem,
   ReturnFfiBridgeConfirmedMfaKey,
   ReturnFfiBridgeConfirmedMfaKeyMetadata,
   ReturnFfiBridgeCopyBackupMediaItem,
@@ -63,6 +66,8 @@ import type {
   ReturnFfiBridgeWebAuthnAuthenticationParameters,
   ReturnFfiBridgeWebAuthnCreateParameters,
   ReturnFfiCallQualitySurveyInternal,
+  ReturnFfiCheckIdentityKeysNextChunk,
+  ReturnFfiCheckIdentityKeysOut,
   ReturnFfiCheckSvrCredentialsArgs,
   ReturnFfiConfirmTotpKeyArgs,
   ReturnFfiConfirmTotpKeyOut,
@@ -190,10 +195,12 @@ import {
   DeviceId,
   Timestamp,
   cdnCredentialReturnConverter,
+  checkIdentityKeysStreamConverter,
   copyBackupMediaStreamConverter,
   deleteBackupMediaStreamConverter,
   deviceSpecifierArgConverter,
   identity,
+  identityKeyOutcomeConverter,
   preKeysReturnConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
@@ -287,6 +294,16 @@ export type BridgeChallengeAnswer =
   | {
       captcha: string;
     };
+
+export type BridgeCheckIdentityKeysInput = {
+  target: ServiceId;
+  identityKey: EcKeys.PublicKey;
+};
+
+export type BridgeCheckIdentityKeysItem = {
+  target: ServiceId;
+  outcome: EcKeys.PublicKey | 'notFound' | null;
+};
 
 export type BridgeConfirmedMfaKey = {
   id: number;
@@ -407,6 +424,17 @@ export type CallQualitySurveyInternal = {
   callTelemetry: Bytes | null;
   callIdHash: Bytes | null;
 };
+
+export type CheckIdentityKeysNextChunk = {
+  chunk: Array<BridgeCheckIdentityKeysItem>;
+  termination: ('finished' | Error) | null;
+};
+
+export type CheckIdentityKeysOut =
+  | {
+      item: BridgeCheckIdentityKeysItem;
+    }
+  | 'invalidDataInStream';
 
 export type CheckSvrCredentialsArgs = {
   number: string;
@@ -1320,6 +1348,26 @@ export function returnConverterBridgeChallengeAnswer(
   }
 }
 
+export function returnConverterBridgeCheckIdentityKeysInput(
+  ffiInput: Native.ReturnFfiBridgeCheckIdentityKeysInput
+): BridgeCheckIdentityKeysInput {
+  return {
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    identityKey: EcKeys.PublicKey._fromNativeHandle(ffiInput.identity_key),
+  };
+}
+
+export function returnConverterBridgeCheckIdentityKeysItem(
+  ffiInput: Native.ReturnFfiBridgeCheckIdentityKeysItem
+): BridgeCheckIdentityKeysItem {
+  return {
+    target: ((__bytes: Bytes) =>
+      ServiceId.parseFromServiceIdFixedWidthBinary(__bytes))(ffiInput.target),
+    outcome: identityKeyOutcomeConverter(ffiInput.outcome),
+  };
+}
+
 export function returnConverterBridgeConfirmedMfaKey(
   ffiInput: Native.ReturnFfiBridgeConfirmedMfaKey
 ): BridgeConfirmedMfaKey {
@@ -1571,6 +1619,33 @@ export function returnConverterCallQualitySurveyInternal(
     callTelemetry: liftNull(identity)(ffiInput.call_telemetry),
     callIdHash: liftNull(identity)(ffiInput.call_id_hash),
   };
+}
+
+export function returnConverterCheckIdentityKeysNextChunk(
+  ffiInput: Native.ReturnFfiCheckIdentityKeysNextChunk
+): CheckIdentityKeysNextChunk {
+  return {
+    chunk: ((arr: Array<ReturnFfiBridgeCheckIdentityKeysItem>) =>
+      arr.map(returnConverterBridgeCheckIdentityKeysItem))(ffiInput.chunk),
+    termination: liftNull(identity)(ffiInput.termination),
+  };
+}
+
+export function returnConverterCheckIdentityKeysOut(
+  ffiInput: Native.ReturnFfiCheckIdentityKeysOut
+): CheckIdentityKeysOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        item: returnConverterBridgeCheckIdentityKeysItem(ffiInput._0),
+      };
+    case 1:
+      return 'invalidDataInStream';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for CheckIdentityKeysOut');
+  }
 }
 
 export function returnConverterCheckSvrCredentialsArgs(
@@ -3400,6 +3475,16 @@ export function argConverterBridgeChallengeAnswer(
   throw new Error('Cannot match on BridgeChallengeAnswer argument');
 }
 
+export function argConverterBridgeCheckIdentityKeysInput(
+  niceInput: BridgeCheckIdentityKeysInput
+): Native.ArgFfiBridgeCheckIdentityKeysInput {
+  const { target: target, identityKey: identity_key } = niceInput;
+  return {
+    target: serviceIdArgConverter(target),
+    identity_key: identity(identity_key),
+  };
+}
+
 export function argConverterBridgeCopyBackupMediaItem(
   niceInput: BridgeCopyBackupMediaItem
 ): Native.ArgFfiBridgeCopyBackupMediaItem {
@@ -4911,6 +4996,22 @@ export async function AuthenticatedChatConnection_start_web_authn_registration({
     )
   );
 }
+export async function CheckIdentityKeysStream_next({
+  asyncContext,
+  abortSignal,
+  stream: stream,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  stream: Native.Wrapper<Native.CheckIdentityKeysStream>;
+}): Promise<CheckIdentityKeysNextChunk> {
+  return returnConverterCheckIdentityKeysNextChunk(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.CheckIdentityKeysStream_next(asyncContext, identity(stream))
+    )
+  );
+}
 export async function CopyBackupMediaStream_next({
   asyncContext,
   abortSignal,
@@ -5068,6 +5169,17 @@ export function TESTING_BackupSetPublicKeyTests(): Array<
     identity,
     returnConverterSimpleBackupTestOut
   )(Native.TESTING_BackupSetPublicKeyTests());
+}
+
+export function TESTING_CheckIdentityKeysTests(): Array<
+  GrpcTestCase<Array<BridgeCheckIdentityKeysInput>, Array<CheckIdentityKeysOut>>
+> {
+  return grpcTestCaseConverter(
+    (arr: Array<ReturnFfiBridgeCheckIdentityKeysInput>) =>
+      arr.map(returnConverterBridgeCheckIdentityKeysInput),
+    (arr: Array<ReturnFfiCheckIdentityKeysOut>) =>
+      arr.map(returnConverterCheckIdentityKeysOut)
+  )(Native.TESTING_CheckIdentityKeysTests());
 }
 
 export function TESTING_CheckSvrCredentialsTests(): Array<
@@ -7174,6 +7286,24 @@ export async function UnauthenticatedChatConnection_backup_set_public_key({
         identity(signing_key),
         ((__rng) => __rng?.__deterministicRngSeedForTesting ?? -1)(rng)
       )
+    )
+  );
+}
+
+export function UnauthenticatedChatConnection_check_identity_keys({
+  chat: chat,
+  items: items,
+}: {
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  items: Array<BridgeCheckIdentityKeysInput>;
+}): (
+  asyncContext: TokioAsyncContext
+) => ReadableStream<Native.ReturnFfiBridgeCheckIdentityKeysItem> {
+  return checkIdentityKeysStreamConverter(
+    Native.UnauthenticatedChatConnection_check_identity_keys(
+      identity(chat),
+      ((arr: Array<BridgeCheckIdentityKeysInput>) =>
+        arr.map(argConverterBridgeCheckIdentityKeysInput))(items)
     )
   );
 }

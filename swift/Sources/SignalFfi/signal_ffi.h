@@ -1055,6 +1055,17 @@ typedef const SignalBridgeAccountIdentityFfiResult* SignalType_ConstPointer_Sign
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalBridgeAccountIdentityFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalBridgeAccountIdentityFfiResult) == 8);
 typedef struct {
+  const SignalType_FixedArray17_uint8_t* target;
+  SignalConstPointerPublicKey identity_key;
+} SignalBridgeCheckIdentityKeysInputFfiArg;
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysInputFfiArg, target) == 0);
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysInputFfiArg, identity_key) == 8);
+static_assert_64bit(sizeof(SignalBridgeCheckIdentityKeysInputFfiArg) == 16);
+static_assert_64bit(alignof(SignalBridgeCheckIdentityKeysInputFfiArg) == 8);
+typedef const SignalBridgeCheckIdentityKeysInputFfiArg* SignalType_ConstPointer_SignalBridgeCheckIdentityKeysInputFfiArg;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalBridgeCheckIdentityKeysInputFfiArg) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalBridgeCheckIdentityKeysInputFfiArg) == 8);
+typedef struct {
   int32_t source_attachment_cdn;
   const int8_t* source_key;
   int64_t object_length;
@@ -1170,6 +1181,57 @@ static_assert_64bit(alignof(SignalBridgeWebAuthnCreateParametersFfiResult) == 8)
 typedef const SignalBridgeWebAuthnCreateParametersFfiResult* SignalType_ConstPointer_SignalBridgeWebAuthnCreateParametersFfiResult;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalBridgeWebAuthnCreateParametersFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalBridgeWebAuthnCreateParametersFfiResult) == 8);
+typedef struct {
+  SignalPublicKey* raw;
+} SignalFfiIdentityKeyOutcome;
+static_assert_64bit(offsetof(SignalFfiIdentityKeyOutcome, raw) == 0);
+static_assert_64bit(sizeof(SignalFfiIdentityKeyOutcome) == 8);
+static_assert_64bit(alignof(SignalFfiIdentityKeyOutcome) == 8);
+typedef struct {
+  SignalType_FixedArray17_uint8_t target;
+  SignalFfiIdentityKeyOutcome outcome;
+} SignalBridgeCheckIdentityKeysItemFfiResult;
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysItemFfiResult, target) == 0);
+static_assert_64bit(offsetof(SignalBridgeCheckIdentityKeysItemFfiResult, outcome) == 24);
+static_assert_64bit(sizeof(SignalBridgeCheckIdentityKeysItemFfiResult) == 32);
+static_assert_64bit(alignof(SignalBridgeCheckIdentityKeysItemFfiResult) == 8);
+typedef SignalBridgeCheckIdentityKeysItemFfiResult* SignalType_MutPointer_SignalBridgeCheckIdentityKeysItemFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalBridgeCheckIdentityKeysItemFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalBridgeCheckIdentityKeysItemFfiResult) == 8);
+typedef struct {
+  SignalBridgeCheckIdentityKeysItemFfiResult* base;
+  size_t length;
+  size_t size_bytes;
+} SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult;
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult, base) == 0);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult, length) == 8);
+static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult, size_bytes) == 16);
+static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult) == 24);
+static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult) == 8);
+typedef SignalFfiError* SignalType_MutPointer_SignalFfiError;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalFfiError) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalFfiError) == 8);
+typedef struct {
+  SignalFfiError* raw;
+} SignalFfiBulkPolledStreamTerminationReason;
+static_assert_64bit(offsetof(SignalFfiBulkPolledStreamTerminationReason, raw) == 0);
+static_assert_64bit(sizeof(SignalFfiBulkPolledStreamTerminationReason) == 8);
+static_assert_64bit(alignof(SignalFfiBulkPolledStreamTerminationReason) == 8);
+typedef struct {
+  SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult chunk;
+  SignalFfiBulkPolledStreamTerminationReason termination;
+} SignalCheckIdentityKeysNextChunkFfiResult;
+static_assert_64bit(offsetof(SignalCheckIdentityKeysNextChunkFfiResult, chunk) == 0);
+static_assert_64bit(offsetof(SignalCheckIdentityKeysNextChunkFfiResult, termination) == 24);
+static_assert_64bit(sizeof(SignalCheckIdentityKeysNextChunkFfiResult) == 32);
+static_assert_64bit(alignof(SignalCheckIdentityKeysNextChunkFfiResult) == 8);
+typedef const SignalCheckIdentityKeysNextChunkFfiResult* SignalType_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult) == 8);
+typedef struct SignalCheckIdentityKeysStream SignalCheckIdentityKeysStream;
+typedef const SignalCheckIdentityKeysStream* SignalType_ConstPointer_SignalCheckIdentityKeysStream;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalCheckIdentityKeysStream) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalCheckIdentityKeysStream) == 8);
 typedef enum {
   SignalBridgeCopyBackupMediaResultFfiResultSuccess,
   SignalBridgeCopyBackupMediaResultFfiResultSourceNotFound,
@@ -1208,15 +1270,6 @@ static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaO
 static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaOutcomeFfiResult, size_bytes) == 16);
 static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaOutcomeFfiResult) == 24);
 static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaOutcomeFfiResult) == 8);
-typedef SignalFfiError* SignalType_MutPointer_SignalFfiError;
-static_assert_64bit(sizeof(SignalType_MutPointer_SignalFfiError) == 8);
-static_assert_64bit(alignof(SignalType_MutPointer_SignalFfiError) == 8);
-typedef struct {
-  SignalFfiError* raw;
-} SignalFfiBulkPolledStreamTerminationReason;
-static_assert_64bit(offsetof(SignalFfiBulkPolledStreamTerminationReason, raw) == 0);
-static_assert_64bit(sizeof(SignalFfiBulkPolledStreamTerminationReason) == 8);
-static_assert_64bit(alignof(SignalFfiBulkPolledStreamTerminationReason) == 8);
 typedef struct {
   SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaOutcomeFfiResult chunk;
   SignalFfiBulkPolledStreamTerminationReason termination;
@@ -2427,6 +2480,18 @@ static_assert_64bit(alignof(SignalMutPointerLookupRequest) == 8);
 typedef SignalMutPointerLookupRequest* SignalType_MutPointer_SignalMutPointerLookupRequest;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerLookupRequest) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerLookupRequest) == 8);
+typedef SignalCheckIdentityKeysStream* SignalType_MutPointer_SignalCheckIdentityKeysStream;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCheckIdentityKeysStream) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCheckIdentityKeysStream) == 8);
+typedef struct {
+  SignalCheckIdentityKeysStream* raw;
+} SignalMutPointerCheckIdentityKeysStream;
+static_assert_64bit(offsetof(SignalMutPointerCheckIdentityKeysStream, raw) == 0);
+static_assert_64bit(sizeof(SignalMutPointerCheckIdentityKeysStream) == 8);
+static_assert_64bit(alignof(SignalMutPointerCheckIdentityKeysStream) == 8);
+typedef SignalMutPointerCheckIdentityKeysStream* SignalType_MutPointer_SignalMutPointerCheckIdentityKeysStream;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerCheckIdentityKeysStream) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerCheckIdentityKeysStream) == 8);
 typedef SignalCopyBackupMediaStream* SignalType_MutPointer_SignalCopyBackupMediaStream;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCopyBackupMediaStream) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCopyBackupMediaStream) == 8);
@@ -3581,6 +3646,22 @@ static_assert_64bit(alignof(SignalCPromiseBridgeWebAuthnCreateParametersFfiResul
 typedef SignalCPromiseBridgeWebAuthnCreateParametersFfiResult* SignalType_MutPointer_SignalCPromiseBridgeWebAuthnCreateParametersFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseBridgeWebAuthnCreateParametersFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseBridgeWebAuthnCreateParametersFfiResult) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseCheckIdentityKeysNextChunkFfiResult;
+static_assert_64bit(offsetof(SignalCPromiseCheckIdentityKeysNextChunkFfiResult, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseCheckIdentityKeysNextChunkFfiResult, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseCheckIdentityKeysNextChunkFfiResult, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseCheckIdentityKeysNextChunkFfiResult) == 24);
+static_assert_64bit(alignof(SignalCPromiseCheckIdentityKeysNextChunkFfiResult) == 8);
+typedef SignalCPromiseCheckIdentityKeysNextChunkFfiResult* SignalType_MutPointer_SignalCPromiseCheckIdentityKeysNextChunkFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseCheckIdentityKeysNextChunkFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseCheckIdentityKeysNextChunkFfiResult) == 8);
 typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCopyBackupMediaNextChunkFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalCopyBackupMediaNextChunkFfiResult, SignalType_ConstPointer_void);
 static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCopyBackupMediaNextChunkFfiResult_ConstPointer_void) == 8);
 static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCopyBackupMediaNextChunkFfiResult_ConstPointer_void) == 8);
@@ -3862,6 +3943,14 @@ static_assert_64bit(offsetof(SignalBorrowedSliceOfConstPointerSessionRecord, len
 static_assert_64bit(sizeof(SignalBorrowedSliceOfConstPointerSessionRecord) == 16);
 static_assert_64bit(alignof(SignalBorrowedSliceOfConstPointerSessionRecord) == 8);
 typedef struct {
+  const SignalBridgeCheckIdentityKeysInputFfiArg* base;
+  size_t length;
+} SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg;
+static_assert_64bit(offsetof(SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg, base) == 0);
+static_assert_64bit(offsetof(SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg, length) == 8);
+static_assert_64bit(sizeof(SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg) == 16);
+static_assert_64bit(alignof(SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg) == 8);
+typedef struct {
   const SignalBridgeCopyBackupMediaItemFfiArg* base;
   size_t length;
 } SignalBorrowedSliceOfBridgeCopyBackupMediaItemFfiArg;
@@ -3965,6 +4054,12 @@ typedef struct {
 static_assert_64bit(offsetof(SignalConstPointerAuthenticatedChatConnection, raw) == 0);
 static_assert_64bit(sizeof(SignalConstPointerAuthenticatedChatConnection) == 8);
 static_assert_64bit(alignof(SignalConstPointerAuthenticatedChatConnection) == 8);
+typedef struct {
+  const SignalCheckIdentityKeysStream* raw;
+} SignalConstPointerCheckIdentityKeysStream;
+static_assert_64bit(offsetof(SignalConstPointerCheckIdentityKeysStream, raw) == 0);
+static_assert_64bit(sizeof(SignalConstPointerCheckIdentityKeysStream) == 8);
+static_assert_64bit(alignof(SignalConstPointerCheckIdentityKeysStream) == 8);
 typedef struct {
   const SignalCopyBackupMediaStream* raw;
 } SignalConstPointerCopyBackupMediaStream;
@@ -5521,6 +5616,17 @@ SignalFfiError* signal_chat_connection_info_is_direct(
 SignalFfiError* signal_chat_connection_info_local_port(
   uint16_t* out,
   SignalConstPointerChatConnectionInfo connection_info
+);
+SignalFfiError* signal_check_identity_keys_stream_cancel(
+  SignalConstPointerCheckIdentityKeysStream stream
+);
+SignalFfiError* signal_check_identity_keys_stream_destroy(
+  SignalMutPointerCheckIdentityKeysStream p
+);
+SignalFfiError* signal_check_identity_keys_stream_next(
+  SignalCPromiseCheckIdentityKeysNextChunkFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerCheckIdentityKeysStream stream
 );
 SignalFfiError* signal_ciphertext_message_destroy(
   SignalMutPointerCiphertextMessage p
@@ -7839,6 +7945,11 @@ SignalFfiError* signal_unauthenticated_chat_connection_backup_set_public_key(
   SignalBorrowedBuffer server_keys,
   SignalConstPointerPrivateKey signing_key,
   int64_t rng
+);
+SignalFfiError* signal_unauthenticated_chat_connection_check_identity_keys(
+  SignalMutPointerCheckIdentityKeysStream* out,
+  SignalConstPointerUnauthenticatedChatConnection chat,
+  SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg items
 );
 SignalFfiError* signal_unauthenticated_chat_connection_check_svr_credentials(
   SignalCPromiseOwnedBufferOfMaxAlignedPairOfCStringPtrAuthCheckResultFfiResult* promise,

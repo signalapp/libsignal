@@ -14,9 +14,9 @@ use libsignal_bridge_types::net::chat::remote_derives::{
     PurchaseProductConfiguration,
 };
 use libsignal_bridge_types::net::chat::{
-    AuthenticatedChatConnection, BridgeCopyBackupMediaItem, BridgeDeleteBackupMediaItem,
-    BridgePreKeyCounts, ChatListener, HttpRequest, ProvisioningChatConnection,
-    ProvisioningListener, UnauthenticatedChatConnection,
+    AuthenticatedChatConnection, BridgeCheckIdentityKeysInput, BridgeCopyBackupMediaItem,
+    BridgeDeleteBackupMediaItem, BridgePreKeyCounts, ChatListener, HttpRequest,
+    ProvisioningChatConnection, ProvisioningListener, UnauthenticatedChatConnection,
 };
 use libsignal_net::chat::fake::{BodyWithTrailers, FakeChatRemote};
 use libsignal_net::chat::{
@@ -515,9 +515,10 @@ mod remote_derives {
         StartMfaVerificationResponse,
     };
     use libsignal_bridge_types::net::chat::{
-        BridgeAccountIdentity, BridgeConfirmedMfaKey, BridgeCopyBackupMediaOutcome,
-        BridgeDeleteBackupMediaItem, BridgeMediaBackupInfo, BridgeMessageBackupInfo,
-        BridgeMfaMetadata, BridgePendingTotpKey, BridgeWebAuthnCreateParameters,
+        BridgeAccountIdentity, BridgeCheckIdentityKeysItem, BridgeConfirmedMfaKey,
+        BridgeCopyBackupMediaOutcome, BridgeDeleteBackupMediaItem, BridgeMediaBackupInfo,
+        BridgeMessageBackupInfo, BridgeMfaMetadata, BridgePendingTotpKey,
+        BridgeWebAuthnCreateParameters,
     };
     use libsignal_core::Aci;
     use libsignal_net_chat::api::purchase::{ChargeFailure, PaymentProvider};
@@ -1629,6 +1630,14 @@ mod remote_derives {
         ProfileDecodeError { log_safe: String },
         FailedUnidentifiedAuthorization,
     }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[bridge(arg = false)]
+    #[structural_from(libsignal_net_chat::grpc::keys::test_cases::CheckIdentityKeysOut)]
+    pub enum CheckIdentityKeysOut {
+        Item(BridgeCheckIdentityKeysItem),
+        InvalidDataInStream,
+    }
 }
 
 #[bridge_fn(nice = true)]
@@ -1780,7 +1789,9 @@ fn TESTING_CopyBackupMediaTests() -> GrpcTestCases<
     BridgeVec<remote_derives::CopyBackupMediaOut>,
 > {
     GrpcTestCases::from_generalized_test_cases(
-        libsignal_net_chat::grpc::backups::test_cases::copy_media_test_cases(),
+        libsignal_net_chat::grpc::backups::test_cases::copy_media_test_cases()
+            .into_iter()
+            .map(|case| case.map_request_grpc(|req| prost::Message::encode_to_vec(&req))),
     )
 }
 
@@ -1790,7 +1801,9 @@ fn TESTING_DeleteBackupMediaTests() -> GrpcTestCases<
     BridgeVec<remote_derives::DeleteBackupMediaOut>,
 > {
     GrpcTestCases::from_generalized_test_cases(
-        libsignal_net_chat::grpc::backups::test_cases::delete_media_test_cases(),
+        libsignal_net_chat::grpc::backups::test_cases::delete_media_test_cases()
+            .into_iter()
+            .map(|case| case.map_request_grpc(|req| prost::Message::encode_to_vec(&req))),
     )
 }
 
@@ -2077,10 +2090,40 @@ fn TESTING_GetProductConfigurationTests() -> GrpcTestCases<(), PurchaseProductCo
     libsignal_net_chat::grpc::subscriptions::test_cases::get_product_configuration_test_cases()
         .into()
 }
+
 #[bridge_fn(nice = true)]
 fn TESTING_UnauthGetCapabilitiesTests() -> GrpcTestCases<
     remote_derives::UnauthGetCapabilitiesArgs,
     remote_derives::UnauthGetCapabilitiesOut,
 > {
     libsignal_net_chat::grpc::profiles::test_cases::get_capabilities_test_cases().into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_CheckIdentityKeysTests() -> GrpcTestCases<
+    BridgeVec<BridgeCheckIdentityKeysInput>,
+    BridgeVec<remote_derives::CheckIdentityKeysOut>,
+> {
+    GrpcTestCases::from_generalized_test_cases(
+        libsignal_net_chat::grpc::keys::test_cases::check_identity_keys_test_cases()
+            .into_iter()
+            .map(|case| {
+                case.map_request_grpc(|reqs| {
+                    reqs.into_iter()
+                        .flat_map(|next| {
+                            let next_encoded = prost::Message::encode_to_vec(&next);
+                            [
+                                TESTING_FakeChatRemoteEnd_GrpcFrameForMessageLength(
+                                    next_encoded
+                                        .len()
+                                        .try_into()
+                                        .expect("messages are never longer than u32"),
+                                ),
+                                next_encoded,
+                            ]
+                        })
+                        .concat()
+                })
+            }),
+    )
 }

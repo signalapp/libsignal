@@ -735,6 +735,29 @@ impl<Request, RequestGrpc, ResponseGrpc, Response>
     }
 
     #[inline]
+    pub fn map_request_grpc<NewReq>(
+        self,
+        f: impl FnOnce(RequestGrpc) -> NewReq,
+    ) -> GrpcTestCase<Request, NewReq, ResponseGrpc, Response> {
+        let GrpcTestCase {
+            name,
+            method,
+            request,
+            request_grpc,
+            response_grpc,
+            response,
+        } = self;
+        GrpcTestCase {
+            name,
+            method,
+            request,
+            request_grpc: f(request_grpc),
+            response_grpc,
+            response,
+        }
+    }
+
+    #[inline]
     pub fn map_response<NewResp>(
         self,
         f: impl FnOnce(Response) -> NewResp,
@@ -955,10 +978,17 @@ pub(crate) mod testutil {
         encoder: C,
         item: C::Item,
     ) -> Vec<u8> {
+        encode_stream_for_grpc(encoder, [item])
+    }
+
+    pub(crate) fn encode_stream_for_grpc<C: tonic::codec::Encoder<Error = Status>>(
+        encoder: C,
+        item: impl IntoIterator<Item = C::Item>,
+    ) -> Vec<u8> {
         // The difference between client and server only seems to matter when using compression.
         tonic::codec::EncodeBody::new_client(
             encoder,
-            futures_util::stream::iter([Ok(item)]),
+            futures_util::stream::iter(item.into_iter().map(Ok)),
             None,
             None,
         )

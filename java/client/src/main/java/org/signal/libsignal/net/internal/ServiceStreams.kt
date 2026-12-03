@@ -28,3 +28,13 @@ public class DeleteBackupMediaStream(
     Native.DeleteBackupMediaStream_Destroy(nativeHandle)
   }
 }
+
+// `public` so that NativeNice's methods can reference it, which are in turn public for testing
+// reasons.
+public class CheckIdentityKeysStream(
+  handle: ObjectHandle,
+) : NativeHandleGuard.SimpleOwner(handle) {
+  override fun release(nativeHandle: ObjectHandle) {
+    Native.CheckIdentityKeysStream_Destroy(nativeHandle)
+  }
+}

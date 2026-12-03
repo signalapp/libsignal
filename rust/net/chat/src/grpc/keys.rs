@@ -5,8 +5,10 @@
 
 use std::borrow::Cow;
 use std::convert::Infallible;
+use std::sync::Arc;
 
 use displaydoc::Display;
+use futures_util::{Stream, StreamExt as _};
 use itertools::Itertools as _;
 use libsignal_core::{DeviceId, ServiceId, ServiceIdKind};
 use libsignal_net_grpc::proto::chat::common::{
@@ -17,16 +19,19 @@ use libsignal_net_grpc::proto::chat::errors;
 use libsignal_net_grpc::proto::chat::keys::keys_anonymous_client::KeysAnonymousClient;
 use libsignal_net_grpc::proto::chat::keys::keys_client::KeysClient;
 use libsignal_net_grpc::proto::chat::keys::{
-    AccountPreKeyBundles, DevicePreKeyBundle, GetPreKeyCountRequest, GetPreKeyCountResponse,
-    GetPreKeysAnonymousRequest, GetPreKeysAnonymousResponse, GetPreKeysRequest, GetPreKeysResponse,
-    SetEcSignedPreKeyRequest, SetKemLastResortPreKeyRequest, SetOneTimeEcPreKeysRequest,
-    SetOneTimeKemSignedPreKeysRequest, SetPreKeyResponse, get_pre_keys_anonymous_request,
+    AccountPreKeyBundles, CheckIdentityKeyRequest, CheckIdentityKeyResponse, DevicePreKeyBundle,
+    GetPreKeyCountRequest, GetPreKeyCountResponse, GetPreKeysAnonymousRequest,
+    GetPreKeysAnonymousResponse, GetPreKeysRequest, GetPreKeysResponse, SetEcSignedPreKeyRequest,
+    SetKemLastResortPreKeyRequest, SetOneTimeEcPreKeysRequest, SetOneTimeKemSignedPreKeysRequest,
+    SetPreKeyResponse, check_identity_key_response, get_pre_keys_anonymous_request,
     get_pre_keys_anonymous_response, get_pre_keys_response,
 };
 use libsignal_protocol::{
     IdentityKey, KyberPreKeyId, PreKeyBundle, PreKeyId, PublicKey, SignedPreKeyId, kem,
 };
+use sha2::Digest as _;
 
+use super::{StreamResult, send_request_with_streaming_response};
 use crate::api::{Auth, RequestError, Unauth, UserBasedAuthorization};
 use crate::grpc::{GrpcServiceProvider, GrpcTestCase, log_and_send};
 use crate::logging::Redact;
@@ -187,6 +192,18 @@ impl std::fmt::Display for Redact<SetKemLastResortPreKeyRequest> {
     }
 }
 
+/// For CheckIdentityKeyRequest, avoiding extra intermediate allocations.
+struct CheckIdentityKeyRequestInput(Arc<Vec<(ServiceId, IdentityKey)>>);
+
+impl std::fmt::Display for Redact<CheckIdentityKeyRequestInput> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(CheckIdentityKeyRequestInput(requests)) = self;
+        f.debug_struct("CheckIdentityKeyRequest[]")
+            .field("count", &requests.len())
+            .finish()
+    }
+}
+
 impl<T: GrpcServiceProvider> Auth<T> {
     /// Retrieves an approximate count of the number of the various kinds of
     /// one-time pre-keys stored for the authenticated device.
@@ -341,6 +358,13 @@ pub enum GetPreKeysFailure {
 #[derive(Debug, Display)]
 pub struct PreKeysNotFound;
 
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
+pub enum IdentityKeyOutcome {
+    Matched,
+    NewKey(IdentityKey),
+    AccountNotFound,
+}
+
 impl DeviceSpecifier {
     /// The `device_id` field of a [`GetPreKeysRequest`]; leaving it unset requests all devices.
     fn to_grpc_device_id(self) -> Option<u32> {
@@ -442,6 +466,71 @@ impl<T: GrpcServiceProvider> Unauth<T> {
                 Err(RequestError::Other(GetPreKeysFailure::Unauthorized))
             }
         }
+    }
+
+    pub fn check_identity_keys(
+        &self,
+        input: Vec<(ServiceId, IdentityKey)>,
+    ) -> impl Stream<Item = StreamResult<(ServiceId, IdentityKeyOutcome), Infallible>> + 'static
+    where
+        T::Service: 'static,
+    {
+        fn iter_shared<T: Copy>(storage: Arc<Vec<T>>) -> impl ExactSizeIterator<Item = T> {
+            (0..storage.len()).map(move |i| storage[i])
+        }
+
+        // The input and output match 1:1, but the compiler doesn't know that, so we need two
+        // independent handles to keep the input Vec alive.
+        let input = Arc::new(input);
+        let input_for_output_matching = input.clone();
+
+        // The gRPC API supports streaming the *input* as well, but that's more flexibility than we
+        // need right now. Keep it simple for us and for clients.
+        let responses = send_request_with_streaming_response(
+            Self::LOG_TAG,
+            self.service(),
+            // Defer request creation to avoid allocating N requests, each with their own data vecs.
+            move || Ok(CheckIdentityKeyRequestInput(input)),
+            |service, CheckIdentityKeyRequestInput(input)| async move {
+                KeysAnonymousClient::new(service)
+                    .check_identity_keys(futures_util::stream::iter(iter_shared(input).map(
+                        |(service_id, key)| CheckIdentityKeyRequest {
+                            target_identifier: Some(service_id.into()),
+                            fingerprint: sha2::Sha256::digest(key.serialize())[..4].into(),
+                        },
+                    )))
+                    .await
+            },
+            |CheckIdentityKeyResponse { response }| match response.ok_or_else(|| {
+                RequestError::Unexpected {
+                    log_safe: "missing response".to_owned(),
+                }
+            })? {
+                check_identity_key_response::Response::Matched(()) => {
+                    Ok(IdentityKeyOutcome::Matched)
+                }
+                check_identity_key_response::Response::IdentityKey(key) => {
+                    Ok(IdentityKeyOutcome::NewKey(
+                        IdentityKey::decode(&key).map_err(|e| RequestError::Unexpected {
+                            log_safe: format!("invalid identity_key: {e}"),
+                        })?,
+                    ))
+                }
+                check_identity_key_response::Response::TargetNotFound(errors::NotFound {}) => {
+                    Ok(IdentityKeyOutcome::AccountNotFound)
+                }
+            },
+            |_status| {
+                Err(RequestError::Unexpected {
+                    log_safe: "stream closed unexpectedly".to_owned(),
+                })
+            },
+        );
+
+        pair_up_stream_output(
+            iter_shared(input_for_output_matching).map(|(service_id, _key)| service_id),
+            responses,
+        )
     }
 }
 
@@ -582,10 +671,48 @@ fn key_id_to_u32(key_id: i32) -> Result<u32, RequestError<Infallible>> {
     u32::try_from(key_id).map_err(|_| unexpected("invalid key ID"))
 }
 
+fn pair_up_stream_output<T: 'static, U: 'static>(
+    labels: impl IntoIterator<Item = T, IntoIter: 'static>,
+    stream: impl Stream<Item = StreamResult<U, Infallible>> + 'static,
+) -> impl Stream<Item = StreamResult<(T, U), Infallible>> + 'static {
+    let mut labels = labels.into_iter();
+    // Wrap all stream values in `Some`, except the last one which is an end sentinel `None`,
+    // purely for our own bookkeeping purposes.
+    stream
+        .map(Some)
+        .chain(futures_util::stream::iter([None]))
+        .filter_map(move |next| {
+            std::future::ready({
+                let label = labels.next();
+                match (next, label) {
+                    (Some(outcome), Some(label)) => Some(outcome.map(|item| (label, item))),
+                    (Some(Err(e)), None) => {
+                        // If we get an error just *after* processing the correct number of items,
+                        // prefer that error to a generic "received more responses than requests" --
+                        // it might be a more interesting stream-level error.
+                        Some(Err(e))
+                    }
+                    (Some(Ok(_)), None) => Some(Err(RequestError::Unexpected {
+                        log_safe: "received more responses than requests".to_owned(),
+                    })),
+                    (None, Some(_)) => Some(Err(RequestError::Unexpected {
+                        log_safe: "received fewer responses than requests".to_owned(),
+                    })),
+                    (None, None) => None,
+                }
+            })
+        })
+}
+
 // Not cfg(test) so it can be accessed via bridging tests.
 // These tests will get pruned via LTO tree shaking.
 pub mod test_cases {
+    use libsignal_core::{Aci, Pni};
+    use libsignal_net::chat::fake::BodyWithTrailers;
+    use libsignal_net_grpc::proto::chat::common::ServiceIdentifier;
+
     use super::*;
+    use crate::grpc::test_case_util::stream;
 
     pub type GetPreKeyCountArgs = ();
     pub type GetPreKeyCountOut = PreKeyCounts;
@@ -917,6 +1044,8 @@ pub mod test_cases {
     }
 
     pub const TEST_ACI: uuid::Uuid = uuid::uuid!("9d0652a3-dcc3-4d11-975f-74d61598733f");
+    pub(crate) const TEST_PNI: uuid::Uuid = uuid::uuid!("796abedb-ca4e-4f18-8803-1fde5b921f9f");
+    pub(crate) const TEST_ACI_2: uuid::Uuid = uuid::uuid!("38381c3b-2606-4ca7-9310-7cb927f2ab4a");
     pub const TEST_ACCESS_KEY: [u8; 16] = [0x11; 16];
     // From `SERIALIZED_GROUP_SEND_TOKEN` in `crate::api::testutil`.
     pub const TEST_GROUP_SEND_TOKEN: [u8; 33] = [
@@ -1274,6 +1403,232 @@ pub mod test_cases {
         ]
     }
 
+    #[cfg_attr(test, derive(Debug))]
+    pub enum CheckIdentityKeysOut {
+        Item((ServiceId, IdentityKeyOutcome)),
+        InvalidDataInStream,
+    }
+
+    #[allow(clippy::type_complexity)]
+    pub fn check_identity_keys_test_cases() -> Vec<
+        GrpcTestCase<
+            Vec<(ServiceId, IdentityKey)>,
+            Vec<CheckIdentityKeyRequest>,
+            http::Response<BodyWithTrailers>,
+            Vec<CheckIdentityKeysOut>,
+        >,
+    > {
+        let method = "/org.signal.chat.keys.KeysAnonymous/CheckIdentityKeys";
+        let request = vec![
+            (Aci::from(TEST_ACI).into(), test_identity_key(1)),
+            (Pni::from(TEST_PNI).into(), test_identity_key(2)),
+            (Aci::from(TEST_ACI_2).into(), test_identity_key(3)),
+        ];
+        let request_grpc = vec![
+            CheckIdentityKeyRequest {
+                target_identifier: Some(ServiceIdentifier {
+                    identity_type: IdentityType::Aci.into(),
+                    uuid: TEST_ACI.into(),
+                }),
+                fingerprint: const_str::hex!("06b34ba4").to_vec(),
+            },
+            CheckIdentityKeyRequest {
+                target_identifier: Some(ServiceIdentifier {
+                    identity_type: IdentityType::Pni.into(),
+                    uuid: TEST_PNI.into(),
+                }),
+                fingerprint: const_str::hex!("18e55486").to_vec(),
+            },
+            CheckIdentityKeyRequest {
+                target_identifier: Some(ServiceIdentifier {
+                    identity_type: IdentityType::Aci.into(),
+                    uuid: TEST_ACI_2.into(),
+                }),
+                fingerprint: const_str::hex!("00078fd2").to_vec(),
+            },
+        ];
+        vec![
+            GrpcTestCase {
+                name: "possible outcomes".to_owned(),
+                method: method.to_owned(),
+                request: request.clone(),
+                request_grpc: request_grpc.clone(),
+                response_grpc: stream(
+                    vec![
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::TargetNotFound(
+                                Default::default(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::IdentityKey(
+                                test_ec_public_key_bytes(b'p'),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::Matched(())),
+                        },
+                    ],
+                    None,
+                ),
+                response: vec![
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI).into(),
+                        IdentityKeyOutcome::AccountNotFound,
+                    )),
+                    CheckIdentityKeysOut::Item((
+                        Pni::from(TEST_PNI).into(),
+                        IdentityKeyOutcome::NewKey(test_identity_key(b'p')),
+                    )),
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI_2).into(),
+                        IdentityKeyOutcome::Matched,
+                    )),
+                ],
+            },
+            GrpcTestCase {
+                name: "item missing response".to_owned(),
+                method: method.to_owned(),
+                request: request.clone(),
+                request_grpc: request_grpc.clone(),
+                response_grpc: stream(
+                    vec![
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::TargetNotFound(
+                                Default::default(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse { response: None },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::Matched(())),
+                        },
+                    ],
+                    None,
+                ),
+                response: vec![
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI).into(),
+                        IdentityKeyOutcome::AccountNotFound,
+                    )),
+                    CheckIdentityKeysOut::InvalidDataInStream,
+                ],
+            },
+            GrpcTestCase {
+                name: "item with malformed key".to_owned(),
+                method: method.to_owned(),
+                request: request.clone(),
+                request_grpc: request_grpc.clone(),
+                response_grpc: stream(
+                    vec![
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::TargetNotFound(
+                                Default::default(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::IdentityKey(
+                                b"oops".to_vec(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::Matched(())),
+                        },
+                    ],
+                    None,
+                ),
+                response: vec![
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI).into(),
+                        IdentityKeyOutcome::AccountNotFound,
+                    )),
+                    CheckIdentityKeysOut::InvalidDataInStream,
+                ],
+            },
+            GrpcTestCase {
+                name: "too many responses".to_owned(),
+                method: method.to_owned(),
+                request: request.clone(),
+                request_grpc: request_grpc.clone(),
+                response_grpc: stream(
+                    vec![
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::TargetNotFound(
+                                Default::default(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::IdentityKey(
+                                test_ec_public_key_bytes(b'p'),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::Matched(())),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::Matched(())),
+                        },
+                    ],
+                    None,
+                ),
+                response: vec![
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI).into(),
+                        IdentityKeyOutcome::AccountNotFound,
+                    )),
+                    CheckIdentityKeysOut::Item((
+                        Pni::from(TEST_PNI).into(),
+                        IdentityKeyOutcome::NewKey(test_identity_key(b'p')),
+                    )),
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI_2).into(),
+                        IdentityKeyOutcome::Matched,
+                    )),
+                    CheckIdentityKeysOut::InvalidDataInStream,
+                ],
+            },
+            GrpcTestCase {
+                name: "too few responses".to_owned(),
+                method: method.to_owned(),
+                request: request.clone(),
+                request_grpc: request_grpc.clone(),
+                response_grpc: stream(
+                    vec![
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::TargetNotFound(
+                                Default::default(),
+                            )),
+                        },
+                        CheckIdentityKeyResponse {
+                            response: Some(check_identity_key_response::Response::IdentityKey(
+                                test_ec_public_key_bytes(b'p'),
+                            )),
+                        },
+                    ],
+                    None,
+                ),
+                response: vec![
+                    CheckIdentityKeysOut::Item((
+                        Aci::from(TEST_ACI).into(),
+                        IdentityKeyOutcome::AccountNotFound,
+                    )),
+                    CheckIdentityKeysOut::Item((
+                        Pni::from(TEST_PNI).into(),
+                        IdentityKeyOutcome::NewKey(test_identity_key(b'p')),
+                    )),
+                    CheckIdentityKeysOut::InvalidDataInStream,
+                ],
+            },
+            GrpcTestCase {
+                name: "empty".to_owned(),
+                method: method.to_owned(),
+                request: vec![],
+                request_grpc: vec![],
+                response_grpc: stream(Vec::<CheckIdentityKeyResponse>::new(), None),
+                response: vec![],
+            },
+        ]
+    }
+
     pub fn unauth_get_pre_keys_test_cases() -> Vec<
         GrpcTestCase<
             UnauthGetPreKeysArgs,
@@ -1423,11 +1778,16 @@ pub mod test_cases {
 
 #[cfg(test)]
 mod test {
-    use futures_util::FutureExt as _;
+    use assert_matches::assert_matches;
+    use futures_util::{FutureExt as _, TryStreamExt as _};
+    use test_case::test_case;
 
     use super::*;
     use crate::api::DisconnectedError;
-    use crate::grpc::testutil::{RequestValidator, err, req, run_tests};
+    use crate::grpc::testutil::{
+        RequestValidator, encode_stream_for_grpc, err, req, req_typed, run_tests,
+    };
+    use crate::stream_util::collect_up_to_and_including_first_error;
 
     #[test]
     fn test_get_pre_key_count() {
@@ -1691,5 +2051,112 @@ mod test {
                 DisconnectedError::Transport { .. }
             ))
         ));
+    }
+
+    #[test]
+    fn test_check_identity_keys() {
+        use super::test_cases::*;
+        // We can't use run_tests_with_generic_responses because that expects exactly one request,
+        // not a stream. This inlines most of it.
+        for test in check_identity_keys_test_cases() {
+            eprintln!("== {}", test.name);
+
+            let request_validator = RequestValidator {
+                expected: req_typed(
+                    &test.method,
+                    encode_stream_for_grpc(tonic_prost::ProstEncoder::default(), test.request_grpc),
+                ),
+                response: test.response_grpc,
+            };
+            let chat = Unauth::from(request_validator);
+
+            let result =
+                collect_up_to_and_including_first_error(chat.check_identity_keys(test.request))
+                    .now_or_never()
+                    .expect("sync");
+
+            let resp = test.response;
+            assert_eq!(
+                resp.len(),
+                result.len(),
+                "result had different number of items than expected. expected: {resp:#?}, actual: {result:#?}"
+            );
+            for (i, (next, expected)) in result.iter().zip(resp).enumerate() {
+                match expected {
+                    CheckIdentityKeysOut::Item(expected_item) => {
+                        let Ok(item) = next else {
+                            panic!("{i}: should not have been stream-level error");
+                        };
+                        assert_eq!(&expected_item, item, "{i}");
+                    }
+                    CheckIdentityKeysOut::InvalidDataInStream => {
+                        assert_matches!(next, Err(RequestError::Unexpected { log_safe: _ }), "{i}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[derive(PartialEq, Eq, Debug)]
+    enum TestError {
+        ServerSide,
+        Unexpected,
+    }
+
+    #[test_case(0, vec![] => Vec::<Result<(u32, &'static str), TestError>>::new(); "empty")]
+    #[test_case(3, vec![
+        Ok("a"), Ok("b"), Ok("c"),
+    ] => vec![
+        Ok((0, "a")), Ok((1, "b")), Ok((2, "c")),
+    ]; "happy")]
+    #[test_case(2, vec![
+        Ok("a"), Ok("b"), Ok("c"), Ok("d"),
+    ] => vec![
+        Ok((0, "a")), Ok((1, "b")), Err(TestError::Unexpected), Err(TestError::Unexpected),
+    ]; "extra responses")]
+    #[test_case(5, vec![
+        Ok("a"), Ok("b"), Ok("c"),
+    ] => vec![
+        Ok((0, "a")), Ok((1, "b")), Ok((2, "c")), Err(TestError::Unexpected),
+    ]; "missing responses")]
+    #[test_case(3, vec![
+        Ok("a"), Err(unexpected("bad")), Ok("c"),
+    ] => vec![
+        Ok((0, "a")), Err(TestError::Unexpected), Ok((2, "c")),
+    ]; "single-item error")]
+    #[test_case(1, vec![
+        Ok("a"), Err(RequestError::ServerSideError),
+    ] => vec![
+        Ok((0, "a")), Err(TestError::ServerSide),
+    ]; "stream error after complete stream")]
+    #[test_case(2, vec![
+        Ok("a"), Err(RequestError::ServerSideError),
+    ] => vec![
+        Ok((0, "a")), Err(TestError::ServerSide),
+    ]; "stream error after incomplete stream")]
+    #[test_case(3, vec![
+        Ok("a"), Err(RequestError::ServerSideError),
+    ] => vec![
+        // This isn't ideal, but in practice we expect clients to stop after the first stream error
+        // anyway.
+        Ok((0, "a")), Err(TestError::ServerSide), Err(TestError::Unexpected)
+    ]; "stream error after incomplete stream with further labels")]
+    fn test_pair_up(
+        expected_count: u32,
+        items: Vec<StreamResult<&'static str>>,
+    ) -> Vec<Result<(u32, &'static str), TestError>> {
+        pair_up_stream_output(0..expected_count, futures_util::stream::iter(items))
+            .map_err(|e| match e {
+                RequestError::Timeout
+                | RequestError::Disconnected(_)
+                | RequestError::RetryLater(_)
+                | RequestError::Challenge(_) => unreachable!("unused"),
+                RequestError::Other(_) => unreachable!("Infallible"),
+                RequestError::ServerSideError => TestError::ServerSide,
+                RequestError::Unexpected { .. } => TestError::Unexpected,
+            })
+            .collect()
+            .now_or_never()
+            .expect("sync")
     }
 }

@@ -46,6 +46,14 @@ public sealed class AuthGetProfileError {
   ) : AuthGetProfileError()
 }
 
+public sealed class CheckIdentityKeysOut {
+  public data class Item(
+    public val _0: org.signal.libsignal.internal.BridgeCheckIdentityKeysItem,
+  ) : CheckIdentityKeysOut()
+
+  public data object InvalidDataInStream : CheckIdentityKeysOut()
+}
+
 public data class CheckSvrCredentialsArgs(
   public val number: String,
   public val passwords: List<String>,
@@ -852,6 +860,31 @@ public object BridgeChallengeAnswer_Captcha_ReturnConverter {
     )
 }
 
+public object BridgeCheckIdentityKeysInput_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    target: Any?,
+    identity_key: Any?,
+  ): Any? =
+    BridgeCheckIdentityKeysInput(
+      target =
+        org.signal.libsignal.protocol.ServiceId
+          .parseFromFixedWidthBinary(target as ByteArray),
+      identityKey =
+        (
+          { handle: ObjectHandle ->
+            org.signal.libsignal.protocol
+              .IdentityKey(
+                org.signal.libsignal.protocol.ecc
+                  .ECPublicKey(handle),
+              )
+          }
+        )(identity_key as ObjectHandle),
+    )
+}
+
 public object BridgeCopyBackupMediaItem_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -973,6 +1006,24 @@ public object CallQualitySurveyInternal_ReturnConverter {
       callIdHash =
         ({ x: ByteArray? -> x?.let { identity(it) } })(call_id_hash as ByteArray?),
     )
+}
+
+public object CheckIdentityKeysOut_Item_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CheckIdentityKeysOut.Item(
+      _0 =
+        downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysItem>(_0 as Object),
+    )
+}
+
+public object CheckIdentityKeysOut_InvalidDataInStream_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CheckIdentityKeysOut.InvalidDataInStream
 }
 
 public object CheckSvrCredentialsArgs_ReturnConverter {
@@ -3350,6 +3401,22 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.SimpleBackupTestOut>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.internal.SimpleBackupTestOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_CheckIdentityKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>, List<org.signal.libsignal.internal.CheckIdentityKeysOut>>> {
+    val ffiOut =
+      NativeTesting.TESTING_CheckIdentityKeysTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Array<*>, Array<*>, List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>, List<org.signal.libsignal.internal.CheckIdentityKeysOut>>({
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>({
+          downcastFromObject<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>(it)
+        })(it)
+      }, {
+        mapBridgeVecReturn<Object, org.signal.libsignal.internal.CheckIdentityKeysOut>({
+          downcastFromObject<org.signal.libsignal.internal.CheckIdentityKeysOut>(it)
+        })(it)
+      })(ffiOut)
   }
 
   public fun TESTING_CheckSvrCredentialsTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.CheckSvrCredentialsArgs, List<Pair<String, org.signal.libsignal.net.AuthCheckResult>>>> {

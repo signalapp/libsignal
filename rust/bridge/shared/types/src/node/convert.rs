@@ -844,6 +844,35 @@ impl NiceArgConverter for DeviceId {
     }
 }
 
+/// An IdentityKey is small enough to Copy if used as an argument.
+impl SimpleArgTypeInfo for IdentityKey {
+    type ArgType = <BridgeHandleRef<'static, PublicKey> as AsyncArgTypeInfo<'static>>::ArgType;
+
+    fn convert_from<'a>(
+        cx: &mut FunctionContext<'a>,
+        foreign: Handle<'a, Self::ArgType>,
+    ) -> NeonResult<Self> {
+        let mut borrowed = BridgeHandleRef::<PublicKey>::borrow(cx, foreign)?;
+        let copied = **BridgeHandleRef::<PublicKey>::load_from(&mut borrowed);
+        Ok(IdentityKey::new(copied))
+    }
+
+    #[cfg(feature = "metadata")]
+    fn register_ts_ffi_type(ctx: &mut TsMetadataContext) -> String {
+        <BridgeHandleRef<PublicKey> as AsyncArgTypeInfo<'static>>::register_ts_ffi_type(ctx)
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceArgConverter for IdentityKey {
+    fn register_ts_arg_converter(_ctx: &mut TsMetadataContext) -> TsArgConverter {
+        TsArgConverter {
+            nice_type: "EcKeys.PublicKey".to_owned(),
+            ffi_type: "Wrapper<PublicKey>".to_owned(),
+            converter_function: "identity".to_string(),
+        }
+    }
+}
+
 impl<'a> ResultTypeInfo<'a> for IdentityKey {
     type ResultType = <PublicKey as ResultTypeInfo<'a>>::ResultType;
 
@@ -2781,6 +2810,37 @@ impl<'a> ResultTypeInfo<'a>
     register_ts_ffi_type!("CheckSvr2CredentialsResponse");
 }
 
+impl<'a> ResultTypeInfo<'a> for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    type ResultType = JsValue;
+    fn convert_into(self, cx: &mut Cx<'a>) -> JsResult<'a, Self::ResultType> {
+        match self {
+            Self::Matched => Ok(cx.null().upcast()),
+            Self::NewKey(identity_key) => Ok(identity_key.convert_into(cx)?.upcast()),
+            Self::AccountNotFound => Ok(cx.string("notFound").upcast()),
+        }
+    }
+    #[cfg(feature = "metadata")]
+    fn register_ts_ffi_type(ctx: &mut TsMetadataContext) -> String {
+        format!(
+            "({}|'notFound'|null)",
+            <PublicKey as ResultTypeInfo<'a>>::register_ts_ffi_type(ctx)
+        )
+    }
+}
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
+    fn register_ts_result_converter(ctx: &mut TsMetadataContext) -> TsReturnConverter {
+        TsReturnConverter {
+            nice_type: format!(
+                "({}|'notFound'|null)",
+                <IdentityKey as NiceResultConverter>::register_ts_nice_type(ctx)
+            ),
+            ffi_type: Self::register_ts_ffi_type(ctx),
+            converter_function: "identityKeyOutcomeConverter".to_owned(),
+        }
+    }
+}
+
 impl<'a, T: SignalNodeError> ResultTypeInfo<'a> for crate::support::BridgedError<T> {
     type ResultType = JsValue;
 
@@ -3101,6 +3161,25 @@ impl NiceResultConverter for crate::net::chat::DeleteBackupMediaStream {
             .to_owned(),
             ffi_type: "Native.DeleteBackupMediaStream".to_owned(),
             converter_function: "deleteBackupMediaStreamConverter".to_owned(),
+        }
+    }
+}
+
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for crate::net::chat::CheckIdentityKeysStream {
+    fn register_ts_result_converter(_ctx: &mut TsMetadataContext) -> TsReturnConverter {
+        TsReturnConverter {
+            nice_type: concat!(
+                "(",
+                "(asyncContext: TokioAsyncContext)",
+                // Note that we delay converting this to a nice type for TS module dependency cycle
+                // reasons.
+                "=> ReadableStream<Native.ReturnFfiBridgeCheckIdentityKeysItem>",
+                ")"
+            )
+            .to_owned(),
+            ffi_type: "Native.CheckIdentityKeysStream".to_owned(),
+            converter_function: "checkIdentityKeysStreamConverter".to_owned(),
         }
     }
 }

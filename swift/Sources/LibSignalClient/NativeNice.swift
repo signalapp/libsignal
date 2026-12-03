@@ -233,6 +233,33 @@ extension SignalBorrowedSliceOfConstPointerSessionRecord: SignalBorrowedSliceOf 
 
 }
 
+extension SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg: SignalBorrowedSliceOf {
+
+    typealias Element = SignalBridgeCheckIdentityKeysInputFfiArg
+
+    init(
+        generic_base: SignalType_ConstPointer_SignalBridgeCheckIdentityKeysInputFfiArg?,
+        generic_length: size_t,
+    ) {
+        self.init(
+            base: generic_base,
+            length: generic_length,
+
+        )
+    }
+
+    var generic_base: SignalType_ConstPointer_SignalBridgeCheckIdentityKeysInputFfiArg? {
+        get { self.base }
+        set { base = newValue }
+    }
+
+    var generic_length: size_t {
+        get { self.length }
+        set { length = newValue }
+    }
+
+}
+
 extension SignalBorrowedSliceOfBridgeCopyBackupMediaItemFfiArg: SignalBorrowedSliceOf {
 
     typealias Element = SignalBridgeCopyBackupMediaItemFfiArg
@@ -1874,6 +1901,43 @@ extension SignalCPromiseBridgeWebAuthnCreateParametersFfiResult: SignalCPromise 
 
 }
 
+extension SignalCPromiseCheckIdentityKeysNextChunkFfiResult: SignalCPromise {
+
+    typealias Result = SignalCheckIdentityKeysNextChunkFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalCheckIdentityKeysNextChunkFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseCopyBackupMediaNextChunkFfiResult: SignalCPromise {
 
     typealias Result = SignalCopyBackupMediaNextChunkFfiResult
@@ -2997,6 +3061,40 @@ extension SignalOwnedBufferOfMaxAlignedPairOfu64u64: SignalOwnedBufferOfMaxAlign
     }
 
     var generic_base: SignalType_MutPointer_SignalPairOfu64u64? {
+        get { self.base }
+        set { base = newValue }
+    }
+
+    var generic_length: size_t {
+        get { self.length }
+        set { length = newValue }
+    }
+
+    var generic_size_bytes: size_t {
+        get { self.size_bytes }
+        set { size_bytes = newValue }
+    }
+
+}
+
+extension SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult: SignalOwnedBufferOfMaxAligned {
+
+    typealias Element = SignalBridgeCheckIdentityKeysItemFfiResult
+
+    init(
+        generic_base: SignalType_MutPointer_SignalBridgeCheckIdentityKeysItemFfiResult?,
+        generic_length: size_t,
+        generic_size_bytes: size_t,
+    ) {
+        self.init(
+            base: generic_base,
+            length: generic_length,
+            size_bytes: generic_size_bytes,
+
+        )
+    }
+
+    var generic_base: SignalType_MutPointer_SignalBridgeCheckIdentityKeysItemFfiResult? {
         get { self.base }
         set { base = newValue }
     }
@@ -4270,6 +4368,23 @@ internal enum BridgeChallengeAnswer {
 
 */
 
+internal struct BridgeCheckIdentityKeysInput {
+    var target: ServiceId
+    var identityKey: IdentityKey
+
+}
+
+/*
+// CheckIdentityKeysItem
+
+internal struct BridgeCheckIdentityKeysItem {
+    var target: ServiceId
+    var outcome: CheckIdentityKeysItem.Outcome
+
+}
+
+*/
+
 internal struct BridgeConfirmedMfaKey {
     var id: Int32
     var metadata: BridgeConfirmedMfaKeyMetadata
@@ -4426,6 +4541,12 @@ internal struct ChargeFailure {
 }
 
 */
+
+internal struct CheckIdentityKeysNextChunk {
+    var chunk: [CheckIdentityKeysItem]
+    var termination: BulkPolledStreamTermination?
+
+}
 
 internal struct CopyBackupMediaNextChunk {
     var chunk: [BridgeCopyBackupMediaOutcome]
@@ -4929,6 +5050,21 @@ internal enum DerivedReturnConverterBridgeAccountIdentity: NiceReturnConverter {
     }
 }
 
+internal enum DerivedReturnConverterBridgeCheckIdentityKeysItem: NiceReturnConverter {
+    typealias NiceReturn = CheckIdentityKeysItem
+    typealias FfiReturn = SignalBridgeCheckIdentityKeysItemFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalBridgeCheckIdentityKeysItemFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let target = Result { try ServiceIdConverter.convertReturn(consuming: ffiValue.target) }
+        let outcome = Result { try CheckIdentityKeysItem.Outcome.Converter.convertReturn(consuming: ffiValue.outcome) }
+
+        return CheckIdentityKeysItem(target: try target.get(), outcome: try outcome.get())
+    }
+}
+
 internal enum DerivedReturnConverterBridgeConfirmedMfaKey: NiceReturnConverter {
     typealias NiceReturn = BridgeConfirmedMfaKey
     typealias FfiReturn = SignalBridgeConfirmedMfaKeyFfiResult
@@ -5263,6 +5399,28 @@ internal enum DerivedReturnConverterChargeFailure: NiceReturnConverter {
             outcomeReason: try outcome_reason.get(),
             outcomeType: try outcome_type.get()
         )
+    }
+}
+
+internal enum DerivedReturnConverterCheckIdentityKeysNextChunk: NiceReturnConverter {
+    typealias NiceReturn = CheckIdentityKeysNextChunk
+    typealias FfiReturn = SignalCheckIdentityKeysNextChunkFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCheckIdentityKeysNextChunkFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let chunk = Result {
+            try ArrayReturnConverter<
+                DerivedReturnConverterBridgeCheckIdentityKeysItem,
+                SignalOwnedBufferOfMaxAlignedBridgeCheckIdentityKeysItemFfiResult
+            >.convertReturn(consuming: ffiValue.chunk)
+        }
+        let termination = Result {
+            try BulkPolledStreamTerminationConverter.convertReturn(consuming: ffiValue.termination)
+        }
+
+        return CheckIdentityKeysNextChunk(chunk: try chunk.get(), termination: try termination.get())
     }
 }
 
@@ -5995,6 +6153,59 @@ internal enum DerivedArgConverterBridgeChallengeAnswer: NiceArgConverter {
             }
 
         }
+    }
+}
+
+internal enum DerivedArgConverterBridgeCheckIdentityKeysInput: NiceArgConverter {
+    typealias NiceArg = BridgeCheckIdentityKeysInput
+    typealias FfiArg = SignalBridgeCheckIdentityKeysInputFfiArg
+
+    typealias KeepAlive = (ServiceIdConverter.KeepAlive?, IdentityKeyByValueArgConverter.KeepAlive?, )
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        let target = niceArg.target
+        let identity_key = niceArg.identityKey
+
+        let (target_ffi, target_keepalive):
+            (
+                ServiceIdConverter.FfiArg,
+                ServiceIdConverter.KeepAlive?,
+            ) = ServiceIdConverter.convertArg(target)
+        let (identity_key_ffi, identity_key_keepalive):
+            (
+                IdentityKeyByValueArgConverter.FfiArg,
+                IdentityKeyByValueArgConverter.KeepAlive?,
+            ) = IdentityKeyByValueArgConverter.convertArg(identity_key)
+
+        let ffiStructArg = FfiArg(target: target_ffi, identity_key: identity_key_ffi, )
+        let ffiStructKeepAlive: (ServiceIdConverter.KeepAlive?, IdentityKeyByValueArgConverter.KeepAlive?, )? =
+            (target_keepalive != nil || identity_key_keepalive != nil || false)
+            ? (target_keepalive, identity_key_keepalive,)
+            : nil
+
+        return (ffiStructArg, ffiStructKeepAlive)
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        let target = niceArg.target
+        let identity_key = niceArg.identityKey
+
+        return try ServiceIdConverter.convertArgBorrowed(target) {
+            ffi_target in
+            return try IdentityKeyByValueArgConverter.convertArgBorrowed(identity_key) {
+                ffi_identity_key in
+
+                return try niceThunk(
+                    FfiArg(
+                        target: ffi_target,
+                        identity_key: ffi_identity_key,
+                    )
+                )
+
+            }
+        }
+
     }
 }
 
@@ -8677,6 +8888,26 @@ internal enum NativeNice {
         }
 
     }
+    internal static func CheckIdentityKeysStream_next(
+        asyncContext: TokioAsyncContext,
+        stream: CheckIdentityKeysStream,
+    ) async throws -> CheckIdentityKeysNextChunk {
+        let rawOutput: DerivedReturnConverterCheckIdentityKeysNextChunk.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerCheckIdentityKeysStream, CheckIdentityKeysStream>
+                    .convertArgBorrowed(stream) { streamFfi in
+                        SignalFfi.signal_check_identity_keys_stream_next(
+                            promiseFfi,
+                            asyncContextFfi.const(),
+                            streamFfi,
+                        )
+                    }
+            }
+        return try DerivedReturnConverterCheckIdentityKeysNextChunk.convertReturn(consuming: rawOutput)
+
+    }
     internal static func CopyBackupMediaStream_next(
         asyncContext: TokioAsyncContext,
         stream: CopyBackupMediaStream,
@@ -9394,6 +9625,32 @@ internal enum NativeNice {
                     }
             }
         return try VoidConverter.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_check_identity_keys(
+        chat: UnauthenticatedChatConnection,
+        items: [BridgeCheckIdentityKeysInput],
+    ) throws -> CheckIdentityKeysStream {
+        try BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+            .convertArgBorrowed(chat) { chatFfi in
+                try ArrayArgConverter<
+                    DerivedArgConverterBridgeCheckIdentityKeysInput,
+                    SignalBorrowedSliceOfBridgeCheckIdentityKeysInputFfiArg
+                >.convertArgBorrowed(items) { itemsFfi in
+                    var rawOutput = BridgeHandleConverter<
+                        SignalMutPointerCheckIdentityKeysStream, CheckIdentityKeysStream
+                    >.emptyFfiReturn()
+                    try checkError(
+                        SignalFfi.signal_unauthenticated_chat_connection_check_identity_keys(
+                            &rawOutput,
+                            chatFfi,
+                            itemsFfi,
+                        )
+                    )
+                    return try BridgeHandleConverter<SignalMutPointerCheckIdentityKeysStream, CheckIdentityKeysStream>
+                        .convertReturn(consuming: rawOutput)
+                }
+            }
 
     }
     internal static func UnauthenticatedChatConnection_check_svr_credentials(

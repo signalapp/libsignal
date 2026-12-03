@@ -11,6 +11,25 @@ public enum DeviceSpecifier: Sendable {
     case specificDevice(DeviceId)
 }
 
+/// The result of ``UnauthKeysService/checkIdentityKeys(_:)``.
+public struct CheckIdentityKeysItem: Sendable, Equatable {
+    public var target: ServiceId
+    public var outcome: Outcome
+    public init(target: ServiceId, outcome: Outcome) {
+        self.target = target
+        self.outcome = outcome
+    }
+
+    public enum Outcome: Sendable, Equatable {
+        /// The provided identity key matches the server's view.
+        case matched
+        /// The provided key did not match, this is the up-to-date key.
+        case newKey(IdentityKey)
+        /// The target service ID does not exist (possibly a user that is no longer registered)
+        case notFound
+    }
+}
+
 public protocol UnauthKeysService: Sendable {
     /// Fetch the prekeys for a given target user
     ///
@@ -30,6 +49,16 @@ public protocol UnauthKeysService: Sendable {
         IdentityKey,
         [PreKeyBundle]
     )
+
+    /// Batch-checks the identity keys of the given target service IDs.
+    ///
+    /// The operation is not atomic and responses may be returned as the server completes individual
+    /// checks. The stream may be terminated at any time with the standard Signal network errors. If
+    /// an error is encountered, not all requests may be reflected in the responses. However, there
+    /// is no need to retry the items that did receive a response.
+    func checkIdentityKeys(
+        _ entries: some Sequence<(ServiceId, IdentityKey)>
+    ) throws -> ColdAsyncStream<CheckIdentityKeysItem>
 }
 
 extension UnauthenticatedChatConnection: UnauthKeysService {
@@ -68,8 +97,55 @@ extension UnauthenticatedChatConnection: UnauthKeysService {
             )
         }
     }
+
+    public func checkIdentityKeys(
+        _ entries: some Sequence<(ServiceId, IdentityKey)>
+    ) throws -> ColdAsyncStream<CheckIdentityKeysItem> {
+        let stream = try NativeNice.UnauthenticatedChatConnection_check_identity_keys(
+            chat: self,
+            items: entries.map { .init(target: $0.0, identityKey: $0.1) }
+        )
+
+        return ColdAsyncStream(
+            asyncContext: self.tokioAsyncContext,
+            stream: stream,
+            pull: NativeNice.CheckIdentityKeysStream_next,
+            convert: { ($0.chunk, $0.termination) },
+            cancel: signal_check_identity_keys_stream_cancel,
+        )
+    }
 }
 
 extension UnauthServiceSelector where Self == UnauthServiceSelectorHelper<any UnauthKeysService> {
     public static var keys: Self { .init() }
+}
+
+internal class CheckIdentityKeysStream: NativeHandleOwner<SignalMutPointerCheckIdentityKeysStream> {
+    override class func destroyNativeHandle(
+        _ handle: NonNull<SignalMutPointerCheckIdentityKeysStream>
+    ) -> SignalFfiErrorRef? {
+        signal_check_identity_keys_stream_destroy(handle.pointer)
+    }
+}
+
+extension SignalMutPointerCheckIdentityKeysStream: SignalMutPointer {
+    public typealias ConstPointer = SignalConstPointerCheckIdentityKeysStream
+
+    public init(untyped: OpaquePointer?) {
+        self.init(raw: untyped)
+    }
+
+    public func toOpaque() -> OpaquePointer? {
+        self.raw
+    }
+
+    public func const() -> SignalConstPointerCheckIdentityKeysStream {
+        .init(raw: self.raw)
+    }
+
+}
+extension SignalConstPointerCheckIdentityKeysStream: SignalConstPointer {
+    public func toOpaque() -> OpaquePointer? {
+        self.raw
+    }
 }
