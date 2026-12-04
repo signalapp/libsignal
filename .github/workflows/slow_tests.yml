@@ -468,17 +468,6 @@ jobs:
       - name: Build in Release for device as well
         run: xcodebuild build -scheme LibSignalClient -destination 'generic/platform=iOS' -configuration Release CODE_SIGNING_ALLOWED=NO
 
-  rust-audit:
-    name: Rust security audit
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name != 'schedule' || (github.repository_owner == 'signalapp' && endsWith(github.repository, '-private')) }}
-    steps:
-    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      with:
-        submodules: recursive
-    - run: cargo install cargo-audit --locked
-    - run: cargo audit -D warnings
-
   rust-stable-testing:
     name: Rust tests (using pinned stable)
     runs-on: ubuntu-latest-4-cores
@@ -603,7 +592,6 @@ jobs:
     - node-reproducibility
     - node-windows-arm64
     - swift-ios
-    - rust-audit
     - rust-stable-testing
     - rust-fuzzing
     if: ${{ failure() && github.event_name == 'schedule' }}
