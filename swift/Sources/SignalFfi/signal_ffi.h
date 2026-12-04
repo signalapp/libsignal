@@ -5464,6 +5464,11 @@ SignalFfiError* signal_avatar_cdn_url_validation_config_new(
   SignalMutPointerAvatarCdnUrlValidationConfig* out,
   SignalBorrowedSliceOfCStringPtr valid_url_prefixes
 );
+SignalFfiError* signal_avatar_cdn_url_validation_config_validate_url(
+  bool* out,
+  SignalConstPointerAvatarCdnUrlValidationConfig config,
+  const int8_t* url
+);
 SignalFfiError* signal_avatar_upload_credential_check_valid_contents(
   SignalBorrowedBuffer credential_bytes
 );

@@ -3565,6 +3565,21 @@ public object NativeNice {
       .AvatarCdnUrlValidationConfig(ffiOut)
   }
 
+  public fun AvatarCdnUrlValidationConfig_validate_url(
+    config: org.signal.libsignal.net.AvatarCdnUrlValidationConfig,
+    url: String,
+  ): Boolean {
+    val ffi_config = identity(config)
+    val ffi_url = identity(url)
+    val ffiOut =
+      Native.AvatarCdnUrlValidationConfig_validate_url(
+        ffi_config,
+        ffi_url,
+      )
+
+    return identity(ffiOut)
+  }
+
   public fun CheckIdentityKeysStream_next(
     asyncCtx: TokioAsyncContext,
     stream: org.signal.libsignal.net.internal.CheckIdentityKeysStream,

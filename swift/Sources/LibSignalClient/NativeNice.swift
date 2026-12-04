@@ -8828,6 +8828,26 @@ internal enum NativeNice {
         }
 
     }
+    internal static func AvatarCdnUrlValidationConfig_validate_url(
+        config: AvatarCdnUrlValidationConfig,
+        url: String,
+    ) throws -> Bool {
+        try BridgeHandleRefConverter<SignalMutPointerAvatarCdnUrlValidationConfig, AvatarCdnUrlValidationConfig>
+            .convertArgBorrowed(config) { configFfi in
+                try StringConverter.convertArgBorrowed(url) { urlFfi in
+                    var rawOutput = IdentityResultConverter<Bool>.emptyFfiReturn()
+                    try checkError(
+                        SignalFfi.signal_avatar_cdn_url_validation_config_validate_url(
+                            &rawOutput,
+                            configFfi,
+                            urlFfi,
+                        )
+                    )
+                    return try IdentityResultConverter<Bool>.convertReturn(consuming: rawOutput)
+                }
+            }
+
+    }
     internal static func BackupJsonExporter_ExportFrames(
         exporter: BackupJsonExporter,
         frames: Data,
