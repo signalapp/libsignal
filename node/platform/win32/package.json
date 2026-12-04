@@ -1,6 +1,6 @@
 {
   "name": "@signalapp/libsignal-client-win32",
-  "version": "0.109.1",
+  "version": "0.109.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/signalapp/libsignal.git"

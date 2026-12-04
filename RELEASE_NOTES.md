@@ -1,3 +1,2 @@
-v0.109.1
+v0.109.2
 
-- Added AvatarCdnUrlValidationConfig.validateUrl()
