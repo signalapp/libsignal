@@ -156,6 +156,13 @@ public class AvatarCdnUrlValidationConfig internal constructor(
       NativeNice.AvatarCdnUrlValidationConfig_new(validUrlPrefixes = validUrlPrefixes)
   }
 
+  /**
+   * Validate whether `url` is valid against this configuration.
+   *
+   * @return `true` if the `url` is valid, and `false` otherwise.
+   */
+  public fun validateUrl(url: String): Boolean = NativeNice.AvatarCdnUrlValidationConfig_validate_url(this, url)
+
   protected override fun release(nativeHandle: ObjectHandle) {
     Native.AvatarCdnUrlValidationConfig_Destroy(nativeHandle)
   }

@@ -791,6 +791,44 @@ fn test_max_archived_sessions_cap() {
     );
 }
 
+/// A session the peer initiated and is still sending on can be evicted from
+/// the receiver's archive. The peer's next message on it fails to decrypt;
+/// once the peer archives that session, its next send starts a new one.
+#[test]
+fn test_peer_active_session_evicted_from_archive() {
+    const MAX_ARCHIVED_SESSIONS: usize = 3;
+
+    let mut w = TahiniWorld::new_no_session();
+
+    // Bob initiates. His session stays unacknowledged: Alice never replies on it.
+    w.send_b_to_a("b initiates");
+    assert_eq!(w.deliver_to_a().expect("delivered"), b"b initiates");
+
+    // Alice resets and initiates MAX_ARCHIVED_SESSIONS sessions of her own,
+    // resetting after each. None of her messages reach Bob.
+    w.archive_active_a();
+    for i in 0..MAX_ARCHIVED_SESSIONS {
+        w.send_a_to_b(&format!("a initiates {i}"));
+        w.archive_active_a();
+    }
+    assert_eq!(
+        w.session_record_for_b().archived_session_count(),
+        MAX_ARCHIVED_SESSIONS
+    );
+
+    // Bob is still on his original session, which Alice no longer holds. His
+    // message names the one-time pre-key Alice consumed on first receipt.
+    w.send_b_to_a("b on evicted session");
+    assert_matches!(
+        w.try_deliver_to_a(),
+        Some(Err(SignalProtocolError::InvalidPreKeyId))
+    );
+
+    w.archive_active_b();
+    w.send_b_to_a("b after reset");
+    assert_eq!(w.deliver_to_a().expect("delivered"), b"b after reset");
+}
+
 /// A second PreKey message with the same base key (replay or duplicate)
 /// should not create a new session — the dedup check in `process_prekey_impl`
 /// (`find_session_by_id`) short-circuits.

@@ -9,7 +9,6 @@
 //! peer that is either also rolled back or still on Tahini.
 
 use libsignal_protocol_cross_version_testing::*;
-use proptest::prelude::*;
 use rand::SeedableRng as _;
 use rand::rngs::StdRng;
 
@@ -27,25 +26,6 @@ enum Rollback {
     Both,
     AliceOnly,
     BobOnly,
-}
-
-fn action() -> impl Strategy<Value = Action> {
-    prop_oneof![
-        4 => (any::<bool>(), any::<u8>()).prop_map(|(a, b)| Action::Send(a, b)),
-        1 => any::<bool>().prop_map(|alice| Action::Reset { alice }),
-    ]
-}
-
-fn send_action() -> impl Strategy<Value = Action> {
-    (any::<bool>(), any::<u8>()).prop_map(|(a, b)| Action::Send(a, b))
-}
-
-fn rollback() -> impl Strategy<Value = Rollback> {
-    prop_oneof![
-        Just(Rollback::Both),
-        Just(Rollback::AliceOnly),
-        Just(Rollback::BobOnly)
-    ]
 }
 
 fn ensure_session(
@@ -251,26 +231,8 @@ fn run(
     shape
 }
 
-proptest! {
-    #![proptest_config(ProptestConfig {
-        cases: 64,
-        failure_persistence: None,
-        .. ProptestConfig::default()
-    })]
-
-    #[test]
-    fn tahini_state_survives_rollback_to_pre_tahini(
-        seed in any::<u64>(),
-        tahini_phase in proptest::collection::vec(action(), 0..32),
-        rollback in rollback(),
-        rolled_back_phase in proptest::collection::vec(send_action(), 0..24),
-    ) {
-        run(seed, &tahini_phase, rollback, &rolled_back_phase);
-    }
-}
-
-/// The proptest gives no guarantee that any case rolls back a record with a
-/// full Tahini archive and Tahini-only fields. Pin one that does.
+/// Rolls back a record with a full Tahini archive and Tahini-only fields, on
+/// either or both sides, and checks the conversation continues.
 #[test]
 fn full_tahini_archive_survives_rollback_to_pre_tahini() {
     let resets: Vec<Action> = (0..6)

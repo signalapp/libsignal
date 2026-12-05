@@ -5464,6 +5464,11 @@ SignalFfiError* signal_avatar_cdn_url_validation_config_new(
   SignalMutPointerAvatarCdnUrlValidationConfig* out,
   SignalBorrowedSliceOfCStringPtr valid_url_prefixes
 );
+SignalFfiError* signal_avatar_cdn_url_validation_config_validate_url(
+  bool* out,
+  SignalConstPointerAvatarCdnUrlValidationConfig config,
+  const int8_t* url
+);
 SignalFfiError* signal_avatar_upload_credential_check_valid_contents(
   SignalBorrowedBuffer credential_bytes
 );
@@ -6177,7 +6182,7 @@ SignalFfiError* signal_expiring_profile_key_credential_get_expiration_time(
 SignalFfiError* signal_expiring_profile_key_credential_response_check_valid_contents(
   SignalBorrowedBuffer buffer
 );
-void signal_ffi_version_0_109_0(void);
+void signal_ffi_version_0_109_1(void);
 SignalFfiError* signal_fingerprint_clone(
   SignalMutPointerFingerprint* new_obj,
   SignalConstPointerFingerprint obj

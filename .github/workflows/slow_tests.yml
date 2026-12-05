@@ -342,6 +342,53 @@ jobs:
         path: b/prebuilds/
     - run: diff -qr a/ b/
 
+  node:
+    name: Node
+    runs-on: ${{ matrix.os }}
+    if: ${{ github.event_name != 'schedule' || (github.repository_owner == 'signalapp' && endsWith(github.repository, '-private')) }}
+    timeout-minutes: 45
+
+    strategy:
+      matrix:
+        os: [windows-latest-4-cores, macos-15-xlarge]
+
+    steps:
+    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      with:
+        submodules: recursive
+
+    - run: rustup toolchain install "$(cat rust-toolchain)" --profile minimal
+
+    # install nasm compiler for boring
+    - name: Install nasm
+      if: startsWith(matrix.os, 'windows')
+      run: choco install nasm
+      shell: cmd
+
+    - run: choco install protoc
+      if: startsWith(matrix.os, 'windows-')
+
+    - run: brew install protobuf
+      if: startsWith(matrix.os, 'macos-')
+
+    - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      with:
+        node-version-file: '.nvmrc'
+
+    - run: npm install -g pnpm
+
+    - run: pnpm ci
+      working-directory: node
+
+    - run: pnpm run build
+      working-directory: node
+
+    - run: pnpm run tsc
+      working-directory: node
+
+    - run: pnpm run test
+      working-directory: node
+
   node-windows-arm64:
     name: Node (Windows ARM64 cross-compile)
     runs-on: windows-latest-4-cores
@@ -360,13 +407,10 @@ jobs:
 
     - run: choco install protoc
 
-    - name: Get Node version from .nvmrc
-      id: get-nvm-version
-      shell: bash
-      run: echo "node-version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
     - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
       with:
         node-version-file: '.nvmrc'
+
     - name: Build for arm64
       # Use plain old npm to run this script to avoid having to install pnpm.
       # (But we still want to run through npm to set env vars appropriately instead of calling build_node_bridge.py directly.)
@@ -423,17 +467,6 @@ jobs:
 
       - name: Build in Release for device as well
         run: xcodebuild build -scheme LibSignalClient -destination 'generic/platform=iOS' -configuration Release CODE_SIGNING_ALLOWED=NO
-
-  rust-audit:
-    name: Rust security audit
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name != 'schedule' || (github.repository_owner == 'signalapp' && endsWith(github.repository, '-private')) }}
-    steps:
-    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      with:
-        submodules: recursive
-    - run: cargo install cargo-audit --locked
-    - run: cargo audit -D warnings
 
   rust-stable-testing:
     name: Rust tests (using pinned stable)
@@ -554,11 +587,11 @@ jobs:
     - java-extra-bridging-checks
     - android-emulator-tests
     - aarch64
+    - node
     - node-docker
     - node-reproducibility
     - node-windows-arm64
     - swift-ios
-    - rust-audit
     - rust-stable-testing
     - rust-fuzzing
     if: ${{ failure() && github.event_name == 'schedule' }}

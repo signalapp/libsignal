@@ -12,7 +12,7 @@ use std::sync::Arc;
 use boring_signal::ssl::SslVersion;
 use const_str::{hex, ip_addr};
 use http::HeaderValue;
-use libsignal_keytrans::{DeploymentMode, PublicConfig, VerifyingKey, VerifyingKeys, VrfPublicKey};
+use libsignal_keytrans::{AuditorKeys, PublicConfig, VerifyingKey, VrfPublicKey};
 use libsignal_net_infra::certs::RootCertificates;
 use libsignal_net_infra::dns::lookup_result::LookupResult;
 use libsignal_net_infra::host::Host;
@@ -762,7 +762,7 @@ impl From<KeyTransConfig> for PublicConfig {
             .map(|bytes| VerifyingKey::from_bytes(bytes).expect("valid auditor key material"));
         let vrf_key = VrfPublicKey::try_from(*vrf_key_material).expect("valid VRF key material");
         Self {
-            mode: DeploymentMode::ThirdPartyAuditing(VerifyingKeys::new(auditor_keys)),
+            auditor_keys: AuditorKeys::new(auditor_keys),
             signature_key,
             vrf_key,
         }

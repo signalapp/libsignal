@@ -12,8 +12,6 @@ v0.108.4
 v0.108.5
 v0.108.7
 v0.109.0
+v0.109.1
 
-- zkgroup: `BackupAuthCredentialRequestContext.receive()` now takes the expected `BackupCredentialType` and rejects a response issued with a different type.
-
-- Typed APIs:
-  - UnauthKeysService.checkIdentityKeys
+- Added AvatarCdnUrlValidationConfig.validateUrl()

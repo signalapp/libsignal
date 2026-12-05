@@ -132,6 +132,13 @@ public class AvatarCdnUrlValidationConfig: NativeHandleOwner<SignalMutPointerAva
     ) -> SignalFfiErrorRef? {
         return signal_avatar_cdn_url_validation_config_destroy(handle.pointer)
     }
+
+    /// Validate whether `url` is valid against this configuration.
+    ///
+    /// - Returns: `true` if the `url` is valid, and `false` otherwise.
+    public func validate(url: String) -> Bool {
+        return try! NativeNice.AvatarCdnUrlValidationConfig_validate_url(config: self, url: url)
+    }
 }
 
 extension SignalMutPointerAvatarCdnUrlValidationConfig: SignalMutPointer {

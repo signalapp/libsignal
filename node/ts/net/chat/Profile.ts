@@ -6,6 +6,7 @@
 import type { Bytes } from '@signalapp/types';
 import type * as EcKeys from '../../EcKeys.js';
 import * as Native from '../../Native.js';
+import * as NativeNice from '../../NativeNice.js';
 
 export type BadgeId = string;
 export type PaymentAddress = Bytes;
@@ -39,6 +40,18 @@ export class AvatarCdnUrlValidationConfig {
     return AvatarCdnUrlValidationConfig._fromNativeHandle(
       Native.AvatarCdnUrlValidationConfig_new(validUrlPrefixes)
     );
+  }
+
+  /**
+   * Validate whether `url` is valid against this configuration.
+   *
+   * @returns `true` if the `url` is valid, and `false` otherwise.
+   */
+  public validateUrl(url: string): boolean {
+    return NativeNice.AvatarCdnUrlValidationConfig_validate_url({
+      config: this,
+      url,
+    });
   }
 }
 
