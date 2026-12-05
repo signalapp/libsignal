@@ -32,6 +32,6 @@ jobs:
       run: |
         mkdir -p "$HOME/bin"
         curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/e7d448ef7507c20fc4c88a95d0c448b848cd6127/scripts/download-actionlint.bash \
-          | bash -s -- 1.7.8 "$HOME/bin"
+          | bash -s -- 1.7.12 "$HOME/bin"
         echo "$HOME/bin" >> "$GITHUB_PATH"
     - run: actionlint

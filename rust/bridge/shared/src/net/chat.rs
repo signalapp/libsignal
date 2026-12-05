@@ -1885,3 +1885,11 @@ async fn CheckIdentityKeysStream_next(
 fn CheckIdentityKeysStream_cancel(stream: BridgeHandleRef<'_, CheckIdentityKeysStream>) {
     stream.cancel();
 }
+
+#[bridge_fn(nice = true)]
+fn AvatarCdnUrlValidationConfig_validate_url(
+    config: BridgeHandleRef<'_, AvatarCdnUrlValidationConfig>,
+    url: String,
+) -> bool {
+    config.validate_url(&url)
+}

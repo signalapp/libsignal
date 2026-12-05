@@ -2044,6 +2044,10 @@ type NativeFunctions = {
   AvatarCdnUrlValidationConfig_new: (
     valid_url_prefixes: Array<string>
   ) => AvatarCdnUrlValidationConfig;
+  AvatarCdnUrlValidationConfig_validate_url: (
+    config: Wrapper<AvatarCdnUrlValidationConfig>,
+    url: string
+  ) => boolean;
   AvatarUploadCredentialPresentation_CheckValidContents: (
     presentation_bytes: Bytes
   ) => void;
@@ -4724,6 +4728,7 @@ const {
   AuthenticatedChatConnection_start_mfa_verification,
   AuthenticatedChatConnection_start_web_authn_registration,
   AvatarCdnUrlValidationConfig_new,
+  AvatarCdnUrlValidationConfig_validate_url,
   AvatarUploadCredentialPresentation_CheckValidContents,
   AvatarUploadCredentialPresentation_GetCm,
   AvatarUploadCredentialPresentation_GetRedemptionTime,
@@ -5611,6 +5616,7 @@ export {
   AuthenticatedChatConnection_start_mfa_verification,
   AuthenticatedChatConnection_start_web_authn_registration,
   AvatarCdnUrlValidationConfig_new,
+  AvatarCdnUrlValidationConfig_validate_url,
   AvatarUploadCredentialPresentation_CheckValidContents,
   AvatarUploadCredentialPresentation_GetCm,
   AvatarUploadCredentialPresentation_GetRedemptionTime,

@@ -715,6 +715,12 @@ internal object Native {
   public external fun AvatarCdnUrlValidationConfig_new(validUrlPrefixes: Array<*>): ObjectHandle
 
   @JvmStatic
+  public external fun AvatarCdnUrlValidationConfig_validate_url(
+    config: SimpleOwner,
+    url: String,
+  ): Boolean
+
+  @JvmStatic
   @Throws(Exception::class)
   public external fun AvatarUploadCredentialPresentation_CheckValidContents(presentationBytes: ByteArray): Unit
 

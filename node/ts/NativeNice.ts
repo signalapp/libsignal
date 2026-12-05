@@ -4996,6 +4996,21 @@ export async function AuthenticatedChatConnection_start_web_authn_registration({
     )
   );
 }
+
+export function AvatarCdnUrlValidationConfig_validate_url({
+  config: config,
+  url: url,
+}: {
+  config: Native.Wrapper<Native.AvatarCdnUrlValidationConfig>;
+  url: string;
+}): boolean {
+  return identity(
+    Native.AvatarCdnUrlValidationConfig_validate_url(
+      identity(config),
+      identity(url)
+    )
+  );
+}
 export async function CheckIdentityKeysStream_next({
   asyncContext,
   abortSignal,
