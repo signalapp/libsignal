@@ -11,6 +11,7 @@ import * as Native from '../../Native.js';
 import BackupAuthCredentialRequest from './BackupAuthCredentialRequest.js';
 import BackupAuthCredentialResponse from './BackupAuthCredentialResponse.js';
 import BackupAuthCredential from './BackupAuthCredential.js';
+import BackupCredentialType from './BackupCredentialType.js';
 import GenericServerPublicParams from '../GenericServerPublicParams.js';
 import * as uuid from '../../uuid.js';
 
@@ -41,9 +42,17 @@ export default class BackupAuthCredentialRequestContext extends ByteArray {
     );
   }
 
+  /**
+   * Validates and unblinds a credential issued by the chat server.
+   *
+   * @param redemptionTime the redemption time the credential was requested for
+   * @param type the type of credential this context's backup ID was registered for
+   * @throws if the response is invalid, or was not issued for `redemptionTime` and `type`
+   */
   receive(
     response: BackupAuthCredentialResponse,
     redemptionTime: number,
+    type: BackupCredentialType,
     params: GenericServerPublicParams
   ): BackupAuthCredential {
     return new BackupAuthCredential(
@@ -51,6 +60,7 @@ export default class BackupAuthCredentialRequestContext extends ByteArray {
         this.contents,
         response.contents,
         redemptionTime,
+        type,
         params.contents
       )
     );

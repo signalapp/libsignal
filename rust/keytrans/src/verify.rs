@@ -19,9 +19,9 @@ use crate::proto::{
     MonitorResponse, ProofStep, TreeHead,
 };
 use crate::{
-    DeploymentMode, FullSearchResponse, LastTreeHead, MonitorContext, MonitorStateUpdate,
-    MonitoringData, PublicConfig, SearchContext, SearchStateUpdate, SlimSearchRequest, TreeRoot,
-    VerifiableTreeHead, guide, log, vrf,
+    FullSearchResponse, LastTreeHead, MonitorContext, MonitorStateUpdate, MonitoringData,
+    PublicConfig, SearchContext, SearchRange, SearchStateUpdate, SlimSearchRequest, TreeRoot,
+    TreeSize, VerifiableTreeHead, guide, log, vrf,
 };
 
 /// The range of allowed timestamp values relative to "now".
@@ -37,13 +37,6 @@ const ALLOWED_AUDITOR_TIMESTAMP_RANGE: &TimestampRange = &TimestampRange {
     max_ahead: Duration::from_secs(24 * 60 * 60),
 };
 const ENTRIES_MAX_BEHIND: u64 = 10_000_000;
-
-/// Upper bound on `tree_size` accepted from the server.
-///
-/// Tree math in [`crate::implicit`] and [`crate::log`] performs arithmetic
-/// like `2*(n-1)+1` that would overflow for `n > 2^63`. Bounding `tree_size`
-/// at `2^62` keeps all such arithmetic safely within `u64`.
-const MAX_TREE_SIZE: u64 = 1u64 << 62;
 
 #[derive(Clone, Debug, displaydoc::Display)]
 pub enum Error {
@@ -121,9 +114,9 @@ fn verify_tree_head_signature(
     head: &impl VerifiableTreeHead,
     root: &[u8; 32],
     verifying_key: &VerifyingKey,
-    maybe_auditor_key: Option<&VerifyingKey>,
+    auditor_key: &VerifyingKey,
 ) -> Result<()> {
-    let to_be_signed = head.to_signable_header(root, config, maybe_auditor_key);
+    let to_be_signed = head.to_signable_header(root, config, auditor_key);
     let signature = Signature::from_slice(head.signature_bytes())
         .map_err(|_| Error::BadData("signature has wrong size".to_string()))?;
     verifying_key
@@ -131,8 +124,8 @@ fn verify_tree_head_signature(
         .map_err(|_| Error::VerificationFailed("failed to verify tree head signature".to_string()))
 }
 
-/// Checks that a FullTreeHead structure is valid. It stores the tree head for
-/// later requests if it succeeds.
+/// Checks that a FullTreeHead structure is valid, and returns the tree head for
+/// the caller to store.
 fn verify_full_tree_head(
     config: &PublicConfig,
     fth: &FullTreeHead,
@@ -143,6 +136,9 @@ fn verify_full_tree_head(
 ) -> Result<LastTreeHead> {
     let tree_head = get_proto_field(&fth.tree_head, "tree_head")?;
 
+    // Verify the consistency proofs against the last tree head and the last
+    // distinguished tree head that the client stored. If the client has not
+    // stored one yet, its proof must be empty.
     {
         let current_tree_head = (tree_head, &root);
         if let Some(verify) = check_consistency_metadata(
@@ -161,21 +157,17 @@ fn verify_full_tree_head(
         }
     }
 
-    // 2. Verify the signatures in TreeHead.signature.
+    // Verify the signatures in TreeHead.signature.
+    for (key, head) in &tree_head
+        .to_single_signature_tree_heads(&config.auditor_keys)
+        .ok_or(Error::BadData(
+            "server signatures are either missing or not available for all auditors".to_string(),
+        ))?
     {
-        for (key, head) in
-            &tree_head
-                .to_single_signature_tree_heads(config)
-                .ok_or(Error::BadData(
-                    "server signatures are either missing or not available for all auditors"
-                        .to_string(),
-                ))?
-        {
-            verify_tree_head_signature(config, head, &root, &config.signature_key, Some(key))?;
-        }
+        verify_tree_head_signature(config, head, &root, &config.signature_key, key)?;
     }
 
-    // 3. Verify that the timestamp in TreeHead is sufficiently recent.
+    // Verify that the timestamp in TreeHead is sufficiently recent.
     verify_timestamp(
         Qualifier::Server,
         tree_head.timestamp,
@@ -183,84 +175,72 @@ fn verify_full_tree_head(
         now,
     )?;
 
-    // 4. If third-party auditing is used, verify every auditor_tree_head with the
-    //    steps described in Section 11.2.
-    if let DeploymentMode::ThirdPartyAuditing(auditor_keys) = &config.mode {
-        let key_head_pairs = fth
-            .auditor_tree_heads(auditor_keys.iter())
+    // Verify every auditor_tree_head.
+    let key_head_pairs =
+        fth.auditor_tree_heads(config.auditor_keys.iter())
             .ok_or(Error::BadData(
                 "auditor tree heads are either missing or not available for all auditors"
                     .to_string(),
             ))?;
 
-        for (verifying_key, auditor_tree_head) in key_head_pairs.iter() {
-            let auditor_head = get_proto_field(&auditor_tree_head.tree_head, "tree_head")?;
+    for (verifying_key, auditor_tree_head) in key_head_pairs.iter() {
+        let auditor_head = get_proto_field(&auditor_tree_head.tree_head, "tree_head")?;
 
-            // 2. Verify that TreeHead.timestamp is sufficiently recent.
-            verify_timestamp(
-                Qualifier::Validator,
-                auditor_head.timestamp,
-                ALLOWED_AUDITOR_TIMESTAMP_RANGE,
-                now,
+        // Verify that its timestamp is sufficiently recent.
+        verify_timestamp(
+            Qualifier::Validator,
+            auditor_head.timestamp,
+            ALLOWED_AUDITOR_TIMESTAMP_RANGE,
+            now,
+        )?;
+
+        // Verify that its tree_size is sufficiently close to the most recent tree
+        // head from the service operator.
+        if auditor_head.tree_size > tree_head.tree_size {
+            return Err(Error::BadData(
+                "auditor tree head may not be further along than service tree head".to_string(),
+            ));
+        }
+        if tree_head.tree_size - auditor_head.tree_size > ENTRIES_MAX_BEHIND {
+            return Err(Error::BadData(
+                "auditor tree head is too far behind service tree head".to_string(),
+            ));
+        }
+        // Verify the consistency proof between this tree head and the most recent
+        // tree head from the service operator, and its signature.
+        if tree_head.tree_size > auditor_head.tree_size {
+            let auditor_root: &[u8; 32] =
+                get_proto_field(&auditor_tree_head.root_value, "root_value")?
+                    .as_slice()
+                    .try_into()
+                    .map_err(|_| Error::BadData("auditor tree head is malformed".to_string()))?;
+            let proof = get_hash_proof(&auditor_tree_head.consistency)?;
+            verify_consistency_proof(
+                auditor_head.tree_size,
+                tree_head.tree_size,
+                &proof,
+                auditor_root,
+                &root,
             )?;
-
-            // 3. Verify that TreeHead.tree_size is sufficiently close to the most
-            //    recent tree head from the service operator.
-            if auditor_head.tree_size > tree_head.tree_size {
+            verify_tree_head_signature(
+                config,
+                auditor_head,
+                auditor_root,
+                verifying_key,
+                verifying_key,
+            )?;
+        } else {
+            if !auditor_tree_head.consistency.is_empty() {
                 return Err(Error::BadData(
-                    "auditor tree head may not be further along than service tree head".to_string(),
+                    "consistency proof provided when not expected".to_string(),
                 ));
             }
-            if tree_head.tree_size - auditor_head.tree_size > ENTRIES_MAX_BEHIND {
+            if auditor_tree_head.root_value.is_some() {
                 return Err(Error::BadData(
-                    "auditor tree head is too far behind service tree head".to_string(),
+                    "explicit root value provided when not expected".to_string(),
                 ));
             }
-            // 4. Verify the consistency proof between this tree head and the most
-            //    recent tree head from the service operator.
-            // 1. Verify the signature in TreeHead.signature.
-            if tree_head.tree_size > auditor_head.tree_size {
-                let auditor_root: &[u8; 32] =
-                    get_proto_field(&auditor_tree_head.root_value, "root_value")?
-                        .as_slice()
-                        .try_into()
-                        .map_err(|_| {
-                            Error::BadData("auditor tree head is malformed".to_string())
-                        })?;
-                let proof = get_hash_proof(&auditor_tree_head.consistency)?;
-                verify_consistency_proof(
-                    auditor_head.tree_size,
-                    tree_head.tree_size,
-                    &proof,
-                    auditor_root,
-                    &root,
-                )?;
-                verify_tree_head_signature(
-                    config,
-                    auditor_head,
-                    auditor_root,
-                    verifying_key,
-                    Some(verifying_key),
-                )?;
-            } else {
-                if !auditor_tree_head.consistency.is_empty() {
-                    return Err(Error::BadData(
-                        "consistency proof provided when not expected".to_string(),
-                    ));
-                }
-                if auditor_tree_head.root_value.is_some() {
-                    return Err(Error::BadData(
-                        "explicit root value provided when not expected".to_string(),
-                    ));
-                }
-                verify_tree_head_signature(
-                    config,
-                    auditor_head,
-                    &root,
-                    verifying_key,
-                    Some(verifying_key),
-                )?;
-            }
+            verify_tree_head_signature(config, auditor_head, &root, verifying_key, verifying_key)?;
         }
     }
 
@@ -380,57 +360,6 @@ fn verify_timestamp(
     Ok(())
 }
 
-/// Checks that the provided FullTreeHead has a valid consistency proof relative
-/// to the provided distinguished head.
-pub fn verify_distinguished(
-    fth: &FullTreeHead,
-    last_tree_head: Option<&LastTreeHead>,
-    last_distinguished_tree_head: &LastTreeHead,
-) -> Result<()> {
-    let tree_size = get_proto_field(&fth.tree_head, "tree_head")?.tree_size;
-
-    if last_tree_head.is_none() {
-        return Ok(());
-    }
-    let root = match last_tree_head {
-        Some(LastTreeHead(tree_head, root)) if tree_head.tree_size == tree_size => root,
-        _ => {
-            return Err(Error::BadData(
-                "expected tree head not found in storage".to_string(),
-            ));
-        }
-    };
-
-    let LastTreeHead(
-        TreeHead {
-            tree_size: distinguished_size,
-            timestamp: _,
-            signatures: _,
-        },
-        distinguished_root,
-    ) = last_distinguished_tree_head;
-
-    // Handle special case when tree_size == distinguished_size.
-    if tree_size == *distinguished_size {
-        let result = if root == distinguished_root {
-            Ok(())
-        } else {
-            Err(Error::BadData(
-                "root hash does not match expected value".to_string(),
-            ))
-        };
-        return result;
-    }
-
-    Ok(verify_consistency_proof(
-        *distinguished_size,
-        tree_size,
-        &get_hash_proof(&fth.distinguished)?,
-        distinguished_root,
-        root,
-    )?)
-}
-
 fn evaluate_vrf_proof(
     proof: &[u8],
     vrf_key: &vrf::PublicKey,
@@ -473,25 +402,18 @@ fn verify_search_internal(
     };
     let search_proof = get_proto_field(&search, "search")?;
 
-    // Validate server-controlled tree parameters before any tree math, which
-    // would otherwise panic on out-of-range values.
-    if tree_size == 0 || tree_size > MAX_TREE_SIZE {
-        return Err(Error::VerificationFailed(
-            "tree_size out of range".to_string(),
-        ));
-    }
-    if search_proof.pos >= tree_size {
-        return Err(Error::VerificationFailed(
-            "search proof pos must be less than tree_size".to_string(),
-        ));
-    }
+    let tree_size = TreeSize::new(tree_size)
+        .ok_or_else(|| Error::VerificationFailed("tree_size out of range".to_string()))?;
+    let range = SearchRange::new(search_proof.pos, tree_size).ok_or_else(|| {
+        Error::VerificationFailed("search proof pos must be less than tree_size".to_string())
+    })?;
 
-    let guide = ProofGuide::new(version, search_proof.pos, tree_size);
+    let guide = ProofGuide::new(version, range);
 
     let mut i = 0;
     let mut leaves = HashMap::new();
     let mut steps = HashMap::new();
-    let result = guide.consume(|guide, next_id| {
+    let result = guide.consume(|next_id| {
         if i >= search_proof.steps.len() {
             return Err(Error::VerificationFailed(
                 "unexpected number of steps in search proof".to_string(),
@@ -499,7 +421,6 @@ fn verify_search_internal(
         }
         let step = &search_proof.steps[i];
         let prefix_proof = get_proto_field(&step.prefix, "prefix")?;
-        guide.insert(next_id, prefix_proof.counter);
 
         // Evaluate the prefix proof and combine it with the commitment to get
         // the value stored in the log.
@@ -513,7 +434,7 @@ fn verify_search_internal(
         steps.insert(next_id, step.clone());
 
         i += 1;
-        Ok::<(), Error>(())
+        Ok::<u32, Error>(prefix_proof.counter)
     })?;
 
     let root = {
@@ -526,7 +447,7 @@ fn verify_search_internal(
         let inclusion_proof = get_hash_proof(&search_proof.inclusion)?;
 
         let (ids, values) = into_sorted_pairs(leaves);
-        evaluate_batch_proof(&ids, tree_size, &values, &inclusion_proof)?
+        evaluate_batch_proof(&ids, tree_size.get(), &values, &inclusion_proof)?
     };
 
     // Verify commitment opening.
@@ -567,14 +488,16 @@ fn verify_search_internal(
     let size = if search_key == b"distinguished" {
         // Make sure we don't update monitoring data based on parts of the tree
         // that we don't intend to retain.
-        result_id + 1
+        TreeSize::new(result_id + 1).ok_or_else(|| {
+            Error::VerificationFailed("distinguished search result out of range".to_string())
+        })?
     } else {
         tree_size
     };
     let ver = get_proto_field(&result_step.prefix, "prefix")?.counter;
 
     let mut mdw = MonitoringDataWrapper::new(data);
-    if monitor || config.mode == DeploymentMode::ContactMonitoring {
+    if monitor {
         mdw.start_monitoring(&index, search_proof.pos, result_id, ver, monitor);
     }
     mdw.check_search_consistency(size, &index, search_proof.pos, result_id, ver, monitor)?;
@@ -621,13 +544,8 @@ pub fn verify_monitor<'a>(
     let tree_head = get_proto_field(&full_tree_head.tree_head, "tree_head")?;
     let tree_size = tree_head.tree_size;
 
-    // Validate server-controlled tree_size before any tree math, which would
-    // otherwise panic on out-of-range values.
-    if tree_size == 0 || tree_size > MAX_TREE_SIZE {
-        return Err(Error::VerificationFailed(
-            "tree_size out of range".to_string(),
-        ));
-    }
+    let tree_size = TreeSize::new(tree_size)
+        .ok_or_else(|| Error::VerificationFailed("tree_size out of range".to_string()))?;
 
     let MonitorContext {
         last_tree_head,
@@ -655,7 +573,7 @@ pub fn verify_monitor<'a>(
     } else {
         let (ids, values) = into_sorted_pairs(mpa.leaves);
 
-        evaluate_batch_proof(&ids, tree_size, &values, &inclusion_proof)?
+        evaluate_batch_proof(&ids, tree_size.get(), &values, &inclusion_proof)?
     };
 
     // Verify the tree head with the candidate root.
@@ -683,9 +601,15 @@ pub fn verify_monitor<'a>(
             // when monitoring the "distinguished" key, we need to make sure we
             // don't update monitoring data based on parts of the tree that we
             // don't intend to retain.
-            consistency.and_then(|consistency| consistency.last).ok_or(
+            let last = consistency.and_then(|consistency| consistency.last).ok_or(
                 Error::RequiredFieldMissing("consistency field when monitoring distinguished key"),
-            )?
+            )?;
+            // `consistency.last` comes straight off the request. Bounding it
+            // by `tree_size` cannot reject a legitimate client, since the
+            // trimmed size is never above the current one.
+            TreeSize::new(last)
+                .filter(|last| *last <= tree_size)
+                .ok_or_else(|| Error::BadData("consistency.last out of range".to_string()))?
         } else {
             tree_size
         };
@@ -706,7 +630,7 @@ pub fn verify_monitor<'a>(
 }
 
 struct MonitorProofAcc {
-    tree_size: u64,
+    tree_size: TreeSize,
     /// Map from position in the log to leaf hash.
     leaves: HashMap<u64, [u8; 32]>,
     /// For each MonitorProof struct processed, contains the map that needs to be
@@ -716,7 +640,7 @@ struct MonitorProofAcc {
 }
 
 impl MonitorProofAcc {
-    fn new(tree_size: u64) -> Self {
+    fn new(tree_size: TreeSize) -> Self {
         Self {
             tree_size,
             leaves: HashMap::new(),
@@ -736,8 +660,30 @@ impl MonitorProofAcc {
             "unable to process monitoring response for unknown search key".to_string(),
         ))?;
 
+        // Establish `full_monitoring_path`'s precondition, `data.pos <=
+        // key.entry_position < tree_size`. `tree_size` is not yet
+        // authenticated (`verify_full_tree_head` runs later), and `data.pos`
+        // comes from client storage.
+        //
+        // The checks are split by cause: a `tree_size` at or below `data.pos`
+        // means the server misbehaved (`VerificationFailed`), while an
+        // `entry_position` below `data.pos` means the caller's request
+        // disagrees with its own storage (`BadData`).
+        let range = SearchRange::new(data.pos, self.tree_size).ok_or_else(|| {
+            Error::VerificationFailed(
+                "monitored position is not below the reported tree size".to_string(),
+            )
+        })?;
+        if key.entry_position < data.pos {
+            return Err(Error::BadData(
+                "monitor key entry position precedes the stored start position".to_string(),
+            ));
+        }
+
         // Compute which entry in the log each proof is supposed to correspond to.
-        let entries = full_monitoring_path(key.entry_position, data.pos, self.tree_size);
+        let entries = full_monitoring_path(key.entry_position, range).ok_or_else(|| {
+            Error::VerificationFailed("monitored entry is outside the search range".to_string())
+        })?;
         if entries.len() != proof.steps.len() {
             return Err(Error::VerificationFailed(
                 "monitoring response is malformed: wrong number of proof steps".to_string(),
@@ -814,7 +760,7 @@ impl MonitoringDataWrapper {
 
     fn check_search_consistency(
         &mut self,
-        tree_size: u64,
+        tree_size: TreeSize,
         index: &[u8; 32],
         zero_pos: u64,
         ver_pos: u64,
@@ -845,8 +791,17 @@ impl MonitoringDataWrapper {
                 }
             }
             None => {
-                match monitoring_path(ver_pos, zero_pos, tree_size).find_map(|x| data.ptrs.get(&x))
-                {
+                let range = SearchRange::new(zero_pos, tree_size).ok_or_else(|| {
+                    Error::VerificationFailed(
+                        "stored position is not below the reported tree size".to_string(),
+                    )
+                })?;
+                let path = monitoring_path(ver_pos, range).ok_or_else(|| {
+                    Error::VerificationFailed(
+                        "search result is outside the monitored range".to_string(),
+                    )
+                })?;
+                match path.into_iter().find_map(|x| data.ptrs.get(&x)) {
                     Some(ver) => {
                         if *ver < version {
                             return Err(Error::VerificationFailed(
@@ -876,12 +831,14 @@ impl MonitoringDataWrapper {
     /// a set of ProofStep structures. It should only be called after
     /// verify_full_tree_head has succeeded to ensure that we don't store updated
     /// monitoring data tied to a tree head that isn't valid.
-    fn update(&mut self, tree_size: u64, entries: &HashMap<u64, ProofStep>) -> Result<()> {
+    fn update(&mut self, tree_size: TreeSize, entries: &HashMap<u64, ProofStep>) -> Result<()> {
         let Some(data) = self.inner.as_mut() else {
             return Ok(());
         };
 
-        let first_pos = data.pos;
+        let range = SearchRange::new(data.pos, tree_size)
+            .ok_or_else(|| Error::BadData("monitoring position beyond tree size".to_string()))?;
+
         let tree_mapping = VersionExtractor(entries);
 
         let mut ptrs = HashMap::with_capacity(data.ptrs.len());
@@ -889,7 +846,7 @@ impl MonitoringDataWrapper {
             .iter()
             .map(|(pos, ver)| {
                 // Find an updated (pos, ver) pair for each of the entries in data.ptrs
-                Self::find_updated_mapping((*pos, *ver), first_pos, tree_size, |position| {
+                Self::find_updated_mapping((*pos, *ver), range, |position| {
                     tree_mapping.get(position)
                 })
                 // If no updated pair is found - keep the existing one.
@@ -924,15 +881,17 @@ impl MonitoringDataWrapper {
     /// current.
     fn find_updated_mapping(
         stored_mapping: (u64, u32),
-        first_pos: u64,
-        tree_size: u64,
+        range: SearchRange,
         get_version_by_position: impl Fn(u64) -> Result<Option<u32>>,
     ) -> Result<Option<(u64, u32)>> {
         let (stored_pos, stored_ver) = stored_mapping;
+        let path = monitoring_path(stored_pos, range).ok_or_else(|| {
+            Error::BadData("stored monitoring position is outside the search range".to_string())
+        })?;
         let mut updated_mapping = None;
         // Bubbling up the monitoring path in search of the top-most position
         // where version is greater or equal to the stored version.
-        for intermediate_pos in monitoring_path(stored_pos, first_pos, tree_size) {
+        for intermediate_pos in path {
             match get_version_by_position(intermediate_pos)? {
                 None => break,
                 Some(new_version) if new_version < stored_ver => {
@@ -1001,6 +960,7 @@ mod test {
 
     use super::*;
     use crate::proto::PrefixProof;
+    use crate::{AuditorKeys, SingleSignatureTreeHead};
 
     const MAX_AHEAD: Duration = Duration::from_secs(42);
     const MAX_BEHIND: Duration = Duration::from_secs(42);
@@ -1193,7 +1153,9 @@ mod test {
             (70623231, 2),
         ]);
 
-        wrapper.update(70627373, &steps).expect("can update");
+        wrapper
+            .update(TreeSize::for_test(70627373), &steps)
+            .expect("can update");
 
         assert_eq!(
             HashMap::from_iter([(67108863, 2)]),
@@ -1232,11 +1194,126 @@ mod test {
         }));
 
         let steps = proof_steps([(11, 1), (15, 2)]);
-        wrapper.update(16, &steps).expect("can update");
+        wrapper
+            .update(TreeSize::for_test(16), &steps)
+            .expect("can update");
         assert_eq!(
             HashMap::from_iter([(15, 2)]),
             wrapper.inner.expect("valid data").ptrs,
         )
+    }
+
+    fn monitor_proof_acc_fixture(
+        pos: u64,
+        entry_position: u64,
+        tree_size: u64,
+    ) -> (
+        MonitorProofAcc,
+        HashMap<Vec<u8>, MonitoringData>,
+        MonitorKey,
+    ) {
+        let data = HashMap::from([(
+            vec![1u8],
+            MonitoringData {
+                index: [0; 32],
+                pos,
+                ptrs: HashMap::from([(pos, 1)]),
+                owned: true,
+                search_key: vec![1u8],
+                max_observed_version: 1,
+            },
+        )]);
+        let key = MonitorKey {
+            search_key: vec![1u8],
+            entry_position,
+            ..MonitorKey::default()
+        };
+        (
+            MonitorProofAcc::new(TreeSize::for_test(tree_size)),
+            data,
+            key,
+        )
+    }
+
+    #[test]
+    fn monitor_rejects_stored_position_at_or_past_tree_size() {
+        // The server can report any `tree_size` here, since
+        // `verify_full_tree_head` runs later.
+        let (mut mpa, data, key) = monitor_proof_acc_fixture(10, 10, 10);
+        assert_matches!(
+            mpa.process(&data, &key, &MonitorProof::default()),
+            Err(Error::VerificationFailed(msg)) if msg.contains("reported tree size")
+        );
+    }
+
+    #[test]
+    fn monitor_rejects_entry_position_past_tree_size() {
+        let (mut mpa, data, key) = monitor_proof_acc_fixture(0, 2, 2);
+        assert_matches!(
+            mpa.process(&data, &key, &MonitorProof::default()),
+            Err(Error::VerificationFailed(msg)) if msg.contains("outside the search range")
+        );
+    }
+
+    #[test]
+    fn monitor_rejects_entry_position_before_stored_position() {
+        let (mut mpa, data, key) = monitor_proof_acc_fixture(2, 0, 3);
+        assert_matches!(
+            mpa.process(&data, &key, &MonitorProof::default()),
+            Err(Error::BadData(msg)) if msg.contains("precedes the stored start position")
+        );
+    }
+
+    #[test_case(0, 0, 2; "entry equals pos")]
+    #[test_case(0, 1, 2; "entry is the last leaf")]
+    #[test_case(2, 2, 3; "pos is not zero")]
+    fn monitor_accepts_valid_positions(pos: u64, entry_position: u64, tree_size: u64) {
+        // A valid `pos <= entry_position < tree_size` must get past the position
+        // guards in `process`.
+        let (mut mpa, data, key) = monitor_proof_acc_fixture(pos, entry_position, tree_size);
+        match mpa.process(&data, &key, &MonitorProof::default()) {
+            Err(Error::VerificationFailed(msg)) => assert!(
+                !msg.contains("reported tree size") && !msg.contains("outside the search range"),
+                "guard rejected valid input: {msg}"
+            ),
+            Err(Error::BadData(msg)) => assert!(
+                !msg.contains("precedes the stored start position"),
+                "guard rejected valid input: {msg}"
+            ),
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn update_rejects_stored_position_at_or_past_tree_size() {
+        let mut wrapper = MonitoringDataWrapper::new(Some(MonitoringData {
+            index: [0; 32],
+            pos: 10,
+            ptrs: HashMap::from([(10, 1)]),
+            owned: true,
+            search_key: vec![],
+            max_observed_version: 1,
+        }));
+        assert_matches!(
+            wrapper.update(TreeSize::for_test(10), &proof_steps([])),
+            Err(Error::BadData(msg)) if msg.contains("beyond tree size")
+        );
+    }
+
+    #[test]
+    fn update_rejects_pointer_past_tree_size() {
+        let mut wrapper = MonitoringDataWrapper::new(Some(MonitoringData {
+            index: [0; 32],
+            pos: 0,
+            ptrs: HashMap::from([(100, 1)]),
+            owned: true,
+            search_key: vec![],
+            max_observed_version: 1,
+        }));
+        assert_matches!(
+            wrapper.update(TreeSize::for_test(4), &proof_steps([])),
+            Err(Error::BadData(msg)) if msg.contains("outside the search range")
+        );
     }
 
     #[test]
@@ -1252,7 +1329,7 @@ mod test {
         // later position contains a smaller version
         let steps = proof_steps([(11, 0)]);
 
-        let result = wrapper.update(16, &steps);
+        let result = wrapper.update(TreeSize::for_test(16), &steps);
         assert_matches!(result, Err(Error::VerificationFailed(s)) => assert!(s.contains("low version")));
     }
 
@@ -1270,7 +1347,9 @@ mod test {
         let steps = HashMap::from_iter([
             // no updates
         ]);
-        wrapper.update(16, &steps).expect("can update");
+        wrapper
+            .update(TreeSize::for_test(16), &steps)
+            .expect("can update");
         assert_eq!(
             HashMap::from_iter([(10, 1)]),
             wrapper.inner.expect("valid data").ptrs,
@@ -1288,7 +1367,7 @@ mod test {
             max_observed_version: 2,
         }));
         let steps = proof_steps([(11, 3)]);
-        let result = wrapper.update(16, &steps);
+        let result = wrapper.update(TreeSize::for_test(16), &steps);
         assert_matches!(result, Err(Error::VerificationFailed(s)) => assert!(s.contains("inconsistent")));
     }
 
@@ -1319,9 +1398,11 @@ mod test {
     ) {
         let tree_items: HashMap<u64, u32> = HashMap::from_iter(tree_items);
 
-        let result = MonitoringDataWrapper::find_updated_mapping(stored, 0, 16, |pos| {
-            Ok(tree_items.get(&pos).cloned())
-        });
+        let result = MonitoringDataWrapper::find_updated_mapping(
+            stored,
+            SearchRange::for_test(0, 16),
+            |pos| Ok(tree_items.get(&pos).cloned()),
+        );
 
         match expected {
             Ok(maybe_updated) => {
@@ -1396,9 +1477,96 @@ mod test {
             (19, 1),
         ]);
 
-        wrapper.update(20, &steps).expect("valid test data");
+        wrapper
+            .update(TreeSize::for_test(20), &steps)
+            .expect("valid test data");
         let data = wrapper.inner.expect("valid test data");
 
         assert_eq!(1, data.greatest_version(),);
+    }
+
+    enum TreeHeadSignature {
+        Missing,
+        Valid,
+        WrongKey,
+        UnknownAuditorKey,
+        ExtraSignature,
+    }
+
+    #[test_case(TreeHeadSignature::Valid => matches Ok(()); "valid")]
+    #[test_case(TreeHeadSignature::Missing => matches Err(Error::BadData(_)); "missing")]
+    #[test_case(TreeHeadSignature::WrongKey => matches Err(Error::VerificationFailed(_)); "wrong key")]
+    #[test_case(TreeHeadSignature::UnknownAuditorKey => matches Err(Error::BadData(_)); "unknown auditor key")]
+    #[test_case(TreeHeadSignature::ExtraSignature => matches Ok(()); "extra signature")]
+    fn verify_full_tree_head_server_signature(signature: TreeHeadSignature) -> Result<()> {
+        use ed25519_dalek::{Signer as _, SigningKey};
+
+        use crate::proto::{AuditorTreeHead, FullAuditorTreeHead};
+
+        let operator_key = SigningKey::from_bytes(&[1; 32]);
+        let auditor_key = SigningKey::from_bytes(&[5; 32]);
+        let auditor_public_key = auditor_key.verifying_key();
+        let config = PublicConfig {
+            auditor_keys: AuditorKeys::new([auditor_public_key]),
+            signature_key: operator_key.verifying_key(),
+            vrf_key: vrf::PublicKey::try_from(const_str::hex!(
+                "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+            ))
+            .expect("valid VRF key"),
+        };
+        let root = [2; 32];
+        let now = SystemTime::now();
+        let unsigned = TreeHead {
+            tree_size: 4,
+            timestamp: make_timestamp(now),
+            signatures: vec![],
+        };
+        let header = SingleSignatureTreeHead(unsigned.clone()).to_signable_header(
+            &root,
+            &config,
+            &auditor_public_key,
+        );
+        let auditor_key_bytes = auditor_public_key.as_bytes();
+        let unknown_auditor_key_bytes = &[4; 32];
+        let sign = |key: &SigningKey, auditor_key_bytes: &[u8]| crate::proto::Signature {
+            auditor_public_key: auditor_key_bytes.to_vec(),
+            signature: key.sign(&header).to_bytes().to_vec(),
+        };
+        let signatures = match signature {
+            TreeHeadSignature::Missing => vec![],
+            TreeHeadSignature::Valid => vec![sign(&operator_key, auditor_key_bytes)],
+            TreeHeadSignature::WrongKey => {
+                vec![sign(&SigningKey::from_bytes(&[3; 32]), auditor_key_bytes)]
+            }
+            TreeHeadSignature::UnknownAuditorKey => {
+                vec![sign(&operator_key, unknown_auditor_key_bytes)]
+            }
+            TreeHeadSignature::ExtraSignature => vec![
+                sign(&operator_key, unknown_auditor_key_bytes),
+                sign(&operator_key, auditor_key_bytes),
+            ],
+        };
+        let auditor_head = AuditorTreeHead {
+            tree_size: unsigned.tree_size,
+            timestamp: unsigned.timestamp,
+            signature: auditor_key.sign(&header).to_bytes().to_vec(),
+        };
+
+        let fth = FullTreeHead {
+            tree_head: Some(TreeHead {
+                signatures,
+                ..unsigned
+            }),
+            last: vec![],
+            distinguished: vec![],
+            full_auditor_tree_heads: vec![FullAuditorTreeHead {
+                tree_head: Some(auditor_head),
+                root_value: None,
+                consistency: vec![],
+                public_key: auditor_key_bytes.to_vec(),
+            }],
+        };
+
+        verify_full_tree_head(&config, &fth, root, None, None, now).map(|_| ())
     }
 }

@@ -59,8 +59,9 @@ let requestContext = BackupAuthCredentialRequestContext.create(backupKey, aci)
 let httpResponse = goRequestBackupAuthCredentialsFromServer(requestContext.getRequest())
 for each response in httpResponse {
     let expectedRedemptionTime = start of each day
-    let credential = requestContext.receive(response, expectedRedemptionTime, serverParams)
-    log(credential.backupLevel, credential.type)
+    let expectedType = messages or media, matching the backup key used for requestContext
+    let credential = requestContext.receive(response, expectedRedemptionTime, expectedType, serverParams)
+    log(credential.backupLevel)
     goSaveCredential(credential, expectedRedemptionTime)
 }
 ```

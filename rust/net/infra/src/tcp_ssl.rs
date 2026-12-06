@@ -234,10 +234,9 @@ fn ssl_config(
         SslSignatureAlgorithm::RSA_PKCS1_SHA512,
     ])?;
 
-    // This is the BoringSSL kDefaultGroups list *before* boring-rs adds support for the combined
-    // X25519_MLKEM768 and P256_KYBER768_DRAFT00. chat-server doesn't support MLKEM in TLS yet.
-    // We can't be any more specific because of the fallback proxies.
-    ssl.set_curves_list("X25519:P-256:P-384")?;
+    // This is the BoringSSL default group list, without the P256_KYBER768_DRAFT00 that boring-rs
+    // patches in. We can't be any more specific because of the fallback proxies.
+    ssl.set_curves_list("X25519MLKEM768:X25519:P-256:P-384")?;
 
     // Uncomment and build with the feature "dev-util" to enable NSS-standard
     //   debugging support for e.g. Wireshark.

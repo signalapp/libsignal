@@ -6,12 +6,19 @@
 package org.signal.libsignal.net
 
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.signal.libsignal.internal.DeviceCapabilityInternal
+import org.signal.libsignal.internal.ExtendAvatarTtlOut
+import org.signal.libsignal.internal.GetAvatarUploadFormOut
 import org.signal.libsignal.internal.GetProfileKeyCredentialOut
 import org.signal.libsignal.internal.NativeTestingNice
 import org.signal.libsignal.internal.ProfileKeyCredentialRequestError
 import org.signal.libsignal.internal.TokioAsyncContext
+import org.signal.libsignal.internal.UnauthGetCapabilitiesError
+import org.signal.libsignal.internal.UnauthGetCapabilitiesOut
+import org.signal.libsignal.internal.UnauthGetProfileError
+import org.signal.libsignal.internal.UnauthGetProfileOut
+import org.signal.libsignal.internal.UserBasedAuthorizationInternal
 import org.signal.libsignal.protocol.ServiceId
 import org.signal.libsignal.zkgroup.ServerPublicParams
 import org.signal.libsignal.zkgroup.profiles.ExpiringProfileKeyCredential
@@ -19,7 +26,9 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.arrayOf
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import org.signal.libsignal.internal.UnauthProfileAuthorization as UnauthProfileAuthorizationInternal
 
 class UnauthProfilesServiceTest {
   @Test
@@ -83,22 +92,243 @@ class UnauthProfilesServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is GetProfileKeyCredentialOut.Success ->
+            is GetProfileKeyCredentialOut.Success -> {
               assertEquals(
                 expected._0,
                 assertIs<RequestResult.Success<ExpiringProfileKeyCredential>>(actual).result,
               )
-            is GetProfileKeyCredentialOut.ExplicitError ->
+            }
+
+            is GetProfileKeyCredentialOut.ExplicitError -> {
               when (expected._0) {
-                ProfileKeyCredentialRequestError.AuthFailed ->
+                ProfileKeyCredentialRequestError.AuthFailed -> {
                   actual.assertNonSuccess<_, _, RequestUnauthorizedException>()
-                ProfileKeyCredentialRequestError.ProfileNotFound ->
+                }
+
+                ProfileKeyCredentialRequestError.ProfileNotFound -> {
                   actual.assertNonSuccess<_, _, ProfileNotFoundException>()
+                }
               }
-            is GetProfileKeyCredentialOut.UnexpectedError ->
+            }
+
+            is GetProfileKeyCredentialOut.UnexpectedError -> {
               assertContains(assertIs<RequestResult.ApplicationError>(actual).toString(), expected.contains)
+            }
           }
         },
       )
     }
+
+  @Test
+  fun testExtendAvatarTtl() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_ExtendAvatarTtlTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.extendAvatarTtl(
+            credential = req,
+          )
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is ExtendAvatarTtlOut.Found -> {
+              assertEquals(actual.assertSuccess(), expected._0)
+            }
+
+            ExtendAvatarTtlOut.InvalidCredentials -> {
+              actual
+                .assertNonSuccess<_, _, InvalidAvatarUploadCredentialPresentationException>()
+            }
+
+            ExtendAvatarTtlOut.NotFound -> {
+              assertEquals(null, actual.assertSuccess())
+            }
+          }
+        },
+      )
+    }
+  }
+
+  @Test
+  fun testDeleteAvatar() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_DeleteAvatarTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.deleteAvatar(
+            credential = req,
+          )
+        },
+        check = { expected, actual ->
+          if (expected) {
+            actual.assertSuccess()
+          } else {
+            actual.assertNonSuccess<_, _, InvalidAvatarUploadCredentialPresentationException>()
+          }
+        },
+      )
+    }
+  }
+
+  @Test
+  fun testGetAvatarUploadForm() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_GetAvatarUploadFormTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.getAvatarUploadForm(
+            credential = req.credential,
+            uploadLength = req.uploadLength,
+          )
+        },
+        check = { expected, actual ->
+          when (expected) {
+            GetAvatarUploadFormOut.InvalidCredential -> {
+              actual
+                .assertNonSuccess<_, _, InvalidAvatarUploadCredentialPresentationException>()
+            }
+
+            is GetAvatarUploadFormOut.Success -> {
+              assertEquals(expected._0, actual.assertSuccess())
+            }
+          }
+        },
+      )
+    }
+  }
+
+  @Test
+  fun testGetProfile() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_UnauthGetProfileTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.getProfile(
+            aci = req.inner.aci,
+            profileKey = req.inner.profileKey,
+            auth = req.auth.toExternal(),
+            etag = req.inner.etag,
+            avatarCdnUrlValidationConfig =
+              AvatarCdnUrlValidationConfig.fromUrlPrefixes(
+                req.inner.avatarCdnConfigValidUrls,
+              ),
+          )
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is UnauthGetProfileOut.Failure -> {
+              when (expected._0) {
+                is UnauthGetProfileError.ProfileDecodeError -> {
+                  actual.assertNonSuccess<_, _, ProfileCantBeDecodedException>()
+                }
+
+                UnauthGetProfileError.ProfileNotFound -> {
+                  actual.assertNonSuccess<_, _, ProfileNotFoundException>()
+                }
+
+                UnauthGetProfileError.FailedUnidentifiedAuthorization -> {
+                  actual
+                    .assertNonSuccess<_, _, RequestUnauthorizedException>()
+                }
+              }
+            }
+
+            is UnauthGetProfileOut.Success -> {
+              assertEquals(expected._0, actual.assertSuccess())
+            }
+          }
+        },
+      )
+    }
+  }
+
+  @Test
+  fun testGetCapabilities() {
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_UnauthGetCapabilitiesTests(),
+        { tokio, listener ->
+          UnauthenticatedChatConnection.fakeConnect(tokio, listener, Network.Environment.STAGING)
+        },
+        ::UnauthProfilesService,
+        invoke = { chat, req ->
+          chat.getCapabilities(
+            aci = req.aci,
+            auth = req.auth.toExternal(),
+          )
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is UnauthGetCapabilitiesOut.Failure -> {
+              val e = expected._0
+              when (e) {
+                UnauthGetCapabilitiesError.AccountNotFound -> {
+                  actual.assertNonSuccess<_, _, ServiceIdNotFoundException>()
+                }
+
+                UnauthGetCapabilitiesError.FailedUnidentifiedAuthorization -> {
+                  actual.assertNonSuccess<_, _, RequestUnauthorizedException>()
+                }
+              }
+            }
+
+            is UnauthGetCapabilitiesOut.Success -> {
+              assertEquals(
+                expected._0.toSet(),
+                actual.assertSuccess().map(DeviceCapability::toInternal).toSet(),
+              )
+            }
+          }
+        },
+      )
+    }
+  }
 }
+
+internal fun UserBasedAuthorizationInternal.toExternal(): UserBasedAuthorization =
+  when (this) {
+    is UserBasedAuthorizationInternal.AccessKey -> {
+      UserBasedAuthorization.AccessKey(this._0)
+    }
+
+    is UserBasedAuthorizationInternal.GroupSend -> {
+      UserBasedAuthorization.GroupSend(this._0)
+    }
+
+    UserBasedAuthorizationInternal.UnrestrictedUnauthenticatedAccess -> {
+      UserBasedAuthorization.UnrestrictedUnauthenticatedAccess
+    }
+  }
+
+internal fun UnauthProfileAuthorizationInternal.toExternal(): UnauthProfileAuthorization =
+  when (this) {
+    is UnauthProfileAuthorizationInternal.GroupSend -> {
+      UnauthProfileAuthorization
+        .GroupSend(
+          this._0,
+        )
+    }
+
+    is UnauthProfileAuthorizationInternal.AccessKey -> {
+      UnauthProfileAuthorization
+        .AccessKey(
+          this._0,
+        )
+    }
+  }

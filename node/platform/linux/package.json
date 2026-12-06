@@ -1,0 +1,21 @@
+{
+  "name": "@signalapp/libsignal-client-linux",
+  "version": "0.109.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/signalapp/libsignal.git"
+  },
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "prebuilds/*/*.node",
+    "testing/prebuilds/*/*.node"
+  ],
+  "dependencies": {
+    "node-gyp-build": "^4.8.0"
+  },
+  "os": [
+    "linux"
+  ]
+}

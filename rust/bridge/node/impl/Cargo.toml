@@ -1,0 +1,39 @@
+#
+# Copyright (C) 2026 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "libsignal-node-impl"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+libsignal-bridge = { workspace = true, features = ["node", "signal-media"] }
+libsignal-bridge-macros = { workspace = true }
+libsignal-bridge-types = { workspace = true, features = ["node", "signal-media"] }
+libsignal-protocol = { workspace = true }
+
+futures = { workspace = true }
+linkme = { workspace = true }
+log = { workspace = true }
+minidump = { workspace = true }
+minidump-processor = { workspace = true }
+minidump-unwind = { workspace = true }
+neon = { workspace = true, features = ["napi-6"] }
+paste = { workspace = true }
+rand = { workspace = true }
+uuid = { workspace = true }
+
+[features]
+metadata = ["libsignal-bridge/metadata"]
+
+# Here for bridge_fn uniformity
+default = ["node"]
+node = []

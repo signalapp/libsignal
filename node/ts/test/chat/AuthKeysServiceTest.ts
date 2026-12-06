@@ -8,7 +8,11 @@ import { config, expect } from 'chai';
 import * as NativeNice from '../../NativeNice.js';
 import * as util from '../util.js';
 import { AuthKeysService } from '../../net.js';
-import { connectAuth, defineTestGrpcCases } from './ServiceTestUtils.js';
+import {
+  connectAuth,
+  defineTestGrpcCases,
+  expectGetPreKeysResult,
+} from './ServiceTestUtils.js';
 import { KEMPublicKey, PublicKey } from '../../index.js';
 
 util.initLogger();
@@ -26,6 +30,22 @@ describe('AuthKeysService', () => {
       ) => {
         const out = await chat.getPreKeyCount();
         expect(out).to.deep.equal(resp);
+      }
+    );
+  });
+
+  describe('getPreKeys', () => {
+    defineTestGrpcCases(
+      NativeNice.TESTING_AuthGetPreKeysTests(),
+      connectAuth<AuthKeysService>,
+      async (chat, { target, deviceId }, expected) => {
+        await expectGetPreKeysResult(
+          chat.getPreKeys({
+            target,
+            device: deviceId < 0 ? 'all' : { deviceId },
+          }),
+          expected
+        );
       }
     );
   });

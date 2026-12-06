@@ -5,7 +5,7 @@
 // To make sure the linkmes work
 extern crate libsignal_bridge;
 extern crate libsignal_bridge_testing;
-extern crate signal_node;
+extern crate libsignal_node_impl;
 
 use std::io::Write;
 use std::process::{Command, Stdio};

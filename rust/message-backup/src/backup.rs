@@ -98,6 +98,10 @@ pub struct PartialBackup<M: Method + ReferencedTypes> {
     favorite_stickers: Option<M::Value<FavoriteStickerList>>,
     notification_profiles: UnorderedList<NotificationProfile<M::RecipientReference>>,
     chat_folders: Vec<ChatFolder<M::RecipientReference>>,
+    /// The Self recipient, once it's been seen, for checks that need to know which recipient is us.
+    ///
+    /// If a backup has more than one, this is the first; that's reported as an error on completion.
+    self_recipient: Option<M::RecipientReference>,
     /// Stored here so PartialBackup can be the only context necessary for processing backup frames.
     unusual_timestamp_tracker: RefCell<UnusualTimestampTracker>,
 }
@@ -216,6 +220,8 @@ pub enum CompletionError {
     DuplicateSelfRecipient(RecipientId, RecipientId),
     /// {0:?} and {1:?} both represent the release notes channel
     DuplicateReleaseNotesRecipient(RecipientId, RecipientId),
+    /// {0:?} and {1:?} both represent the deleted contact placeholder
+    DuplicateDeletedContactRecipient(RecipientId, RecipientId),
 }
 
 impl<M: Method + ReferencedTypes> TryFrom<PartialBackup<M>> for CompletedBackup<M> {
@@ -233,6 +239,7 @@ impl<M: Method + ReferencedTypes> TryFrom<PartialBackup<M>> for CompletedBackup<
             favorite_stickers,
             notification_profiles,
             chat_folders,
+            self_recipient: _,
             unusual_timestamp_tracker: _,
         } = value;
 
@@ -375,6 +382,7 @@ impl<M: Method + ReferencedTypes> CompletedBackup<M> {
         );
         let mut self_recipient = None;
         let mut release_notes_recipient = None;
+        let mut deleted_contact_recipient = None;
         let mut call_link_root_keys =
             AssumedRandomInputHasher::map_with_capacity::<HashBytesAllAtOnce<&[u8]>, RecipientId>(
                 recipients
@@ -442,6 +450,13 @@ impl<M: Method + ReferencedTypes> CompletedBackup<M> {
                         return Err(CompletionError::DuplicateReleaseNotesRecipient(id1, id2));
                     }
                     release_notes_recipient = Some(id);
+                }
+                MinimalRecipientData::DeletedContact => {
+                    if let Some(previous) = deleted_contact_recipient {
+                        let [id1, id2] = sort_recipient_ids(previous, id);
+                        return Err(CompletionError::DuplicateDeletedContactRecipient(id1, id2));
+                    }
+                    deleted_contact_recipient = Some(id);
                 }
                 MinimalRecipientData::CallLink { root_key } => {
                     insert_or_error(
@@ -692,6 +707,7 @@ impl<M: Method + ReferencedTypes> PartialBackup<M> {
             favorite_stickers: None,
             notification_profiles: Default::default(),
             chat_folders: Default::default(),
+            self_recipient: None,
             unusual_timestamp_tracker,
         })
     }
@@ -759,7 +775,10 @@ impl<M: Method + ReferencedTypes> PartialBackup<M> {
         match self.recipients.entry(id) {
             intmap::Entry::Occupied(_) => Err(err_with_id(RecipientError::DuplicateRecipient)),
             intmap::Entry::Vacant(v) => {
-                let _ = v.insert(recipient.into());
+                let data: &M::RecipientData = v.insert(recipient.into());
+                if self.self_recipient.is_none() && data.as_ref().is_self() {
+                    self.self_recipient = Some(M::recipient_reference(&id, data).clone());
+                }
                 Ok(())
             }
         }
@@ -793,7 +812,9 @@ impl<M: Method + ReferencedTypes> PartialBackup<M> {
                 )
             })?;
 
-        Ok(self.chats.add_chat_item(chat_id, chat_item_data)?)
+        Ok(self
+            .chats
+            .add_chat_item(chat_id, chat_item_data, self.self_recipient.as_ref())?)
     }
 
     fn add_sticker_pack(
@@ -879,6 +900,7 @@ impl<M: Method + ReferencedTypes> ChatsData<M> {
         &mut self,
         chat_id: ChatId,
         mut item: ChatItemData<M>,
+        self_recipient: Option<&M::RecipientReference>,
     ) -> Result<(), ChatFrameError> {
         let Self {
             chat_items_count,
@@ -900,8 +922,12 @@ impl<M: Method + ReferencedTypes> ChatsData<M> {
             .get_mut(chat_id)
             .ok_or_else(|| wrap_error(ChatItemError::NoChatForItem))?;
 
-        item.validate_chat_recipient(&chat_data.recipient, &chat_data.cached_recipient_info)
-            .map_err(wrap_error)?;
+        item.validate_chat_recipient(
+            &chat_data.recipient,
+            &chat_data.cached_recipient_info,
+            self_recipient,
+        )
+        .map_err(wrap_error)?;
 
         item.total_chat_item_order_index = *chat_items_count;
 
@@ -1505,6 +1531,7 @@ mod test {
             (CompletionError::DuplicateCallLinkRootKey, proto::recipient::Destination::CallLink(proto::CallLink::test_data())),
             (CompletionError::DuplicateSelfRecipient, proto::recipient::Destination::Self_(Default::default())),
             (CompletionError::DuplicateReleaseNotesRecipient, proto::recipient::Destination::ReleaseNotes(Default::default())),
+            (CompletionError::DuplicateDeletedContactRecipient, proto::recipient::Destination::DeletedContact(Default::default())),
         ]
     )]
     fn duplicate_non_contact_recipient<M: Method + ReferencedTypes>(

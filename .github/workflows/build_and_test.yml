@@ -537,11 +537,7 @@ jobs:
   node:
     name: Node
 
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os: [ubuntu-latest-4-cores, windows-latest-4-cores, macos-15-xlarge]
+    runs-on: ubuntu-latest-4-cores
 
     needs: changes
 
@@ -569,50 +565,36 @@ jobs:
       with:
         job-name: node
 
-    # install nasm compiler for boring
-    - name: Install nasm
-      if: startsWith(matrix.os, 'windows')
-      run: choco install nasm
-      shell: cmd
-
     - name: Install protoc
       run: ./bin/install_protoc_linux
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      if: startsWith(matrix.os, 'ubuntu-')
-
-    - run: choco install protoc
-      if: startsWith(matrix.os, 'windows-')
-
-    - run: brew install protobuf
-      if: startsWith(matrix.os, 'macos-')
 
     - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
       with:
         node-version-file: '.nvmrc'
 
-    - run: npm ci
+    - run: npm install -g pnpm
+
+    - run: pnpm ci
       working-directory: node
 
     - name: Verify that the Node bindings are up to date
       run: cargo run -p libsignal-node-native_ts -- --verify
-      if: startsWith(matrix.os, 'ubuntu-')
 
-    - run: npm run build
+    - run: pnpm run build
       working-directory: node
 
-    - run: npm run tsc
+    - run: pnpm run tsc
       working-directory: node
 
-    - run: npm run lint
-      if: startsWith(matrix.os, 'ubuntu-')
+    - run: pnpm run lint
       working-directory: node
 
-    - run: npm run format-check
-      if: startsWith(matrix.os, 'ubuntu-')
+    - run: pnpm run format-check
       working-directory: node
 
-    - run: npm run test
+    - run: pnpm run test
       working-directory: node
 
     - name: Save cargo cache
@@ -643,6 +625,8 @@ jobs:
       with:
         submodules: recursive
 
+    - run: sudo apt-get install -U lld
+
     - run: rustup toolchain install "$(cat rust-toolchain)" --profile minimal
 
     - name: Restore cargo cache
@@ -669,10 +653,10 @@ jobs:
       run: swift/build_ffi.sh -d -v --verify-ffi
 
     - name: Build Swift and run tests
-      run: swift test -v
+      run: swift test -v -Xswiftc -use-ld=lld
 
     - name: Build and run Swift benchmarks (in debug mode)
-      run: swift run -v Benchmarks --allow-debug-build
+      run: swift run -v -Xswiftc -use-ld=lld Benchmarks --allow-debug-build
       working-directory: swift/Benchmarks
 
     - name: Save cargo cache

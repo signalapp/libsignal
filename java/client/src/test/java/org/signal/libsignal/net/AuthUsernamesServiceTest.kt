@@ -13,9 +13,9 @@ import org.signal.libsignal.internal.ReserveUsernameHashOut
 import org.signal.libsignal.internal.SetUsernameLinkOut
 import org.signal.libsignal.net.assertNonSuccess
 import org.signal.libsignal.usernames.Username
+import org.signal.libsignal.usernames.UsernameHash
 import java.util.UUID
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -29,18 +29,21 @@ class AuthUsernamesServiceTest {
         ::AuthUsernamesService,
         invoke = { chat, req ->
           chat.reserveUsernameHash(
-            usernameHashes = req.usernames,
+            usernameHashes = req.usernames.map(::UsernameHash),
           )
         },
         check = { expected, actual ->
           when (expected) {
-            is ReserveUsernameHashOut.Success ->
-              assertContentEquals(
-                expected._0,
+            is ReserveUsernameHashOut.Success -> {
+              assertEquals(
+                UsernameHash(expected._0),
                 assertIs<RequestResult.Success<UsernameHash>>(actual).result,
               )
-            ReserveUsernameHashOut.UsernameNotAvailable ->
+            }
+
+            ReserveUsernameHashOut.UsernameNotAvailable -> {
               actual.assertNonSuccess<_, _, UsernameNotAvailableException>()
+            }
           }
         },
       )
@@ -63,15 +66,20 @@ class AuthUsernamesServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is ConfirmUsernameOut.Success ->
+            is ConfirmUsernameOut.Success -> {
               assertEquals(
                 expected._0,
                 assertIs<RequestResult.Success<UUID>>(actual).result,
               )
-            ConfirmUsernameOut.ReservationNotFound ->
+            }
+
+            ConfirmUsernameOut.ReservationNotFound -> {
               actual.assertNonSuccess<_, _, UsernameReservationNotFoundException>()
-            ConfirmUsernameOut.UsernameNotAvailable ->
+            }
+
+            ConfirmUsernameOut.UsernameNotAvailable -> {
               actual.assertNonSuccess<_, _, UsernameNotAvailableException>()
+            }
           }
         },
       )
@@ -92,12 +100,16 @@ class AuthUsernamesServiceTest {
         },
         check = { expected, actual ->
           when (expected) {
-            is SetUsernameLinkOut.Success ->
+            is SetUsernameLinkOut.Success -> {
               assertEquals(
                 expected._0,
                 assertIs<RequestResult.Success<UUID>>(actual).result,
               )
-            SetUsernameLinkOut.UsernameNotSet -> actual.assertNonSuccess<_, _, UsernameNotSetException>()
+            }
+
+            SetUsernameLinkOut.UsernameNotSet -> {
+              actual.assertNonSuccess<_, _, UsernameNotSetException>()
+            }
           }
         },
       )

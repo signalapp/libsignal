@@ -14,160 +14,202 @@ mod math {
     // Log Tree structure is different from the Implicit Binary Search Tree's
     // structure, in that intermediate nodes always have two children.
 
+    use crate::MAX_TREE_SIZE;
     pub use crate::left_balanced::level;
     use crate::left_balanced::{left_step, log2, parent_step, right_step};
 
-    // Returns the number of nodes needed to store a tree with n leaves.
-    fn node_width(n: u64) -> u64 {
+    // Returns the number of nodes needed to store a tree with n leaves, or
+    // `None` if n is above `MAX_TREE_SIZE`.
+    fn node_width(n: u64) -> Option<u64> {
         match n {
-            0 => 0,
-            n => 2 * (n - 1) + 1,
+            0 => Some(0),
+            n if n > MAX_TREE_SIZE => None,
+            n => Some(2 * (n - 1) + 1),
         }
     }
 
-    // Returns the id of the root node of a tree with n leaves.
-    pub fn root(n: u64) -> u64 {
-        (1 << log2(node_width(n))) - 1
+    // Returns the id of the root node of a tree with n leaves, or `None` if n
+    // is above `MAX_TREE_SIZE`.
+    pub fn root(n: u64) -> Option<u64> {
+        Some((1 << log2(node_width(n)?)) - 1)
     }
 
-    // Returns the left child of an intermediate node.
-    fn left(x: u64) -> u64 {
+    // Returns the left child of an intermediate node, or `None` if x is a leaf.
+    fn left(x: u64) -> Option<u64> {
         left_step(x)
     }
 
-    // Returns the right child of an intermediate node.
-    fn right(x: u64, n: u64) -> u64 {
-        let mut r = right_step(x);
-        let w = node_width(n);
+    // Returns the right child of an intermediate node, or `None` if x is a
+    // leaf or n is above `MAX_TREE_SIZE`.
+    fn right(x: u64, n: u64) -> Option<u64> {
+        let mut r = right_step(x)?;
+        let w = node_width(n)?;
         while r >= w {
-            r = left(r)
+            r = left(r)?
         }
-        r
+        Some(r)
     }
 
-    // Returns the id of the parent node of x in a tree with n leaves.
-    fn parent(x: u64, n: u64) -> u64 {
-        if x == root(n) {
-            panic!("root node has no parent");
+    // Returns the id of the parent node of x in a tree with n leaves, or
+    // `None` if x is the root or n is above `MAX_TREE_SIZE`.
+    fn parent(x: u64, n: u64) -> Option<u64> {
+        if x == root(n)? {
+            return None;
         }
 
-        let width = node_width(n);
-        let mut p = parent_step(x);
+        let width = node_width(n)?;
+        let mut p = parent_step(x)?;
         while p >= width {
-            p = parent_step(p);
+            p = parent_step(p)?;
         }
-        p
+        Some(p)
     }
 
-    // Returns the other child of the node's parent.
-    fn sibling(x: u64, n: u64) -> u64 {
-        let p = parent(x, n);
+    // Returns the other child of the node's parent, or `None` if x is the root
+    // or n is above `MAX_TREE_SIZE`.
+    fn sibling(x: u64, n: u64) -> Option<u64> {
+        let p = parent(x, n)?;
         if x < p { right(p, n) } else { left(p) }
     }
 
-    // Returns true if node x represents a full subtree.
-    fn is_full_subtree(x: u64, n: u64) -> bool {
-        let rightmost = 2 * (n - 1);
-        let expected = x + (1 << level(x)) - 1;
+    // Returns true if node x represents a full subtree, or `None` if n is above
+    // `MAX_TREE_SIZE` or x is so far outside the tree that the arithmetic
+    // overflows.
+    fn is_full_subtree(x: u64, n: u64) -> Option<bool> {
+        // `node_width(n) - 1` is `2 * (n - 1)`, the rightmost leaf.
+        let rightmost = node_width(n)?.checked_sub(1)?;
+        let span = 1u64.checked_shl(u32::try_from(level(x)).ok()?)?;
+        let expected = x.checked_add(span)?.checked_sub(1)?;
 
-        expected <= rightmost
+        Some(expected <= rightmost)
     }
 
-    // Returns an iterator over the list of full subtrees that x consists of.
-    pub fn full_subtrees(x: u64, n: u64) -> impl Iterator<Item = u64> {
+    // Returns the list of full subtrees that x consists of, or `None` if x is
+    // outside the tree or n is above `MAX_TREE_SIZE`.
+    pub fn full_subtrees(x: u64, n: u64) -> Option<Vec<u64>> {
+        let mut out = vec![];
         let mut next_x = Some(x);
-        std::iter::from_fn(move || {
-            let x = next_x?;
-
-            if !is_full_subtree(x, n) {
-                next_x = Some(right(x, n));
-                return Some(left(x));
+        while let Some(x) = next_x {
+            if is_full_subtree(x, n)? {
+                out.push(x);
+                break;
             }
-
-            next_x = None;
-            Some(x)
-        })
+            next_x = Some(right(x, n)?);
+            out.push(left(x)?);
+        }
+        Some(out)
     }
 
     // Returns the list of node ids to return for a consistency proof between m
     // and n, based on the algorithm from RFC 6962.
-    pub fn consistency_proof(m: u64, n: u64) -> Vec<u64> {
+    //
+    // For m == n the proof is empty. Otherwise returns `None` if m is 0 or above
+    // n, or if n is above `MAX_TREE_SIZE`.
+    pub fn consistency_proof(m: u64, n: u64) -> Option<Vec<u64>> {
         sub_proof(m, n)
     }
 
-    fn sub_proof(m: u64, n: u64) -> Vec<u64> {
+    fn sub_proof(m: u64, n: u64) -> Option<Vec<u64>> {
         let estimated_output_count = usize::try_from(log2(n)).unwrap_or_default() + 1;
         let mut output = Vec::with_capacity(estimated_output_count);
-        sub_proof_impl(m, n, true, &mut output);
-        return output;
+        sub_proof_impl(m, n, true, &mut output)?;
+        return Some(output);
 
-        #[track_caller]
-        fn sub_proof_impl(m: u64, n: u64, b: bool, output: &mut Vec<u64>) {
+        fn sub_proof_impl(m: u64, n: u64, b: bool, output: &mut Vec<u64>) -> Option<()> {
             if m == n {
                 if !b {
-                    output.push(root(m));
+                    output.push(root(m)?);
                 }
-                return;
+                return Some(());
+            }
+            // A consistency proof needs m <= n, and for n == 0 the `n - k` below
+            // would underflow.
+            if m > n {
+                return None;
             }
             let mut k = 1u64 << log2(n);
             if k == n {
                 k /= 2;
             }
+            // Guards the `n - k` recursion below against not shrinking.
+            if k == 0 {
+                return None;
+            }
             if m <= k {
-                sub_proof_impl(m, k, b, output);
-                output.push(right(root(n), n));
+                sub_proof_impl(m, k, b, output)?;
+                output.push(right(root(n)?, n)?);
             } else {
-                output.push(left(root(n)));
+                output.push(left(root(n)?)?);
                 let subproof_start = output.len();
 
-                sub_proof_impl(m - k, n - k, false, output);
+                sub_proof_impl(m - k, n - k, false, output)?;
 
                 // Fix up the just-inserted sub-proof values.
+                let shift = k.checked_mul(2)?;
                 for x in &mut output[subproof_start..] {
-                    *x += 2 * k;
+                    *x = x.checked_add(shift)?;
                 }
             }
+            Some(())
         }
     }
 
-    // Returns the copath nodes of a batch of leaves.
-    pub fn batch_copath(leaves: &[u64], n: u64) -> Vec<u64> {
+    // Returns the copath nodes of a batch of leaves, or `None` if n is above
+    // `MAX_TREE_SIZE`. Callers must pass leaves below n.
+    pub fn batch_copath(leaves: &[u64], n: u64) -> Option<Vec<u64>> {
         // Convert the leaf indices to node indices.
-        let mut current_level: Vec<u64> = leaves.iter().map(|x| 2 * x).collect();
+        let mut current_level: Vec<u64> = leaves
+            .iter()
+            .map(|x| x.checked_mul(2))
+            .collect::<Option<_>>()?;
         current_level.sort();
 
         // Iteratively combine nodes until there's only one entry in the list
         // (being the root), keeping track of the extra nodes we needed to get
         // there.
         let mut out = vec![];
-        let root = root(n);
+        let root = root(n)?;
 
         // Use a slice over the elements to make dropping elements from the front
         // O(1). When we're ready to move on to the next level we'll replace
         // current_level and regenerate our view into it.
         let mut nodes = current_level.as_slice();
 
-        while !(nodes.len() == 1 && nodes[0] == root) {
+        let mut rounds = 0;
+
+        while nodes.len() != 1 || nodes.first() != Some(&root) {
+            rounds += 1;
+            // Each round replaces the first node with its parent, raising its
+            // level by one. A tree with at most `MAX_TREE_SIZE` leaves has no
+            // node above level 62, so the loop ends within 63 rounds. Capping
+            // it at 64 makes sure a bug in that argument cannot loop forever.
+            if rounds > 64 {
+                return None;
+            }
             let mut next_level = vec![];
 
-            while nodes.len() > 1 {
-                let p = parent(nodes[0], n);
-                if right(p, n) == nodes[1] {
+            while let &[first, second, ..] = nodes {
+                let p = parent(first, n)?;
+                if right(p, n)? == second {
                     // Sibling is already here.
                     nodes = &nodes[2..];
                 } else {
                     // Need to fetch sibling.
-                    out.push(sibling(nodes[0], n));
+                    out.push(sibling(first, n)?);
                     nodes = &nodes[1..];
                 }
                 next_level.push(p);
             }
-            if nodes.len() == 1 {
-                if !next_level.is_empty() && level(parent(nodes[0], n)) > level(next_level[0]) {
-                    next_level.push(nodes[0]);
+            if let &[last] = nodes {
+                let p = parent(last, n)?;
+                if next_level
+                    .first()
+                    .is_some_and(|front| level(p) > level(*front))
+                {
+                    next_level.push(last);
                 } else {
-                    out.push(sibling(nodes[0], n));
-                    next_level.push(parent(nodes[0], n));
+                    out.push(sibling(last, n)?);
+                    next_level.push(p);
                 }
             }
 
@@ -176,11 +218,13 @@ mod math {
         }
         out.sort();
 
-        out
+        Some(out)
     }
 
     #[cfg(test)]
     mod test {
+        use test_case::test_case;
+
         use super::*;
 
         #[test]
@@ -193,41 +237,39 @@ mod math {
             assert_eq!(level(2), 0);
             assert_eq!(level(3), 2);
 
-            assert_eq!(root(5), 7);
-            assert_eq!(left(7), 3);
-            assert_eq!(right(7, 8), 11);
-            assert_eq!(parent(1, 4), 3);
-            assert_eq!(parent(5, 4), 3);
-            assert_eq!(sibling(13, 8), 9);
-            assert_eq!(sibling(9, 8), 13);
+            assert_eq!(root(5), Some(7));
+            assert_eq!(left(7), Some(3));
+            assert_eq!(right(7, 8), Some(11));
+            assert_eq!(parent(1, 4), Some(3));
+            assert_eq!(parent(5, 4), Some(3));
+            assert_eq!(sibling(13, 8), Some(9));
+            assert_eq!(sibling(9, 8), Some(13));
 
-            assert_eq!(full_subtrees(7, 6).collect::<Vec<_>>(), vec![3, 9]);
+            assert_eq!(full_subtrees(7, 6), Some(vec![3, 9]));
 
-            assert_eq!(batch_copath(&[0, 2, 3, 4], 8), vec![2, 10, 13]);
-            assert_eq!(batch_copath(&[0, 2, 3], 8), vec![2, 11]);
+            assert_eq!(batch_copath(&[0, 2, 3, 4], 8), Some(vec![2, 10, 13]));
+            assert_eq!(batch_copath(&[0, 2, 3], 8), Some(vec![2, 11]));
         }
 
-        // `node_width(n) = 2*(n-1)+1` overflows for `n > 2^63`. Callers in
-        // `verify.rs` bound `tree_size` by `MAX_TREE_SIZE` (`2^62`) before
-        // reaching this module.
-
-        #[test]
-        #[should_panic(expected = "attempt to multiply with overflow")]
-        fn precondition_node_width_panics_above_2_63() {
-            let _ = node_width((1u64 << 63) + 1);
+        #[test_case(0 => Some(0))]
+        #[test_case(1 => Some(1))]
+        #[test_case(2 => Some(3))]
+        #[test_case(3 => Some(5))]
+        #[test_case(MAX_TREE_SIZE => Some((1 << 63) - 1))]
+        #[test_case(MAX_TREE_SIZE + 1 => None)]
+        #[test_case(u64::MAX => None)]
+        fn node_width_bounds(n: u64) -> Option<u64> {
+            node_width(n)
         }
 
-        #[test]
-        #[should_panic(expected = "attempt to multiply with overflow")]
-        fn precondition_root_panics_above_2_63() {
-            let _ = root((1u64 << 63) + 1);
-        }
-
-        #[test]
-        fn node_width_safe_at_max_tree_size() {
-            // MAX_TREE_SIZE = 2^62; node_width(2^62) = 2^63 - 1 fits in u64.
-            let _ = node_width(1u64 << 62);
-            let _ = root(1u64 << 62);
+        #[test_case(0 => Some(0))]
+        #[test_case(1 => Some(0))]
+        #[test_case(5 => Some(7))]
+        #[test_case(MAX_TREE_SIZE => Some((1 << 62) - 1))]
+        #[test_case(MAX_TREE_SIZE + 1 => None)]
+        #[test_case(u64::MAX => None)]
+        fn root_bounds(n: u64) -> Option<u64> {
+            root(n)
         }
     }
 }
@@ -363,7 +405,9 @@ pub fn evaluate_batch_proof(x: &[u64], n: u64, values: &[Hash], proof: &[Hash]) 
         ));
     }
 
-    let copath = math::batch_copath(x, n);
+    let copath = math::batch_copath(x, n).ok_or(Error::InvalidInput(
+        "tree parameters out of range for a batch inclusion proof",
+    ))?;
     if proof.len() != copath.len() {
         return Err(Error::MalformedProof);
     }
@@ -401,9 +445,11 @@ pub fn verify_consistency_proof(
     n_root: &Hash,
 ) -> Result<()> {
     if m == 0 || m >= n {
-        return Err(Error::InvalidInput("m must be within [0, n)"));
+        return Err(Error::InvalidInput("m must be within (0, n)"));
     }
-    let ids = math::consistency_proof(m, n);
+    let ids = math::consistency_proof(m, n).ok_or(Error::InvalidInput(
+        "tree parameters out of range for a consistency proof",
+    ))?;
     if proof.len() != ids.len() {
         return Err(Error::MalformedProof);
     }
@@ -411,28 +457,26 @@ pub fn verify_consistency_proof(
     // Step 1: Verify that the consistency proof aligns with m_root.
     let mut calc = SimpleRootCalculator::new();
 
-    let mut path = math::full_subtrees(math::root(m), m);
+    let m_root_id = math::root(m).ok_or(Error::InvalidInput("tree parameters out of range"))?;
+    let path = math::full_subtrees(m_root_id, m)
+        .ok_or(Error::InvalidInput("tree parameters out of range"))?;
 
-    let path_is_single_element;
-    let path = {
-        let first = path.next();
-        let second = first.is_some().then(|| path.next()).flatten();
-        path_is_single_element = first.is_some() && second.is_none();
-        [first, second].into_iter().flatten().chain(path)
-    };
-
-    let i = if path_is_single_element {
+    let i = if path.len() == 1 {
         // m is a power of two so we don't need to verify anything.
-        calc.insert(math::level(math::root(m)), *m_root);
+        calc.insert(math::level(m_root_id), *m_root);
         0
     } else {
         let mut path_len = 0;
-        for (i, elem) in path.enumerate() {
-            if ids[i] != elem {
-                // TODO: PathMismatch maybe?
+        // `path` is never longer than `ids` for `m < n`, but nothing here
+        // checks that, so index defensively.
+        for (i, elem) in path.into_iter().enumerate() {
+            let (&id, &hash) = ids.get(i).zip(proof.get(i)).ok_or(Error::Unexpected(
+                "consistency proof is shorter than the path",
+            ))?;
+            if id != elem {
                 return Err(Error::Unexpected("id does not match path"));
             }
-            calc.insert(math::level(elem), proof[i]);
+            calc.insert(math::level(elem), hash);
             path_len = i + 1;
         }
 

@@ -21,6 +21,7 @@ import java.util.UUID
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -323,25 +324,34 @@ class NativeTestingNiceTest {
       ).asSequence(),
       toString = { e ->
         when (e) {
-          is MyTestEnum.Unit -> "\"unit\""
-          is MyTestEnum.Single ->
+          is MyTestEnum.Unit -> {
+            "\"unit\""
+          }
+
+          is MyTestEnum.Single -> {
             buildJsonObject {
               put("single", e._0)
             }
-          is MyTestEnum.Double ->
+          }
+
+          is MyTestEnum.Double -> {
             buildJsonObject {
               putJsonArray("double") {
                 add(e._0)
                 add(e._1)
               }
             }
-          is MyTestEnum.SingleNamed ->
+          }
+
+          is MyTestEnum.SingleNamed -> {
             buildJsonObject {
               putJsonObject("singleNamed") {
                 put("x", e.x)
               }
             }
-          is MyTestEnum.Record ->
+          }
+
+          is MyTestEnum.Record -> {
             buildJsonObject {
               putJsonObject("record") {
                 put("personName", e.personName)
@@ -356,6 +366,7 @@ class NativeTestingNiceTest {
                 }
               }
             }
+          }
         }.toString()
       },
       nativeToString = NativeTestingNice::TESTING_MyTestEnum_to_string,
@@ -409,11 +420,15 @@ class NativeTestingNiceTest {
       nativeIdentity = NativeTestingNice::TESTING_MyNiceTypeEnum_identity,
       toString = {
         when (it) {
-          MyNiceTypeEnum.Unit -> "\"Unit\""
-          is MyNiceTypeEnum.Single ->
+          MyNiceTypeEnum.Unit -> {
+            "\"Unit\""
+          }
+
+          is MyNiceTypeEnum.Single -> {
             buildJsonObject {
               put("Single", it._0)
             }.toString()
+          }
         }
       },
     )
@@ -436,6 +451,15 @@ class NativeTestingNiceTest {
       nativeIdentity = NativeTestingNice::TESTING_conversion_Uuid_identity,
     )
   }
+
+  @Test
+  fun testOptionBool() =
+    testConversion(
+      sequenceOf(null, true, false),
+      toString = { it?.toString() ?: "" },
+      nativeToString = NativeTestingNice::TESTING_conversion_OptionBool_to_string,
+      nativeIdentity = NativeTestingNice::TESTING_conversion_OptionBool_identity,
+    )
 
   val floatsToTest: Sequence<Float> =
     sequenceOf(
@@ -504,6 +528,26 @@ class NativeTestingNiceTest {
       nativeIdentity = NativeTestingNice::TESTING_conversion_OptionalBytes_identity,
       equality = java.util.Arrays::equals,
     )
+
+  @Test
+  fun testOptionalData32() {
+    testConversion(
+      sequenceOf(null, Random.nextBytes(32)),
+      toString = {
+        if (it == null) {
+          "%"
+        } else {
+          Base64.encode(it)
+        }
+      },
+      nativeToString = NativeTestingNice::TESTING_conversion_OptionalData32_to_string,
+      nativeIdentity = NativeTestingNice::TESTING_conversion_OptionalData32_identity,
+      equality = java.util.Arrays::equals,
+    )
+    assertFailsWith<IllegalArgumentException> {
+      NativeTestingNice.TESTING_conversion_OptionalData32_to_string(ByteArray(31))
+    }
+  }
 
   @Test
   fun testReturnedError() {

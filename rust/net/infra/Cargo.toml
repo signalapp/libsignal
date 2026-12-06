@@ -38,7 +38,6 @@ indexmap = { workspace = true }
 itertools = { workspace = true }
 log = { workspace = true }
 nonzero_ext = { workspace = true }
-once_cell = { workspace = true }
 pin-project = { workspace = true }
 prost = { workspace = true }
 rand = { workspace = true }

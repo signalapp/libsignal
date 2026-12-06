@@ -615,7 +615,12 @@ class ZKGroupTests {
             params: serverSecretParams,
             randomness: self.TEST_ARRAY_32_2
         )
-        let credential = try context.receive(response, timestamp: redemptionTime, params: serverPublicParams)
+        let credential = try context.receive(
+            response,
+            timestamp: redemptionTime,
+            type: credentialType,
+            params: serverPublicParams
+        )
         #expect(credential.backupID == serializedBackupID, Comment(rawValue: credential.backupID.hexString))
         #expect(credential.backupLevel == backupLevel)
         #expect(credential.type == credentialType)
@@ -648,9 +653,17 @@ class ZKGroupTests {
         )
 
         // Client
-        let credential = try context.receive(response, timestamp: redemptionTime, params: serverPublicParams)
+        let credential = try context.receive(
+            response,
+            timestamp: redemptionTime,
+            type: credentialType,
+            params: serverPublicParams
+        )
         #expect(backupLevel == credential.backupLevel)
         #expect(credentialType == credential.type)
+        #expect(throws: SignalError.self) {
+            try context.receive(response, timestamp: redemptionTime, type: .media, params: serverPublicParams)
+        }
 
         let presentation = credential.present(serverParams: serverPublicParams, randomness: self.TEST_ARRAY_32_3)
 

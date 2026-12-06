@@ -6,8 +6,11 @@
 import type { Bytes } from '@signalapp/types';
 
 import { ServiceId } from './Address.js';
+import { PublicKey } from './EcKeys.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
+import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
 import * as Native from './Native.js';
+import { PreKeyBundle } from './ProtocolTypes.js';
 import { newNativeHandle, wrapStream } from './internal.js';
 import type { TokioAsyncContext } from './net.js';
 
@@ -30,6 +33,22 @@ export function cdnCredentialReturnConverter(
 ): CdnCredentials {
   return {
     headers: new Map(headers),
+  };
+}
+
+export function deviceSpecifierArgConverter(device: DeviceSpecifier): number {
+  return device === 'all' ? -1 : device.deviceId;
+}
+
+export function preKeysReturnConverter({
+  identityKey,
+  preKeyBundles,
+}: Native.PreKeysResponse): PreKeys {
+  return {
+    identityKey: PublicKey._fromNativeHandle(identityKey),
+    preKeyBundles: preKeyBundles.map((handle) =>
+      PreKeyBundle._fromNativeHandle(handle)
+    ),
   };
 }
 
@@ -57,6 +76,28 @@ export function deleteBackupMediaStreamConverter(
       cancel: Native.DeleteBackupMediaStream_cancel,
     });
   };
+}
+
+export function checkIdentityKeysStreamConverter(
+  streamHandle: Native.CheckIdentityKeysStream
+): (
+  asyncContext: TokioAsyncContext
+) => ReadableStream<Native.ReturnFfiBridgeCheckIdentityKeysItem> {
+  return (asyncContext) => {
+    return wrapStream(asyncContext, newNativeHandle(streamHandle), {
+      pull: Native.CheckIdentityKeysStream_next,
+      cancel: Native.CheckIdentityKeysStream_cancel,
+    });
+  };
+}
+
+export function identityKeyOutcomeConverter(
+  outcome: Native.PublicKey | null | 'notFound'
+): PublicKey | null | 'notFound' {
+  if (outcome === null || outcome === 'notFound') {
+    return outcome;
+  }
+  return PublicKey._fromNativeHandle(outcome);
 }
 
 export function grpcTestCaseConverter<ReqIn, ReqOut, RespIn, RespOut>(
@@ -104,17 +145,31 @@ export function stringMapArgConverter<ValueFfi, ValueNice>(
   };
 }
 
-export function stringMapResultConverter<ValueFfi, ValueNice>(
+function mapResultConverter<VerbatimKey, ValueFfi, ValueNice>(
   f: (x: ValueFfi) => ValueNice
-): (entries: (string | ValueFfi)[]) => Map<string, ValueNice> {
-  return function (entries: (string | ValueFfi)[]): Map<string, ValueNice> {
+): (entries: (VerbatimKey | ValueFfi)[]) => Map<VerbatimKey, ValueNice> {
+  return function (
+    entries: (VerbatimKey | ValueFfi)[]
+  ): Map<VerbatimKey, ValueNice> {
     if (entries.length % 2 !== 0) {
       throw new RangeError('Expected an even-sized array');
     }
-    const out: Map<string, ValueNice> = new Map();
+    const out: Map<VerbatimKey, ValueNice> = new Map();
     for (let i = 0; i < entries.length; i += 2) {
-      out.set(entries[i] as string, f(entries[i + 1] as ValueFfi));
+      out.set(entries[i] as VerbatimKey, f(entries[i + 1] as ValueFfi));
     }
     return out;
   };
+}
+
+export function stringMapResultConverter<ValueFfi, ValueNice>(
+  f: (x: ValueFfi) => ValueNice
+): (entries: (string | ValueFfi)[]) => Map<string, ValueNice> {
+  return mapResultConverter<string, ValueFfi, ValueNice>(f);
+}
+
+export function bigintMapResultConverter<ValueFfi, ValueNice>(
+  f: (x: ValueFfi) => ValueNice
+): (entries: (bigint | ValueFfi)[]) => Map<bigint, ValueNice> {
+  return mapResultConverter<bigint, ValueFfi, ValueNice>(f);
 }

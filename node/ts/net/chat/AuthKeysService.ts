@@ -7,10 +7,13 @@ import type { Bytes } from '@signalapp/types';
 
 import { RequestOptions, AuthenticatedChatConnection } from '../Chat.js';
 import * as NativeNice from '../../NativeNice.js';
-import type { StandardNetworkError } from '../../Errors.js';
+import type { ServiceIdNotFound, StandardNetworkError } from '../../Errors.js';
 import type { PublicKey } from '../../EcKeys.js';
-import type { ServiceIdKind } from '../../Address.js';
+import type { ServiceId, ServiceIdKind } from '../../Address.js';
 import type { KEMPublicKey } from '../../KemKeys.js';
+import type { DeviceSpecifier, PreKeys } from './PreKeys.js';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- doesn't understand JSDoc namepaths.
+import type { UnauthKeysService } from './UnauthKeysService.js';
 
 declare module '../Chat' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -118,6 +121,25 @@ export interface AuthKeysService {
   getPreKeyCount: (options?: RequestOptions) => Promise<PreKeyCounts>;
 
   /**
+   * Fetch the prekeys for a given target user
+   *
+   * This identifies you to the server, so prefer
+   * {@link UnauthKeysService#getPreKeys} whenever you have some form of
+   * sealed-sender authorization for the target.
+   *
+   * @throws {ServiceIdNotFound} if the requested identity or device does
+   * not exist or device has no available prekeys.
+   * @throws {StandardNetworkError}
+   */
+  getPreKeys: (
+    request: {
+      target: ServiceId;
+      device: DeviceSpecifier;
+    },
+    options?: RequestOptions
+  ) => Promise<PreKeys>;
+
+  /**
    * Uploads a new set of one-time EC pre-keys for the authenticated device,
    * clearing any previously-stored one-time EC pre-keys for `identity`.
    *
@@ -185,6 +207,19 @@ AuthenticatedChatConnection.prototype.getPreKeyCount = async function (
     asyncContext: this.asyncContext,
     abortSignal: options?.abortSignal,
     chat: this.chatService,
+  });
+};
+
+AuthenticatedChatConnection.prototype.getPreKeys = async function (
+  { target, device },
+  options?: RequestOptions
+): Promise<PreKeys> {
+  return await NativeNice.AuthenticatedChatConnection_get_pre_keys({
+    asyncContext: this.asyncContext,
+    abortSignal: options?.abortSignal,
+    chat: this.chatService,
+    target,
+    device,
   });
 };
 

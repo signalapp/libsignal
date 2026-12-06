@@ -1,0 +1,103 @@
+name: "[auto] Rust security audit"
+
+on:
+  schedule:
+    # Hourly on weekdays from 7:37 to 21:37 Eastern (4:37 to 18:37 Pacific), when someone is around to act on it.
+    # Avoid the start of the hour, when GitHub Actions is most loaded.
+    # Set in Eastern time: in UTC the evening runs fall on the next day, and the hours would move with daylight saving time.
+    - cron: '37 7-21 * * 1-5'
+      timezone: America/New_York
+  workflow_dispatch: {} # no parameters
+
+# Run one at a time, so two runs can't both open an issue.
+concurrency:
+  group: cargo-audit
+
+jobs:
+  rust-audit:
+    name: Rust security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: ${{ github.event_name != 'schedule' || (github.repository_owner == 'signalapp' && endsWith(github.repository, '-private')) }}
+
+    permissions:
+      contents: read
+      issues: write
+
+    env:
+      CARGO_AUDIT_VERSION: 0.23.0
+
+    steps:
+    - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      with:
+        submodules: recursive
+        # This job can write issues, so keep its token out of .git/config,
+        # where build scripts run by `cargo install` could read it.
+        persist-credentials: false
+
+    # Restore and save are separate steps because plain `actions/cache` saves only when the job
+    # succeeds, and this job keeps failing for as long as an advisory is open.
+    - name: Restore cargo-audit
+      id: cargo-audit-cache
+      uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+      with:
+        path: local-tools
+        key: ${{ runner.os }}-cargo-audit-local-tools-${{ env.CARGO_AUDIT_VERSION }}
+
+    - name: Install cargo-audit if needed
+      run: cargo +stable install --version ${{ env.CARGO_AUDIT_VERSION }} --locked cargo-audit --root local-tools
+
+    - name: Save cargo-audit
+      if: ${{ steps.cargo-audit-cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+      with:
+        path: local-tools
+        key: ${{ steps.cargo-audit-cache.outputs.cache-primary-key }}
+
+    - run: echo "$PWD/local-tools/bin" >> "$GITHUB_PATH"
+
+    - id: audit
+      run: cargo audit -D warnings
+
+    # Runs when the `cargo audit` step fails, but not when an earlier step such as installing
+    # cargo-audit fails. `cargo audit` also fails if it can't download the advisory database,
+    # so a network error can still open an issue.
+    # While an issue is open, later failures comment on it instead of opening another one.
+    - name: Report the failure in an issue
+      if: ${{ failure() && steps.audit.outcome == 'failure' && github.event_name == 'schedule' }}
+      uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+      with:
+        script: |
+          const title = 'Rust security audit failed';
+          const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/attempts/${process.env.GITHUB_RUN_ATTEMPT}`;
+
+          // This list also includes pull requests.
+          const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            state: 'open',
+            per_page: 100,
+          });
+          const existing = openIssues.find(issue => !issue.pull_request && issue.title === title);
+          if (existing) {
+            const { data: comment } = await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: existing.number,
+              body: `Failed again: <${runUrl}>`,
+            });
+            core.info(`Commented on issue #${existing.number}: ${comment.html_url}`);
+            return;
+          }
+
+          const { data: issue } = await github.rest.issues.create({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            title,
+            body: `\`cargo audit -D warnings\` failed: <${runUrl}>\n\n` +
+              'If the log shows an advisory or a yanked crate, upgrade the affected crate, or add the advisory to ' +
+              '`.cargo/audit.toml` with a comment saying why it is safe to ignore. ' +
+              'If the log shows a network error, rerun the workflow.\n\n' +
+              'Close this issue once the audit passes; the next failure opens a new one.',
+          });
+          core.info(`Opened issue #${issue.number}: ${issue.html_url}`);

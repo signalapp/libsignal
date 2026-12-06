@@ -794,7 +794,7 @@ mod test {
                         contents: Cow::Borrowed(&[0xfe, 0xfe]),
                     },
                 ],
-                UserBasedSendAuthorization::User(UserBasedAuthorization::Group(fake_token)),
+                UserBasedSendAuthorization::User(UserBasedAuthorization::GroupSend(fake_token)),
                 true,
                 false,
             )

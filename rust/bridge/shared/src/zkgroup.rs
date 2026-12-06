@@ -988,6 +988,7 @@ fn BackupAuthCredentialRequestContext_ReceiveResponse(
     context_bytes: &[u8],
     response_bytes: &[u8],
     expected_redemption_time: Timestamp,
+    expected_credential_type: AsType<BackupCredentialType, u8>,
     params_bytes: &[u8],
 ) -> Result<Vec<u8>, ZkGroupVerificationFailure> {
     let context = zkgroup::deserialize::<BackupAuthCredentialRequestContext>(context_bytes)
@@ -997,7 +998,12 @@ fn BackupAuthCredentialRequestContext_ReceiveResponse(
     let params = GenericServerPublicParams::try_from(params_bytes)
         .expect("should have been parsed previously");
 
-    let credential = context.receive(response, &params, expected_redemption_time)?;
+    let credential = context.receive(
+        response,
+        &params,
+        expected_redemption_time,
+        expected_credential_type.into_inner(),
+    )?;
     Ok(zkgroup::serialize(&credential))
 }
 

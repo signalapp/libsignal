@@ -105,7 +105,7 @@ path = "LICENSE"
 license = "BSD-3-Clause"
 start = "Copyright"
 end = "SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
-checksum = "db7e563b03fa70fa9998fbcae9b432057b7430740a58672c9a8df17af6e078d7"
+checksum = "75681f7a0b762fa3f0a44c5a88960bfdebfbe15a914c13d400e7f0baba63cc07"
 
 [[curve25519-dalek.clarify.files]]
 # The Go implementation used as a reference

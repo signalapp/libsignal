@@ -20,7 +20,9 @@ public class RequestUnauthorizedException :
   GetUploadFormError,
   MultiRecipientSendFailure,
   SealedSendFailure,
-  GetProfileKeyCredentialFailure {
+  GetProfileKeyCredentialFailure,
+  UnauthGetProfileErrorException,
+  UnauthGetCapabilitiesFailure {
   @CalledFromNative
   public constructor(message: String) : super(message) {
   }

@@ -746,6 +746,7 @@ describe('ZKGroup', () => {
       const credential = context.receive(
         response,
         startOfDay,
+        credentialType,
         serverSecretParams.getPublicParams()
       );
       assert.equal(backupLevel, credential.getBackupLevel());
@@ -789,7 +790,16 @@ describe('ZKGroup', () => {
       const credential = context.receive(
         response,
         startOfDay,
+        credentialType,
         serverPublicParams
+      );
+      assert.throws(() =>
+        context.receive(
+          response,
+          startOfDay,
+          BackupCredentialType.Media,
+          serverPublicParams
+        )
       );
       assert.equal(backupLevel, credential.getBackupLevel());
       assert.equal(credentialType, credential.getType());

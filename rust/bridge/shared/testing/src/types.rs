@@ -458,9 +458,9 @@ impl<'a> jni::SimpleArgTypeInfo<'a> for TestingFutureCancellationGuard {
 impl<'storage> node::AsyncArgTypeInfo<'storage> for TestingFutureCancellationGuard {
     type ArgType = node::JsObject;
     type StoredType = Option<node::DefaultFinalize<Self>>;
-    fn save_async_arg(
-        cx: &mut neon::prelude::FunctionContext,
-        foreign: neon::prelude::Handle<Self::ArgType>,
+    fn save_async_arg<'context>(
+        cx: &mut neon::prelude::FunctionContext<'context>,
+        foreign: neon::prelude::Handle<'context, Self::ArgType>,
     ) -> neon::prelude::NeonResult<Self::StoredType> {
         <&TestingFutureCancellationCounter as node::AsyncArgTypeInfo>::save_async_arg(cx, foreign)
             .map(move |handle| {

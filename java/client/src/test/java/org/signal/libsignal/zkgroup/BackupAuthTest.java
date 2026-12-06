@@ -62,7 +62,11 @@ public final class BackupAuthTest extends SecureRandomTest {
             timestamp, BackupLevel.FREE, BackupCredentialType.MESSAGES, serverSecretParams);
 
     BackupAuthCredential credential =
-        context.receiveResponse(response, timestamp, serverSecretParams.getPublicParams());
+        context.receiveResponse(
+            response,
+            timestamp,
+            BackupCredentialType.MESSAGES,
+            serverSecretParams.getPublicParams());
     Assert.assertArrayEquals(SERIALIZED_BACKUP_ID, credential.getBackupId());
     Assert.assertArrayEquals(
         SERIALIZED_BACKUP_ID,
@@ -101,7 +105,12 @@ public final class BackupAuthTest extends SecureRandomTest {
     // CLIENT
     // Gets stored credential
     BackupAuthCredential credential =
-        context.receiveResponse(response, timestamp, serverPublicParams);
+        context.receiveResponse(response, timestamp, credentialType, serverPublicParams);
+    Assert.assertThrows(
+        VerificationFailedException.class,
+        () ->
+            context.receiveResponse(
+                response, timestamp, BackupCredentialType.MEDIA, serverPublicParams));
     Assert.assertEquals(backupLevel, credential.getBackupLevel());
     Assert.assertEquals(credentialType, credential.getType());
 
