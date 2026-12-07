@@ -5,7 +5,7 @@ on:
     # Hourly on weekdays from 7:37 to 21:37 Eastern (4:37 to 18:37 Pacific), when someone is around to act on it.
     # Avoid the start of the hour, when GitHub Actions is most loaded.
     # Set in Eastern time: in UTC the evening runs fall on the next day, and the hours would move with daylight saving time.
-    - cron: '37 7-21 * * 1-5'
+    - cron: '37 7-21/3 * * 1-5'
       timezone: America/New_York
   workflow_dispatch: {} # no parameters
 
