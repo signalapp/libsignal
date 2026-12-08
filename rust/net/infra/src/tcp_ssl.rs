@@ -218,11 +218,13 @@ fn ssl_config(
     }
     ssl.set_min_proto_version(min_required_tls_version)?;
 
-    // This is the BoringSSL kVerifySignatureAlgorithms list with SHA-1 removed
-    //   and ed25519 added at the top of the preference order.
-    // See: https://github.com/google/boringssl/blob/13526b337f4d30d6303d9f51825c61519a2b1af1/ssl/extensions.cc#L287
+    // This is just Chrome's verify list, with ed25519 inserted after the ML-DSA ones.
+    // https://chromium.googlesource.com/chromium/src/+/refs/heads/main/net/socket/ssl_client_socket_impl.cc
     // We can't be any more specific because of the fallback proxies.
     ssl.set_verify_algorithm_prefs(&[
+        SslSignatureAlgorithm::ML_DSA_44,
+        SslSignatureAlgorithm::ML_DSA_65,
+        SslSignatureAlgorithm::ML_DSA_87,
         SslSignatureAlgorithm::ED25519,
         SslSignatureAlgorithm::ECDSA_SECP256R1_SHA256,
         SslSignatureAlgorithm::RSA_PSS_RSAE_SHA256,
@@ -235,7 +237,7 @@ fn ssl_config(
     ])?;
 
     // This is the BoringSSL default group list, without the P256_KYBER768_DRAFT00 that boring-rs
-    // patches in. We can't be any more specific because of the fallback proxies.
+    // patches in. As in above, we also can't be any more specific because of the fallback proxies.
     ssl.set_curves_list("X25519MLKEM768:X25519:P-256:P-384")?;
 
     // Uncomment and build with the feature "dev-util" to enable NSS-standard
