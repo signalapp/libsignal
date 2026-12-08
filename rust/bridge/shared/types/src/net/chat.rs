@@ -674,6 +674,8 @@ fn make_route_provider(
     let inner = chat_connect.route_provider_with_options(
         enable_domain_fronting,
         enforce_minimum_tls,
+        connection_manager.expire_ed25519_root_for_chat(),
+        connection_manager.expire_rsa_root_for_chat(),
         OverrideNagleAlgorithm::OverrideToOff,
     );
     Ok(DirectOrProxyProvider {

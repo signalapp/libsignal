@@ -34,6 +34,10 @@ struct Config {
     allow_proxy_fallback: Option<bool>,
     #[arg(long)]
     dry_run: bool,
+    #[arg(long)]
+    expire_ed25519_root: bool,
+    #[arg(long)]
+    expire_rsa_root: bool,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, strum::EnumString, strum::EnumIter)]
@@ -65,11 +69,17 @@ async fn main() -> ExitCode {
         proxy_url,
         allow_proxy_fallback,
         dry_run,
+        expire_ed25519_root,
+        expire_rsa_root,
     } = Config::parse();
-    let env = match env {
+    let mut env = match env {
         Environment::Staging => libsignal_net::env::STAGING,
         Environment::Production => libsignal_net::env::PROD,
     };
+    env.chat_domain_config.connect = env
+        .chat_domain_config
+        .connect
+        .config_with_expired_roots(expire_ed25519_root.into(), expire_rsa_root.into());
 
     let allowed_route_types = if limit_to_routes.is_empty() {
         RouteType::iter().collect()
