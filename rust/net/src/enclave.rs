@@ -22,6 +22,7 @@ use libsignal_net_infra::ws::attested::{
 };
 use libsignal_net_infra::ws::{self, WebSocketConnectError, WebSocketError};
 
+use crate::certs::{ExpireEd25519Root, ExpireRsaRoot};
 use crate::env::{DomainConfig, SvrBEnv};
 use crate::infra::{EnableDomainFronting, EnforceMinimumTls, OverrideNagleAlgorithm};
 use crate::svr::SvrConnection;
@@ -248,6 +249,8 @@ pub trait AnyEnclaveEndpoint: Send + Sync {
         &self,
         enable_domain_fronting: EnableDomainFronting,
         enforce_minimum_tls: EnforceMinimumTls,
+        expire_ed25519_root: ExpireEd25519Root,
+        expire_rsa_root: ExpireRsaRoot,
         override_nagle_algorithm: OverrideNagleAlgorithm,
     ) -> WebSocketProvider<
         HttpsProvider<DomainFrontRouteProvider, TlsRouteProvider<DirectTcpRouteProvider>>,
@@ -262,6 +265,8 @@ pub trait AnyEnclaveEndpoint: Send + Sync {
         self.enclave_websocket_provider_with_options(
             enable_domain_fronting,
             EnforceMinimumTls::Yes,
+            ExpireEd25519Root::No,
+            ExpireRsaRoot::No,
             OverrideNagleAlgorithm::UseSystemDefault,
         )
     }
@@ -284,6 +289,8 @@ impl<E: NewHandshake> AnyEnclaveEndpoint for EnclaveEndpoint<'_, E> {
         &self,
         enable_domain_fronting: EnableDomainFronting,
         enforce_minimum_tls: EnforceMinimumTls,
+        expire_ed25519_root: ExpireEd25519Root,
+        expire_rsa_root: ExpireRsaRoot,
         override_nagle_algorithm: OverrideNagleAlgorithm,
     ) -> WebSocketProvider<
         HttpsProvider<DomainFrontRouteProvider, TlsRouteProvider<DirectTcpRouteProvider>>,
@@ -296,6 +303,8 @@ impl<E: NewHandshake> AnyEnclaveEndpoint for EnclaveEndpoint<'_, E> {
         let http_provider = domain_config.connect.route_provider_with_options(
             enable_domain_fronting,
             enforce_minimum_tls,
+            expire_ed25519_root,
+            expire_rsa_root,
             override_nagle_algorithm,
         );
 

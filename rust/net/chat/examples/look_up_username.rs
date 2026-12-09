@@ -9,7 +9,9 @@ use std::sync::Arc;
 use anyhow::anyhow;
 use base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _};
 use clap::{Parser, ValueEnum};
-use libsignal_net::certs::SIGNAL_ROOT_CERTIFICATES;
+use libsignal_net::certs::{
+    ExpireEd25519Root, ExpireRsaRoot, RootCertificates, SignalRootCertificates as _,
+};
 use libsignal_net::chat::GrpcOverride;
 use libsignal_net::chat::test_support::simple_chat_connection;
 use libsignal_net::connect_state::{ConnectState, ConnectionResources, SUGGESTED_CONNECT_CONFIG};
@@ -220,7 +222,7 @@ async fn make_grpc_connection(env: Env<'_>) -> anyhow::Result<Http2Client<tonic:
             HttpVersion::Http2,
             EmptyProvider::default(),
             TlsRouteProvider::new(
-                SIGNAL_ROOT_CERTIFICATES,
+                RootCertificates::signal_root_certs(ExpireEd25519Root::No, ExpireRsaRoot::No),
                 None,
                 Host::Domain(host.clone()),
                 DirectOrProxyProvider::direct(DirectTcpRouteProvider::new(

@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use libsignal_core::LogSafeDisplay as _;
+use libsignal_net::certs::{ExpireEd25519Root, ExpireRsaRoot};
 use libsignal_net::connect_state::{
     ConnectState, ConnectionResources, DefaultConnectorFactory, PreconnectingFactory,
     SUGGESTED_CONNECT_CONFIG, SUGGESTED_TLS_PRECONNECT_LIFETIME,
@@ -272,6 +273,34 @@ impl ConnectionManager {
             .is_enabled(RemoteConfigKey::OfferCompressionForKeyTransparency)
     }
 
+    fn expire_ed25519_root_for_chat(&self) -> ExpireEd25519Root {
+        self.remote_config
+            .lock()
+            .expect("not poisoned")
+            .expire_ed25519_root_for_chat()
+    }
+
+    fn expire_ed25519_root_for_non_chat(&self) -> ExpireEd25519Root {
+        self.remote_config
+            .lock()
+            .expect("not poisoned")
+            .expire_ed25519_root_for_non_chat()
+    }
+
+    fn expire_rsa_root_for_chat(&self) -> ExpireRsaRoot {
+        self.remote_config
+            .lock()
+            .expect("not poisoned")
+            .expire_rsa_root_for_chat()
+    }
+
+    fn expire_rsa_root_for_non_chat(&self) -> ExpireRsaRoot {
+        self.remote_config
+            .lock()
+            .expect("not poisoned")
+            .expire_rsa_root_for_non_chat()
+    }
+
     const NETWORK_CHANGE_DEBOUNCE: Duration = Duration::from_secs(1);
 
     pub fn on_network_change(&self, now: Instant) {
@@ -318,6 +347,8 @@ impl ConnectionManager {
             .enclave_websocket_provider_with_options(
                 enable_domain_fronting,
                 enforce_minimum_tls,
+                self.expire_ed25519_root_for_non_chat(),
+                self.expire_rsa_root_for_non_chat(),
                 OverrideNagleAlgorithm::OverrideToOff,
             )
             .map_routes(|mut route| {

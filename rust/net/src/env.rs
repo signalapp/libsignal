@@ -28,7 +28,10 @@ use nonzero_ext::nonzero;
 use rand::seq::SliceRandom;
 use rand::{Rng, rng};
 
-use crate::certs::{PROXY_G_ROOT_CERTIFICATES, SIGNAL_ROOT_CERTIFICATES};
+use crate::certs::{
+    ExpireEd25519Root, ExpireRsaRoot, PROXY_G_ROOT_CERTIFICATES, SIGNAL_ROOT_CERTIFICATES,
+    SignalRootCertificates as _,
+};
 use crate::chat::RECOMMENDED_CHAT_WS_CONFIG;
 use crate::connect_state::ServiceName;
 use crate::enclave::{
@@ -637,16 +640,31 @@ impl ConnectionConfig {
         &self,
         enable_domain_fronting: EnableDomainFronting,
         enforce_minimum_tls: EnforceMinimumTls,
+        expire_ed25519_root: ExpireEd25519Root,
+        expire_rsa_root: ExpireRsaRoot,
         override_nagle_algorithm: OverrideNagleAlgorithm,
     ) -> HttpsProvider<DomainFrontRouteProvider, TlsRouteProvider<DirectTcpRouteProvider>> {
+        let config = self.config_with_expired_roots(expire_ed25519_root, expire_rsa_root);
         match enforce_minimum_tls {
             EnforceMinimumTls::Yes => {
-                self.route_provider(enable_domain_fronting, override_nagle_algorithm)
+                config.route_provider(enable_domain_fronting, override_nagle_algorithm)
             }
-            EnforceMinimumTls::No => self
+            EnforceMinimumTls::No => config
                 .config_with_permissive_min_tls_version()
                 .route_provider(enable_domain_fronting, override_nagle_algorithm),
         }
+    }
+
+    pub fn config_with_expired_roots(
+        &self,
+        expire_ed25519_root: ExpireEd25519Root,
+        expire_rsa_root: ExpireRsaRoot,
+    ) -> Self {
+        let mut config = self.clone();
+        if config.cert == SIGNAL_ROOT_CERTIFICATES {
+            config.cert = RootCertificates::signal_root_certs(expire_ed25519_root, expire_rsa_root);
+        }
+        config
     }
 
     pub fn config_with_permissive_min_tls_version(&self) -> Self {

@@ -274,7 +274,7 @@ public class RegistrationService extends NativeHandleGuard.SimpleOwner {
    *
    * <p>On failure, the future completes exceptionally.
    *
-   * <p>With the websocket transport, this makes a POST request to {@code /v2/backup/auth/check}.
+   * <p>With the websocket transport, this makes a POST request to {@code /v2/svr/auth/check}.
    *
    * @see RegistrationService {@code RegistrationService} lists the types of exceptions that can be
    *     thrown
