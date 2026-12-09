@@ -218,7 +218,7 @@ impl From<CheckSvr2CredentialsRequest<'_>> for ChatRequest {
     fn from(value: CheckSvr2CredentialsRequest<'_>) -> Self {
         Self {
             method: Method::POST,
-            path: PathAndQuery::from_static("/v2/backup/auth/check"),
+            path: PathAndQuery::from_static("/v2/svr/auth/check"),
             headers: HeaderMap::from_iter([CONTENT_TYPE_JSON]),
             body: Some(serde_json::to_vec(&value).expect("no maps").into()),
         }

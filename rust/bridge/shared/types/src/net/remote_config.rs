@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use libsignal_net::certs::{ExpireEd25519Root, ExpireRsaRoot};
 use strum::{EnumCount, IntoEnumIterator};
 
 /// Signal's Remote Config provides an interface for clients to access feature flags and configuration values for
@@ -106,6 +107,10 @@ pub enum RemoteConfigKey {
     ChatRequestConnectionCheckTimeoutMilliseconds => "chatRequestConnectionCheckTimeoutMillis",
     /// Lets the server gzip its responses to key transparency requests sent over gRPC.
     OfferCompressionForKeyTransparency => "offerCompressionForKeyTransparency",
+    ExpireEd25519RootChat => "expireEd25519Root.chat",
+    ExpireEd25519RootAllServices => "expireEd25519Root.allServices",
+    ExpireRsaRootChat => "expireRsaRoot.chat",
+    ExpireRsaRootAllServices => "expireRsaRoot.allServices",
 
     // Typed API keys, based on gRPC request names.
     // These should all start with "grpc." and optionally end with ".{digit}"
@@ -212,6 +217,30 @@ where
     }
 }
 
+impl RemoteConfig {
+    pub fn expire_ed25519_root_for_chat(&self) -> ExpireEd25519Root {
+        (self.is_enabled(RemoteConfigKey::ExpireEd25519RootAllServices)
+            || self.is_enabled(RemoteConfigKey::ExpireEd25519RootChat))
+        .into()
+    }
+
+    pub fn expire_ed25519_root_for_non_chat(&self) -> ExpireEd25519Root {
+        self.is_enabled(RemoteConfigKey::ExpireEd25519RootAllServices)
+            .into()
+    }
+
+    pub fn expire_rsa_root_for_chat(&self) -> ExpireRsaRoot {
+        (self.is_enabled(RemoteConfigKey::ExpireRsaRootAllServices)
+            || self.is_enabled(RemoteConfigKey::ExpireRsaRootChat))
+        .into()
+    }
+
+    pub fn expire_rsa_root_for_non_chat(&self) -> ExpireRsaRoot {
+        self.is_enabled(RemoteConfigKey::ExpireRsaRootAllServices)
+            .into()
+    }
+}
+
 impl RemoteConfigValue {
     pub fn as_option(&self) -> Option<&'_ str> {
         match self {
@@ -290,6 +319,76 @@ mod tests {
         assert_eq!(prod.get(RemoteConfigKey::TestKey).as_option(), None);
 
         assert!(!prod.is_enabled(RemoteConfigKey::TestKey));
+    }
+
+    #[test_case(&[] => (ExpireEd25519Root::No, ExpireEd25519Root::No); "neither")]
+    #[test_case(
+        &[crate::net::remote_config::RemoteConfigKey::ExpireEd25519RootChat]
+        => (ExpireEd25519Root::Yes, ExpireEd25519Root::No);
+        "chat only"
+    )]
+    #[test_case(
+        &[crate::net::remote_config::RemoteConfigKey::ExpireEd25519RootAllServices]
+        => (ExpireEd25519Root::Yes, ExpireEd25519Root::Yes);
+        "all services"
+    )]
+    #[test_case(
+        &[
+            crate::net::remote_config::RemoteConfigKey::ExpireEd25519RootChat,
+            crate::net::remote_config::RemoteConfigKey::ExpireEd25519RootAllServices,
+        ]
+        => (ExpireEd25519Root::Yes, ExpireEd25519Root::Yes);
+        "both"
+    )]
+    fn expire_ed25519_root_for_chat_and_non_chat(
+        enabled: &[crate::net::remote_config::RemoteConfigKey],
+    ) -> (ExpireEd25519Root, ExpireEd25519Root) {
+        let config = RemoteConfig::<crate::net::remote_config::RemoteConfigKey>::new(
+            enabled
+                .iter()
+                .map(|key| (key.to_string(), Arc::from("")))
+                .collect(),
+            BuildVariant::Production,
+        );
+        (
+            config.expire_ed25519_root_for_chat(),
+            config.expire_ed25519_root_for_non_chat(),
+        )
+    }
+
+    #[test_case(&[] => (ExpireRsaRoot::No, ExpireRsaRoot::No); "neither")]
+    #[test_case(
+        &[crate::net::remote_config::RemoteConfigKey::ExpireRsaRootChat]
+        => (ExpireRsaRoot::Yes, ExpireRsaRoot::No);
+        "chat only"
+    )]
+    #[test_case(
+        &[crate::net::remote_config::RemoteConfigKey::ExpireRsaRootAllServices]
+        => (ExpireRsaRoot::Yes, ExpireRsaRoot::Yes);
+        "all services"
+    )]
+    #[test_case(
+        &[
+            crate::net::remote_config::RemoteConfigKey::ExpireRsaRootChat,
+            crate::net::remote_config::RemoteConfigKey::ExpireRsaRootAllServices,
+        ]
+        => (ExpireRsaRoot::Yes, ExpireRsaRoot::Yes);
+        "both"
+    )]
+    fn expire_rsa_root_for_chat_and_non_chat(
+        enabled: &[crate::net::remote_config::RemoteConfigKey],
+    ) -> (ExpireRsaRoot, ExpireRsaRoot) {
+        let config = RemoteConfig::<crate::net::remote_config::RemoteConfigKey>::new(
+            enabled
+                .iter()
+                .map(|key| (key.to_string(), Arc::from("")))
+                .collect(),
+            BuildVariant::Production,
+        );
+        (
+            config.expire_rsa_root_for_chat(),
+            config.expire_rsa_root_for_non_chat(),
+        )
     }
 
     #[test]

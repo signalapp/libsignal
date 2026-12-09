@@ -42,7 +42,7 @@ public enum RegistrationError: Error {
     case sessionUpdateRejected(String)
     /// The returned list of SVR2 credentials could not be parsed.
     ///
-    /// When the websocket transport is in use, this corresponds to an `HTTP 422` response to a POST request to `/v2/backup/auth/check`.
+    /// When the websocket transport is in use, this corresponds to an `HTTP 422` response to a POST request to `/v2/svr/auth/check`.
     case credentialsCouldNotBeParsed(String)
     /// A device transfer is possible and was not explicitly skipped.
     ///
@@ -344,7 +344,7 @@ public class RegistrationService: NativeHandleOwner<SignalMutPointerRegistration
     /// # Return
     /// If the request succeeds, returns a map of submitted credential to check result.
     ///
-    /// With the websocket transport, this makes a POST request to `/v2/backup/auth/check`.
+    /// With the websocket transport, this makes a POST request to `/v2/svr/auth/check`.
     ///
     /// - Throws: On failure, throws one of
     ///   - ``RegistrationError`` if the request fails with a recognized error response.

@@ -1662,6 +1662,10 @@ export type ArgFfiUserBasedAuthorizationInternal =
 export const NetRemoteConfigKeys = [
   'chatRequestConnectionCheckTimeoutMillis',
   'offerCompressionForKeyTransparency',
+  'expireEd25519Root.chat',
+  'expireEd25519Root.allServices',
+  'expireRsaRoot.chat',
+  'expireRsaRoot.allServices',
   'grpc.AccountsAnonymousLookupUsernameHash',
   'grpc.AccountsAnonymousLookupUsernameLink.2',
   'grpc.AccountsAnonymousCheckAccountExistence.2',
