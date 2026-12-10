@@ -1,4 +1,2 @@
-v0.109.3
+v0.109.4
 
-- Typed APIs:
-  - AuthDevicesService.changeDevicePassword()
