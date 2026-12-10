@@ -5082,6 +5082,12 @@ SignalFfiError* signal_authenticated_chat_connection_answer_challenge(
   const int8_t* token,
   SignalBridgeChallengeAnswerFfiArg answer
 );
+SignalFfiError* signal_authenticated_chat_connection_change_device_password(
+  SignalCPromisebool* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const int8_t* new_password
+);
 SignalFfiError* signal_authenticated_chat_connection_clear_push_token(
   SignalCPromisebool* promise,
   SignalConstPointerTokioAsyncContext async_runtime,

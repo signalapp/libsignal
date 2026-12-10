@@ -183,6 +183,34 @@ public class AuthDevicesService(
     )
 
   /**
+   * Change the password of the current device.
+   *
+   * Changing the password invalidates the connection. This may result in this call returning a
+   * transport error even when the password change has taken effect, similar to
+   * [AuthAccountsService.deleteAccount].
+   *
+   * If this call returns a transport error, keep both passwords and try to reconnect with the new
+   * password. A successful connection confirms the password change.
+   *
+   * @param newPassword Must be between 32 and 255 characters long
+   *
+   * All exceptions are mapped into [RequestResult]; unexpected ones will be treated as
+   * [RequestResult.ApplicationError].
+   */
+  public fun changeDevicePassword(newPassword: String): CompletableFuture<RequestResult<Unit, Nothing>> =
+    liftExceptions {
+      NativeNice
+        .AuthenticatedChatConnection_change_device_password(
+          asyncCtx = connection.tokioAsyncContext,
+          chat = connection,
+          newPassword = newPassword,
+        )
+    }.mapWithCancellation(
+      onSuccess = { RequestResult.Success(Unit) },
+      onError = { err -> err.toRequestResult() },
+    )
+
+  /**
    * List the devices associated with the current account.
    */
   public fun getDevices(): CompletableFuture<RequestResult<List<LinkedDevice>, Nothing>> =

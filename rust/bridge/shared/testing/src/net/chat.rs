@@ -1652,6 +1652,11 @@ fn TESTING_SetDeviceNameTests()
 }
 
 #[bridge_fn(nice = true)]
+fn TESTING_ChangeDevicePasswordTests() -> GrpcTestCases<String, ()> {
+    libsignal_net_chat::grpc::devices::test_cases::change_device_password_test_cases().into()
+}
+
+#[bridge_fn(nice = true)]
 fn TESTING_RemoveDeviceTests()
 -> GrpcTestCases<remote_derives::RemoveDeviceArgs, remote_derives::RemoveDeviceOut> {
     libsignal_net_chat::grpc::devices::test_cases::remove_device_test_cases().into()
