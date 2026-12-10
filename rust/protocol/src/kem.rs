@@ -12,7 +12,10 @@
 //! `SecretKey::decapsulate(ct: Ciphertext)` to construct the same `SharedSecret`.
 //!
 //! # Supported KEMs
-//! The NIST standardized Kyber1024 and Kyber768 KEMs are currently supported.
+//! Kyber1024 is available by default. The `kyber768` feature enables Kyber768.
+//! The `mlkem1024` feature enables ML-KEM-1024 as specified in FIPS 203.
+//! Its PQXDH key schedule requires support from both peers. Earlier experimental
+//! builds of `mlkem1024` used the Kyber key schedule for new sessions.
 //!
 //! # Serialization
 //! `PublicKey`s and `SecretKey`s have serialization functions that encode the
@@ -587,7 +590,6 @@ mod tests {
     #[cfg(feature = "mlkem1024")]
     #[test]
     fn test_mlkem1024_kem() {
-        // test data for kyber1024
         let pk_bytes = include_bytes!("kem/test-data/mlkem-pk.dat");
         let sk_bytes = include_bytes!("kem/test-data/mlkem-sk.dat");
         let mut rng = rand::rngs::OsRng.unwrap_err();
@@ -677,6 +679,42 @@ mod tests {
         );
         let ss_for_recipient = kp.secret_key.decapsulate(&ct).expect("decapsulation works");
         assert_eq!(ss_for_recipient, ss_for_sender);
+    }
+
+    #[cfg(feature = "mlkem1024")]
+    #[test]
+    fn mlkem1024_decapsulates_reference_ciphertext() {
+        // OpenSSL 3.5.10 encapsulation to mlkem-pk.dat with the 32-byte
+        // FIPS 203 input m = 00 01 ... 1f. The fixture includes the wire tag.
+        let secret_key = SecretKey::deserialize(include_bytes!("kem/test-data/mlkem-sk.dat"))
+            .expect("valid fixture key");
+        let ciphertext: SerializedCiphertext = include_bytes!("kem/test-data/mlkem-ct.dat")
+            .as_slice()
+            .into();
+        let secret = secret_key.decapsulate(&ciphertext).expect("valid fixture");
+        assert_eq!(
+            secret.as_ref(),
+            &const_str::hex!("aa9f24ba8d1bdf5deaab108fb14d357bb61f40f128f6bc74f0bbe1052ec356f2")
+        );
+    }
+
+    #[cfg(feature = "mlkem1024")]
+    #[test]
+    fn kyber_and_mlkem_reject_each_others_ciphertexts() {
+        let mut rng = rand::rngs::OsRng.unwrap_err();
+        let kyber = KeyPair::generate(KeyType::Kyber1024, &mut rng);
+        let mlkem = KeyPair::generate(KeyType::MLKEM1024, &mut rng);
+        let (_, kyber_ct) = kyber.public_key.encapsulate(&mut rng).unwrap();
+        let (_, mlkem_ct) = mlkem.public_key.encapsulate(&mut rng).unwrap();
+
+        assert!(matches!(
+            mlkem.secret_key.decapsulate(&kyber_ct),
+            Err(SignalProtocolError::WrongKEMKeyType(0x08, 0x0a))
+        ));
+        assert!(matches!(
+            kyber.secret_key.decapsulate(&mlkem_ct),
+            Err(SignalProtocolError::WrongKEMKeyType(0x0a, 0x08))
+        ));
     }
 
     /// Replaces the first coefficient of a serialized public key with 3329 (= q), which is out of

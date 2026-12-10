@@ -6559,6 +6559,9 @@ SignalFfiError* signal_kyber_key_pair_destroy(
 SignalFfiError* signal_kyber_key_pair_generate(
   SignalMutPointerKyberKeyPair* out
 );
+SignalFfiError* signal_kyber_key_pair_generate_ml_kem1024(
+  SignalMutPointerKyberKeyPair* out
+);
 SignalFfiError* signal_kyber_key_pair_get_public_key(
   SignalMutPointerKyberPublicKey* out,
   SignalConstPointerKyberKeyPair key_pair

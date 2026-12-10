@@ -2675,6 +2675,7 @@ type NativeFunctions = {
   KeyTransparency_ResetDataField: (account_data: Bytes, field: number) => Bytes;
   KeyTransparency_UsernameHashSearchKey: (hash: Bytes) => Bytes;
   KyberKeyPair_Generate: () => KyberKeyPair;
+  KyberKeyPair_GenerateMlKem1024: () => KyberKeyPair;
   KyberKeyPair_GetPublicKey: (
     key_pair: Wrapper<KyberKeyPair>
   ) => KyberPublicKey;
@@ -4924,6 +4925,7 @@ const {
   KeyTransparency_ResetDataField,
   KeyTransparency_UsernameHashSearchKey,
   KyberKeyPair_Generate,
+  KyberKeyPair_GenerateMlKem1024,
   KyberKeyPair_GetPublicKey,
   KyberKeyPair_GetSecretKey,
   KyberPreKeyRecord_Deserialize,
@@ -5812,6 +5814,7 @@ export {
   KeyTransparency_ResetDataField,
   KeyTransparency_UsernameHashSearchKey,
   KyberKeyPair_Generate,
+  KyberKeyPair_GenerateMlKem1024,
   KyberKeyPair_GetPublicKey,
   KyberKeyPair_GetSecretKey,
   KyberPreKeyRecord_Deserialize,
