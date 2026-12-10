@@ -49,7 +49,7 @@ zerocopy = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 assert_matches = { workspace = true }
-snow = { workspace = true, default-features = true }
+snow = { workspace = true, features = ["default-resolver-crypto"] }
 
 [build-dependencies]
 prost-build = { workspace = true }
