@@ -69,14 +69,17 @@ pub(crate) struct HandshakeKeys {
 
 impl HandshakeKeys {
     /// Derive ratchet initialization keys from raw PQXDH shared secret material.
-    fn derive(secret_input: &[u8]) -> Self {
-        Self::derive_with_label(
-            b"WhisperText_X25519_SHA-256_CRYSTALS-KYBER-1024",
-            secret_input,
-        )
-    }
-
-    fn derive_with_label(label: &[u8], secret_input: &[u8]) -> Self {
+    fn derive(secret_input: &[u8], kem: kem::KeyType) -> Self {
+        // PQXDH section 2.2 binds the KEM name in HKDF info. Preserve the
+        // historical label for both round-three Kyber variants.
+        const KYBER_INFO: &[u8] = b"WhisperText_X25519_SHA-256_CRYSTALS-KYBER-1024";
+        let label: &[u8] = match kem {
+            kem::KeyType::Kyber1024 => KYBER_INFO,
+            #[cfg(feature = "kyber768")]
+            kem::KeyType::Kyber768 => KYBER_INFO,
+            #[cfg(feature = "mlkem1024")]
+            kem::KeyType::MLKEM1024 => b"WhisperText_X25519_SHA-256_ML-KEM-1024",
+        };
         let (root_key_bytes, chain_key_bytes, pqr_bytes) = derive_arrays(|bytes| {
             hkdf::Hkdf::<sha2::Sha256>::new(None, secret_input)
                 .expand(label, bytes)
@@ -230,7 +233,7 @@ pub(crate) fn pqxdh_initiate<R: Rng + CryptoRng>(
     };
 
     Ok(InitiatorAgreement {
-        keys: HandshakeKeys::derive(&secrets),
+        keys: HandshakeKeys::derive(&secrets, parameters.their_kyber_pre_key.key_type()),
         kyber_ciphertext,
     })
 }
@@ -372,5 +375,34 @@ pub(crate) fn pqxdh_accept(parameters: &RecipientParameters) -> Result<Handshake
             .decapsulate(parameters.their_kyber_ciphertext)?,
     );
 
-    Ok(HandshakeKeys::derive(&secrets))
+    Ok(HandshakeKeys::derive(
+        &secrets,
+        parameters.our_kyber_pre_key_pair.secret_key.key_type(),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pqxdh_root_key_by_kem() {
+        // First 32 bytes of RFC 5869 HKDF-SHA256 with empty salt, this
+        // fixed input, and each suite's info string. Independent of keygen.
+        let input: [u8; 160] = std::array::from_fn(|i| i as u8);
+        let kyber =
+            const_str::hex!("525970470868df9faec8f8a878d9276589d64f02c35074ccf95b25e357924de3");
+        for (kem, expected) in [
+            (kem::KeyType::Kyber1024, kyber),
+            #[cfg(feature = "kyber768")]
+            (kem::KeyType::Kyber768, kyber),
+            #[cfg(feature = "mlkem1024")]
+            (
+                kem::KeyType::MLKEM1024,
+                const_str::hex!("ee28b081238b6ce6b3e15046b586ebceb771a8f58eb8892740c8088c3104ac13"),
+            ),
+        ] {
+            assert_eq!(HandshakeKeys::derive(&input, kem).root_key.key(), &expected);
+        }
+    }
 }

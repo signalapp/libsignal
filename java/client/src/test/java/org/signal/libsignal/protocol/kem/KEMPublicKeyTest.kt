@@ -11,6 +11,15 @@ import kotlin.test.assertFailsWith
 
 class KEMPublicKeyTest {
   @Test
+  fun testGeneratedKeyTypes() {
+    for (type in KEMKeyType.entries) {
+      val pair = KEMKeyPair.generate(type)
+      assertEquals(type.type, pair.publicKey.serialize().first().toInt())
+      assertEquals(type.type, pair.secretKey.serialize().first().toInt())
+    }
+  }
+
+  @Test
   fun testDeserializeWithOffsetAndLength() {
     val key = KEMKeyPair.generate(KEMKeyType.KYBER_1024).publicKey
     val serialized = key.serialize()

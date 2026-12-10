@@ -50,9 +50,7 @@ zerocopy = { workspace = true, features = ["derive"] }
 
 [features]
 kyber768 = ["libcrux-ml-kem/kyber", "libcrux-ml-kem/mlkem768"]
-# ML-KEM matches the NIST standard version of Kyber. It may still change
-# incompatibly until the final version of the standard is published and
-# libsignal will update to match.
+# Enable FIPS 203 ML-KEM-1024 keys and their PQXDH key schedule.
 mlkem1024 = []
 
 [dev-dependencies]

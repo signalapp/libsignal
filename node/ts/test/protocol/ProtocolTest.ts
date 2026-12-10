@@ -576,6 +576,17 @@ it('SignedPreKeyRecord', () => {
   assert.deepEqual(spkrFromBytes, spkr);
 });
 
+it('generates the requested KEM prekey type', () => {
+  const { KEMKeyPair } = SignalClient;
+  for (const [pair, tag] of [
+    [KEMKeyPair.generate(), 0x08],
+    [KEMKeyPair.generateMlKem1024(), 0x0a],
+  ] as const) {
+    assert.equal(pair.getPublicKey().serialize()[0], tag);
+    assert.equal(pair.getSecretKey().serialize()[0], tag);
+  }
+});
+
 it('KyberPreKeyRecord', () => {
   const keyPair = SignalClient.KEMKeyPair.generate();
   const publicKey = keyPair.getPublicKey();

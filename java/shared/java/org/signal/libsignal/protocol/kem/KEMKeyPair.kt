@@ -18,6 +18,7 @@ public class KEMKeyPair(
     public fun generate(reserved: KEMKeyType): KEMKeyPair =
       when (reserved) {
         KEMKeyType.KYBER_1024 -> KEMKeyPair(Native.KyberKeyPair_Generate())
+        KEMKeyType.ML_KEM_1024 -> KEMKeyPair(Native.KyberKeyPair_GenerateMlKem1024())
       }
   }
 
