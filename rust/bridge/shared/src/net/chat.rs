@@ -824,6 +824,17 @@ async fn AuthenticatedChatConnection_set_device_name(
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_change_device_password(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    new_password: String,
+) -> Result<(), RequestError<Infallible>> {
+    chat.require_grpc()
+        .await
+        .change_device_password(new_password)
+        .await
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
 async fn AuthenticatedChatConnection_remove_device(
     chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
     device_id: DeviceId,

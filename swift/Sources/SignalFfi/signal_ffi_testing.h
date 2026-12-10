@@ -2387,6 +2387,9 @@ SignalFfiError* signal_testing_cdsi_lookup_response_convert(
   SignalCPromiseFfiCdsiLookupResponse* promise,
   SignalConstPointerTokioAsyncContext async_runtime
 );
+SignalFfiError* signal_testing_change_device_password_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
 SignalFfiError* signal_testing_chat_connect_error_convert(
   const int8_t* error_description
 );

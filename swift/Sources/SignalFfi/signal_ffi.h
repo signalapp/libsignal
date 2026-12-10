@@ -5082,6 +5082,12 @@ SignalFfiError* signal_authenticated_chat_connection_answer_challenge(
   const int8_t* token,
   SignalBridgeChallengeAnswerFfiArg answer
 );
+SignalFfiError* signal_authenticated_chat_connection_change_device_password(
+  SignalCPromisebool* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const int8_t* new_password
+);
 SignalFfiError* signal_authenticated_chat_connection_clear_push_token(
   SignalCPromisebool* promise,
   SignalConstPointerTokioAsyncContext async_runtime,
@@ -6182,7 +6188,7 @@ SignalFfiError* signal_expiring_profile_key_credential_get_expiration_time(
 SignalFfiError* signal_expiring_profile_key_credential_response_check_valid_contents(
   SignalBorrowedBuffer buffer
 );
-void signal_ffi_version_0_109_2(void);
+void signal_ffi_version_0_109_3(void);
 SignalFfiError* signal_fingerprint_clone(
   SignalMutPointerFingerprint* new_obj,
   SignalConstPointerFingerprint obj

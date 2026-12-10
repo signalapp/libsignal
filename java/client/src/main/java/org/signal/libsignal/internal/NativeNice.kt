@@ -2467,6 +2467,25 @@ public object NativeNice {
       .makeCancelable(asyncCtx)
   }
 
+  public fun AuthenticatedChatConnection_change_device_password(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    newPassword: String,
+  ): CompletableFuture<Void?> {
+    val ffi_chat = identity(chat)
+    val ffi_new_password = identity(newPassword)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_change_device_password(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_new_password,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+  }
+
   public fun AuthenticatedChatConnection_clear_push_token(
     asyncCtx: TokioAsyncContext,
     chat: org.signal.libsignal.net.AuthenticatedChatConnection,

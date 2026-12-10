@@ -107,6 +107,22 @@ class AuthDevicesServiceTest {
     }
 
   @Test
+  fun testChangeDevicePassword() =
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_ChangeDevicePasswordTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthDevicesService,
+        invoke = { chat, req ->
+          chat.changeDevicePassword(newPassword = req)
+        },
+        check = { _, actual ->
+          assertIs<RequestResult.Success<Unit>>(actual)
+        },
+      )
+    }
+
+  @Test
   fun testGetDevices() =
     runTest {
       GrpcTestCase.runTests(

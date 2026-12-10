@@ -49,6 +49,16 @@ describe('AuthDevicesService', () => {
     );
   });
 
+  describe('changeDevicePassword', () => {
+    defineTestGrpcCases(
+      NativeNice.TESTING_ChangeDevicePasswordTests(),
+      connectAuth<AuthDevicesService>,
+      async (chat: AuthDevicesService, newPassword: string, _resp: void) => {
+        await chat.changeDevicePassword({ newPassword });
+      }
+    );
+  });
+
   describe('removeDevice', () => {
     defineTestGrpcCases(
       NativeNice.TESTING_RemoveDeviceTests(),

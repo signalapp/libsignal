@@ -140,6 +140,9 @@ public object NativeTesting {
   public external fun TESTING_CdsiLookupResponseConvert(asyncRuntime: ObjectHandle): CompletableFuture<Object>
 
   @JvmStatic
+  public external fun TESTING_ChangeDevicePasswordTests(): Array<Object>
+
+  @JvmStatic
   @Throws(Exception::class)
   public external fun TESTING_ChatConnectErrorConvert(errorDescription: String): Unit
 

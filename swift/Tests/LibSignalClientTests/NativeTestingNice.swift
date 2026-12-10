@@ -5245,6 +5245,16 @@ internal enum NativeTestingNice {
         )
 
     }
+    internal static func TESTING_ChangeDevicePasswordTests() throws -> [GrpcTestCase<String, Void>] {
+        var rawOutput = GrpcTestCaseVecConverter<StringConverter, VoidConverter>.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_change_device_password_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<StringConverter, VoidConverter>.convertReturn(consuming: rawOutput)
+
+    }
     internal static func TESTING_CheckIdentityKeysTests() throws -> [GrpcTestCase<
         [BridgeCheckIdentityKeysInput], [CheckIdentityKeysOut]
     >] {
