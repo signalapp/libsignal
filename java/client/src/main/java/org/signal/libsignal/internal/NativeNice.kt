@@ -29,6 +29,16 @@ import org.signal.libsignal.internal.NativeNiceHelpers.stringMapArgConverter
 import org.signal.libsignal.internal.NativeNiceHelpers.stringMapReturnConverter
 
 /*
+// org.signal.libsignal.net.AccountDataReport
+
+public data class AccountDataReportInternal(
+  public val json: String,
+  public val text: String,
+)
+
+*/
+
+/*
 // org.signal.libsignal.net.AccountEntitlements
 
 public data class AccountEntitlements(
@@ -651,6 +661,22 @@ public sealed class UserBasedAuthorizationInternal {
   ) : UserBasedAuthorizationInternal()
 
   public data object UnrestrictedUnauthenticatedAccess : UserBasedAuthorizationInternal()
+}
+
+public object AccountDataReportInternal_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    json: Any?,
+    text: Any?,
+  ): Any? =
+    org.signal.libsignal.net.AccountDataReport(
+      json =
+        identity(json as String),
+      text =
+        identity(text as String),
+    )
 }
 
 public object AccountEntitlements_ReturnConverter {
@@ -2731,6 +2757,23 @@ public object NativeNice {
     return ffiOut
       .makeCancelable(asyncCtx)
       .thenApply { downcastFromObject<org.signal.libsignal.internal.BridgePendingTotpKey>(it) }
+  }
+
+  public fun AuthenticatedChatConnection_get_account_data_report(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+  ): CompletableFuture<org.signal.libsignal.net.AccountDataReport> {
+    val ffi_chat = identity(chat)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_get_account_data_report(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.net.AccountDataReport>(it) }
   }
 
   public fun AuthenticatedChatConnection_get_account_identity(

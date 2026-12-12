@@ -231,6 +231,14 @@ export type MfaVerificationCredential =
   | MfaVerificationCredentialTotp
   | MfaVerificationCredentialWebAuthn;
 
+/**
+ * A report of non-ephemeral account data stored by the service.
+ */
+export type AccountDataReport = {
+  json: string;
+  text: string;
+};
+
 export type AccountEntitlements = {
   badges: Array<BadgeEntitlement>;
   backup: BackupEntitlement | null;
@@ -576,6 +584,16 @@ export interface AuthAccountsService {
   ) => Promise<void>;
 
   /**
+   * Produces a report of non-ephemeral account data stored by the service.
+   *
+   * @throws {StandardNetworkError}
+   */
+  getAccountDataReport: (
+    request: EmptyObject,
+    options?: RequestOptions
+  ) => Promise<AccountDataReport>;
+
+  /**
    * Returns the current set of account entitlements (may be empty).
    *
    * @throws {StandardNetworkError}
@@ -846,6 +864,17 @@ AuthenticatedChatConnection.prototype.removeMfaKey = async function (
     abortSignal: options?.abortSignal,
     chat: this.chatService,
     keyId,
+  });
+};
+
+AuthenticatedChatConnection.prototype.getAccountDataReport = async function (
+  _request,
+  options?
+): Promise<AccountDataReport> {
+  return await NativeNice.AuthenticatedChatConnection_get_account_data_report({
+    asyncContext: this.asyncContext,
+    abortSignal: options?.abortSignal,
+    chat: this.chatService,
   });
 };
 

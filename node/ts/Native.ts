@@ -160,6 +160,11 @@ export const enum LogLevel {
   Trace,
 }
 
+export type ReturnFfiAccountDataReportInternal = {
+  json: string;
+  text: string;
+};
+
 export type ReturnFfiAccountEntitlements = {
   badges: Array<ReturnFfiBadgeEntitlement>;
   backup: ReturnFfiBackupEntitlement | null;
@@ -656,6 +661,15 @@ export type ReturnFfiGenerateTotpKeyOut =
     }
   | {
       __type: 2;
+    };
+
+export type ReturnFfiGetAccountDataReportOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiAccountDataReportInternal;
+    }
+  | {
+      __type: 1;
     };
 
 export type ReturnFfiGetAccountIdentityOut =
@@ -1810,6 +1824,10 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
   ) => CancellablePromise<ReturnFfiBridgePendingTotpKey>;
+  AuthenticatedChatConnection_get_account_data_report: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>
+  ) => CancellablePromise<ReturnFfiAccountDataReportInternal>;
   AuthenticatedChatConnection_get_account_identity: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
@@ -3860,6 +3878,9 @@ type NativeFunctions = {
   TESTING_GenerateTotpKeyTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiGenerateTotpKeyOut>
   >;
+  TESTING_GetAccountDataReportTests: () => Array<
+    GrpcTestCaseFfi<void, ReturnFfiGetAccountDataReportOut>
+  >;
   TESTING_GetAccountIdentityTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiGetAccountIdentityOut>
   >;
@@ -4698,6 +4719,7 @@ const {
   AuthenticatedChatConnection_finish_mfa_verification,
   AuthenticatedChatConnection_finish_web_authn_registration,
   AuthenticatedChatConnection_generate_totp_key,
+  AuthenticatedChatConnection_get_account_data_report,
   AuthenticatedChatConnection_get_account_identity,
   AuthenticatedChatConnection_get_avatar_credential,
   AuthenticatedChatConnection_get_avatar_upload_form_legacy,
@@ -5300,6 +5322,7 @@ const {
   TESTING_FutureProducesPointerType,
   TESTING_FutureSuccess,
   TESTING_GenerateTotpKeyTests,
+  TESTING_GetAccountDataReportTests,
   TESTING_GetAccountIdentityTests,
   TESTING_GetAvatarCredentialTests,
   TESTING_GetAvatarUploadFormLegacyTests,
@@ -5588,6 +5611,7 @@ export {
   AuthenticatedChatConnection_finish_mfa_verification,
   AuthenticatedChatConnection_finish_web_authn_registration,
   AuthenticatedChatConnection_generate_totp_key,
+  AuthenticatedChatConnection_get_account_data_report,
   AuthenticatedChatConnection_get_account_identity,
   AuthenticatedChatConnection_get_avatar_credential,
   AuthenticatedChatConnection_get_avatar_upload_form_legacy,
@@ -6190,6 +6214,7 @@ export {
   TESTING_FutureProducesPointerType,
   TESTING_FutureSuccess,
   TESTING_GenerateTotpKeyTests,
+  TESTING_GetAccountDataReportTests,
   TESTING_GetAccountIdentityTests,
   TESTING_GetAvatarCredentialTests,
   TESTING_GetAvatarUploadFormLegacyTests,

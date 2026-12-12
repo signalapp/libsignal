@@ -1416,6 +1416,17 @@ typedef const SignalUnauthenticatedChatConnection* SignalType_ConstPointer_Signa
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalUnauthenticatedChatConnection) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalUnauthenticatedChatConnection) == 8);
 typedef struct {
+  const int8_t* json;
+  const int8_t* text;
+} SignalAccountDataReportInternalFfiResult;
+static_assert_64bit(offsetof(SignalAccountDataReportInternalFfiResult, json) == 0);
+static_assert_64bit(offsetof(SignalAccountDataReportInternalFfiResult, text) == 8);
+static_assert_64bit(sizeof(SignalAccountDataReportInternalFfiResult) == 16);
+static_assert_64bit(alignof(SignalAccountDataReportInternalFfiResult) == 8);
+typedef const SignalAccountDataReportInternalFfiResult* SignalType_ConstPointer_SignalAccountDataReportInternalFfiResult;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalAccountDataReportInternalFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalAccountDataReportInternalFfiResult) == 8);
+typedef struct {
   int64_t level;
   uint64_t expiration;
 } SignalBackupEntitlementFfiResult;
@@ -3728,6 +3739,22 @@ static_assert_64bit(alignof(SignalCPromiseDeleteBackupMediaNextChunkFfiResult) =
 typedef SignalCPromiseDeleteBackupMediaNextChunkFfiResult* SignalType_MutPointer_SignalCPromiseDeleteBackupMediaNextChunkFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseDeleteBackupMediaNextChunkFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseDeleteBackupMediaNextChunkFfiResult) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalAccountDataReportInternalFfiResult, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseAccountDataReportInternalFfiResult;
+static_assert_64bit(offsetof(SignalCPromiseAccountDataReportInternalFfiResult, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseAccountDataReportInternalFfiResult, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseAccountDataReportInternalFfiResult, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseAccountDataReportInternalFfiResult) == 24);
+static_assert_64bit(alignof(SignalCPromiseAccountDataReportInternalFfiResult) == 8);
+typedef SignalCPromiseAccountDataReportInternalFfiResult* SignalType_MutPointer_SignalCPromiseAccountDataReportInternalFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseAccountDataReportInternalFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseAccountDataReportInternalFfiResult) == 8);
 typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountEntitlementsFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalAccountEntitlementsFfiResult, SignalType_ConstPointer_void);
 static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountEntitlementsFfiResult_ConstPointer_void) == 8);
 static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountEntitlementsFfiResult_ConstPointer_void) == 8);
@@ -5174,6 +5201,11 @@ SignalFfiError* signal_authenticated_chat_connection_finish_web_authn_registrati
 );
 SignalFfiError* signal_authenticated_chat_connection_generate_totp_key(
   SignalCPromiseBridgePendingTotpKeyFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat
+);
+SignalFfiError* signal_authenticated_chat_connection_get_account_data_report(
+  SignalCPromiseAccountDataReportInternalFfiResult* promise,
   SignalConstPointerTokioAsyncContext async_runtime,
   SignalConstPointerAuthenticatedChatConnection chat
 );

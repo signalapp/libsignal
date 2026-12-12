@@ -1919,6 +1919,19 @@ pub mod remote_derives {
 
     #[derive(BridgedAsValue)]
     #[bridge(
+        remote = libsignal_net_chat::grpc::accounts::AccountDataReport,
+        arg = false,
+        ffi_nice_type = "AccountDataReport",
+        jni_nice_type = "org.signal.libsignal.net.AccountDataReport"
+    )]
+    #[allow(unused)]
+    struct AccountDataReportInternal {
+        pub json: String,
+        pub text: String,
+    }
+
+    #[derive(BridgedAsValue)]
+    #[bridge(
         arg = false,
         ffi_nice_type = "AccountEntitlements",
         jni_nice_type = "org.signal.libsignal.net.AccountEntitlements"

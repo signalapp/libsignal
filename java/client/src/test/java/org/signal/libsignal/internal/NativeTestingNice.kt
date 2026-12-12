@@ -197,6 +197,14 @@ public sealed class GenerateTotpKeyOut {
   public data object TooManyMfaKeys : GenerateTotpKeyOut()
 }
 
+public sealed class GetAccountDataReportOut {
+  public data class Success(
+    public val _0: org.signal.libsignal.net.AccountDataReport,
+  ) : GetAccountDataReportOut()
+
+  public data object Malformed : GetAccountDataReportOut()
+}
+
 public sealed class GetAccountIdentityOut {
   public data class Success(
     public val _0: org.signal.libsignal.internal.BridgeAccountIdentity,
@@ -1431,6 +1439,24 @@ public object GenerateTotpKeyOut_TooManyMfaKeys_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = GenerateTotpKeyOut.TooManyMfaKeys
+}
+
+public object GetAccountDataReportOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetAccountDataReportOut.Success(
+      _0 =
+        downcastFromObject<org.signal.libsignal.net.AccountDataReport>(_0 as Object),
+    )
+}
+
+public object GetAccountDataReportOut_Malformed_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetAccountDataReportOut.Malformed
 }
 
 public object GetAccountIdentityOut_Success_ReturnConverter {
@@ -3619,6 +3645,16 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.GenerateTotpKeyOut>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.internal.GenerateTotpKeyOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_GetAccountDataReportTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.GetAccountDataReportOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetAccountDataReportTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.GetAccountDataReportOut>({
+        identity(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetAccountDataReportOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetAccountIdentityTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.GetAccountIdentityOut>> {

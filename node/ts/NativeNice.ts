@@ -32,6 +32,7 @@ import type {
   ArgFfiProfile,
   ArgFfiUnauthProfileAuthorization,
   ArgFfiUserBasedAuthorizationInternal,
+  ReturnFfiAccountDataReportInternal,
   ReturnFfiAccountEntitlements,
   ReturnFfiAnswerChallengeArgs,
   ReturnFfiAuthCheckResult,
@@ -91,6 +92,7 @@ import type {
   ReturnFfiFinishWebAuthnRegistrationArgs,
   ReturnFfiFinishWebAuthnRegistrationOut,
   ReturnFfiGenerateTotpKeyOut,
+  ReturnFfiGetAccountDataReportOut,
   ReturnFfiGetAccountIdentityOut,
   ReturnFfiGetAvatarCredentialArgs,
   ReturnFfiGetAvatarUploadFormArgs,
@@ -211,6 +213,11 @@ import {
 } from './NiceConverters.js';
 import { Rng } from './RngForTesting.js';
 import type { ChargeFailure } from './Errors.js';
+
+export type AccountDataReportInternal = {
+  json: string;
+  text: string;
+};
 
 export type AccountEntitlements = {
   badges: Array<BadgeEntitlement>;
@@ -594,6 +601,12 @@ export type GenerateTotpKeyOut =
     }
   | 'tooManyTotpKeys'
   | 'tooManyMfaKeys';
+
+export type GetAccountDataReportOut =
+  | {
+      success: AccountDataReportInternal;
+    }
+  | 'malformed';
 
 export type GetAccountIdentityOut =
   | {
@@ -1161,6 +1174,15 @@ export type UserBasedAuthorizationInternal =
       groupSend: zkgroup.GroupSendFullToken;
     }
   | 'unrestrictedUnauthenticatedAccess';
+
+export function returnConverterAccountDataReportInternal(
+  ffiInput: Native.ReturnFfiAccountDataReportInternal
+): AccountDataReportInternal {
+  return {
+    json: identity(ffiInput.json),
+    text: identity(ffiInput.text),
+  };
+}
 
 export function returnConverterAccountEntitlements(
   ffiInput: Native.ReturnFfiAccountEntitlements
@@ -2033,6 +2055,25 @@ export function returnConverterGenerateTotpKeyOut(
     default:
       ffiInput satisfies never;
       throw new Error('Unknown FFI return enum type for GenerateTotpKeyOut');
+  }
+}
+
+export function returnConverterGetAccountDataReportOut(
+  ffiInput: Native.ReturnFfiGetAccountDataReportOut
+): GetAccountDataReportOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: returnConverterAccountDataReportInternal(ffiInput._0),
+      };
+    case 1:
+      return 'malformed';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetAccountDataReportOut'
+      );
   }
 }
 
@@ -4174,6 +4215,25 @@ export async function AuthenticatedChatConnection_generate_totp_key({
     )
   );
 }
+export async function AuthenticatedChatConnection_get_account_data_report({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+}): Promise<AccountDataReportInternal> {
+  return returnConverterAccountDataReportInternal(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_get_account_data_report(
+        asyncContext,
+        identity(chat)
+      )
+    )
+  );
+}
 export async function AuthenticatedChatConnection_get_account_identity({
   asyncContext,
   abortSignal,
@@ -5388,6 +5448,15 @@ export function TESTING_GenerateTotpKeyTests(): Array<
     identity,
     returnConverterGenerateTotpKeyOut
   )(Native.TESTING_GenerateTotpKeyTests());
+}
+
+export function TESTING_GetAccountDataReportTests(): Array<
+  GrpcTestCase<void, GetAccountDataReportOut>
+> {
+  return grpcTestCaseConverter(
+    identity,
+    returnConverterGetAccountDataReportOut
+  )(Native.TESTING_GetAccountDataReportTests());
 }
 
 export function TESTING_GetAccountIdentityTests(): Array<

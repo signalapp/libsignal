@@ -1111,6 +1111,21 @@ typedef struct {
 static_assert_64bit(sizeof(SignalGenerateTotpKeyOutFfiResult) == 40);
 static_assert_64bit(alignof(SignalGenerateTotpKeyOutFfiResult) == 8);
 typedef enum {
+  SignalGetAccountDataReportOutFfiResultSuccess,
+  SignalGetAccountDataReportOutFfiResultMalformed,
+} SignalGetAccountDataReportOutFfiResult_Tag;
+typedef struct {
+  SignalAccountDataReportInternalFfiResult _0;
+} SignalGetAccountDataReportOutFfiResultSignalSuccess_Body;
+typedef struct {
+  SignalGetAccountDataReportOutFfiResult_Tag tag;
+  union {
+    SignalGetAccountDataReportOutFfiResultSignalSuccess_Body success;
+  };
+} SignalGetAccountDataReportOutFfiResult;
+static_assert_64bit(sizeof(SignalGetAccountDataReportOutFfiResult) == 24);
+static_assert_64bit(alignof(SignalGetAccountDataReportOutFfiResult) == 8);
+typedef enum {
   SignalGetAccountIdentityOutFfiResultSuccess,
   SignalGetAccountIdentityOutFfiResultMissingIdentifiers,
 } SignalGetAccountIdentityOutFfiResult_Tag;
@@ -2847,6 +2862,9 @@ SignalFfiError* signal_testing_future_success(
   uint8_t input
 );
 SignalFfiError* signal_testing_generate_totp_key_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
+SignalFfiError* signal_testing_get_account_data_report_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_get_account_identity_tests(

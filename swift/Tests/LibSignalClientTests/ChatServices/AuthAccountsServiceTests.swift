@@ -338,6 +338,30 @@ class AuthAccountsServiceTests: AuthChatServiceTestBase<any AuthAccountsService>
         )
     }
 
+    func testGetAccountDataReport() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_GetAccountDataReportTests(),
+            invoke: { api, _ in
+                try await api.getAccountDataReport()
+            },
+            check: { expected, actual in
+                switch expected {
+                case .success(let expected):
+                    let report = try actual.get()
+                    XCTAssertEqual(report, expected)
+                    // A quick extra check: `expected` crossed the bridge the same way `report`
+                    // did, so comparing them can't catch `json` and `text` being swapped.
+                    XCTAssert(report.text.hasPrefix("Report ID:"))
+                case .malformed:
+                    do {
+                        _ = try actual.get()
+                        XCTFail("Expected exception")
+                    } catch SignalError.networkProtocolError(_) {}
+                }
+            }
+        )
+    }
+
     func testGetEntitlements() async throws {
         try await testGrpcCases(
             try NativeTestingNice.TESTING_GetEntitlementsTests(),

@@ -523,7 +523,7 @@ mod remote_derives {
     use libsignal_core::Aci;
     use libsignal_net_chat::api::purchase::{ChargeFailure, PaymentProvider};
     use libsignal_net_chat::api::{S3UploadForm, UserBasedAuthorization};
-    use libsignal_net_chat::grpc::accounts::ZkCredentialKeyRotationId;
+    use libsignal_net_chat::grpc::accounts::{AccountDataReport, ZkCredentialKeyRotationId};
     use libsignal_net_chat::grpc::devices::{DeviceCapability, LinkedDevice};
     use libsignal_net_chat::grpc::donations::BadgeVisibility;
     use libsignal_net_chat::grpc::keys::DeviceSpecifier;
@@ -1492,6 +1492,14 @@ mod remote_derives {
     }
 
     #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::accounts::test_cases::GetAccountDataReportOut)]
+    #[bridge(arg = false)]
+    pub(super) enum GetAccountDataReportOut {
+        Success(AccountDataReport),
+        Malformed,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
     #[structural_from(libsignal_net_chat::grpc::accounts::test_cases::GetAccountIdentityOut)]
     #[bridge(arg = false)]
     pub(super) enum GetAccountIdentityOut {
@@ -1712,6 +1720,11 @@ fn TESTING_SetPushTokenFcmTests() -> GrpcTestCases<String, ()> {
 #[bridge_fn(nice = true)]
 fn TESTING_ClearPushTokenTests() -> GrpcTestCases<(), ()> {
     libsignal_net_chat::grpc::devices::test_cases::clear_push_token_test_cases().into()
+}
+#[bridge_fn(nice = true)]
+fn TESTING_GetAccountDataReportTests() -> GrpcTestCases<(), remote_derives::GetAccountDataReportOut>
+{
+    libsignal_net_chat::grpc::accounts::test_cases::get_account_data_report_test_cases().into()
 }
 #[bridge_fn(nice = true)]
 fn TESTING_GetAccountIdentityTests() -> GrpcTestCases<(), remote_derives::GetAccountIdentityOut> {

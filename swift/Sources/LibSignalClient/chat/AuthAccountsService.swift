@@ -255,6 +255,17 @@ public struct ConfirmedMfaKey: Sendable, Equatable {
     }
 }
 
+/// A report of non-ephemeral account data stored by the service.
+public struct AccountDataReport: Sendable, Equatable {
+    public var json: String
+    public var text: String
+
+    public init(json: String, text: String) {
+        self.json = json
+        self.text = text
+    }
+}
+
 public struct AccountEntitlements: Sendable {
     public var badges: [BadgeEntitlement]
     public var backup: BackupEntitlement?
@@ -520,6 +531,12 @@ public protocol AuthAccountsService: Sendable {
     ///     server assigns (a programmer error)
     ///   - the standard Signal network errors
     func removeMfaKey(id keyId: Int) async throws
+
+    /// Produces a report of non-ephemeral account data stored by the service.
+    ///
+    /// - Throws:
+    ///   - the standard Signal network errors
+    func getAccountDataReport() async throws -> AccountDataReport
 
     /// Returns the current set of account entitlements (may be empty).
     ///
@@ -836,6 +853,13 @@ extension AuthenticatedChatConnection: AuthAccountsServiceImpl {
             createdAt: try bridgeTimestamp(metadata.createdAt, "metadata.createdAt"),
             svrKey: svrKey.serialize(),
             rng: rngForTesting,
+        )
+    }
+
+    public func getAccountDataReport() async throws -> AccountDataReport {
+        return try await NativeNice.AuthenticatedChatConnection_get_account_data_report(
+            asyncContext: self.tokioAsyncContext,
+            chat: self
         )
     }
 

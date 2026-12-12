@@ -18,14 +18,15 @@ use libsignal_net_grpc::proto::chat::account::{
     ConfirmTotpKeyResponse, DeleteAccountRequest, DeleteAccountResponse,
     FinishMfaVerificationRequest, FinishMfaVerificationResponse, FinishWebAuthnRegistrationRequest,
     FinishWebAuthnRegistrationResponse, GenerateTotpKeyRequest, GenerateTotpKeyResponse,
-    GetAccountIdentityRequest, GetAccountIdentityResponse, GetCapabilitiesRequest,
-    GetCapabilitiesResponse, GetEntitlementsRequest, GetEntitlementsResponse, ListMfaKeysRequest,
-    ListMfaKeysResponse, RemoveMfaKeyRequest, RemoveMfaKeyResponse,
-    SetDiscoverableByPhoneNumberRequest, SetDiscoverableByPhoneNumberResponse,
-    SetMfaKeyMetadataRequest, SetMfaKeyMetadataResponse, SetRegistrationLockRequest,
-    SetRegistrationLockResponse, SetRegistrationRecoveryPasswordRequest,
-    SetRegistrationRecoveryPasswordResponse, SetZkCredentialKeyRequest, SetZkCredentialKeyResponse,
-    StartMfaVerificationRequest, StartMfaVerificationResponse as StartMfaVerificationResponseProto,
+    GetAccountDataReportRequest, GetAccountDataReportResponse, GetAccountIdentityRequest,
+    GetAccountIdentityResponse, GetCapabilitiesRequest, GetCapabilitiesResponse,
+    GetEntitlementsRequest, GetEntitlementsResponse, ListMfaKeysRequest, ListMfaKeysResponse,
+    RemoveMfaKeyRequest, RemoveMfaKeyResponse, SetDiscoverableByPhoneNumberRequest,
+    SetDiscoverableByPhoneNumberResponse, SetMfaKeyMetadataRequest, SetMfaKeyMetadataResponse,
+    SetRegistrationLockRequest, SetRegistrationLockResponse,
+    SetRegistrationRecoveryPasswordRequest, SetRegistrationRecoveryPasswordResponse,
+    SetZkCredentialKeyRequest, SetZkCredentialKeyResponse, StartMfaVerificationRequest,
+    StartMfaVerificationResponse as StartMfaVerificationResponseProto,
     StartWebAuthnRegistrationRequest, StartWebAuthnRegistrationResponse,
     TotpParameters as GrpcTotpParameters, confirm_totp_key_response,
     finish_web_authn_registration_response, generate_totp_key_response, list_mfa_keys_response,
@@ -404,6 +405,13 @@ impl std::fmt::Display for Redact<GetAccountIdentityRequest> {
     }
 }
 
+impl std::fmt::Display for Redact<GetAccountDataReportRequest> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(GetAccountDataReportRequest {}) = self;
+        f.debug_struct("GetAccountDataReportRequest").finish()
+    }
+}
+
 impl std::fmt::Display for Redact<SetRegistrationRecoveryPasswordRequest> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let Self(SetRegistrationRecoveryPasswordRequest {
@@ -523,6 +531,14 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
             username_link_handle,
         })
     }
+}
+
+/// A report of non-ephemeral account data stored by the service.
+#[derive(Clone)]
+#[cfg_attr(test, derive(PartialEq, Eq, Debug))]
+pub struct AccountDataReport {
+    pub json: String,
+    pub text: String,
 }
 
 impl std::fmt::Display for Redact<GenerateTotpKeyRequest> {
@@ -716,6 +732,34 @@ impl<T: GrpcServiceProvider> Auth<T> {
             }
         })?;
         Ok((key_pair, rotation_id))
+    }
+
+    /// Produces a report of non-ephemeral account data stored by the service.
+    pub async fn get_account_data_report(
+        &self,
+    ) -> Result<AccountDataReport, RequestError<Infallible>> {
+        let mut client = AccountsClient::new(self.0.service());
+        let request = GetAccountDataReportRequest {};
+        let desc = Redact(&request).to_string();
+        let GetAccountDataReportResponse { json, text } =
+            log_and_send(Self::LOG_TAG, &desc, || {
+                client.get_account_data_report(request)
+            })
+            .await?
+            .into_inner();
+        if json.is_empty() {
+            return Err(RequestError::Unexpected {
+                log_safe: "missing JSON account data report".to_owned(),
+            });
+        }
+        // The report always includes an ID and a timestamp, so an empty string means a missing
+        // report, which means a malformed response.
+        if text.is_empty() {
+            return Err(RequestError::Unexpected {
+                log_safe: "missing text account data report".to_owned(),
+            });
+        }
+        Ok(AccountDataReport { json, text })
     }
 
     /// Deletes the authenticated account, purging all associated data in the
@@ -1538,6 +1582,61 @@ pub mod test_cases {
                 },
                 response: None,
             },
+        ]
+    }
+
+    pub enum GetAccountDataReportOut {
+        Success(AccountDataReport),
+        Malformed,
+    }
+
+    pub fn get_account_data_report_test_cases() -> Vec<
+        GrpcTestCase<
+            (),
+            GetAccountDataReportRequest,
+            GetAccountDataReportResponse,
+            GetAccountDataReportOut,
+        >,
+    > {
+        let text = "Report ID: 4c0ca2aa-151b-4e9e-8bf4-ea2c64345a22\n\
+                    Report timestamp: 2026-11-26T12:34:56Z\n\
+                    \n\
+                    # Account\n\
+                    Phone number: +15552338759\n";
+        let json = r#"
+            {
+                "reportId": "4c0ca2aa-151b-4e9e-8bf4-ea2c64345a22",
+                "reportTimestamp": "2026-11-26T12:34:56Z",
+                "data": {
+                    "account": {
+                        "phoneNumber": "+15552338759"
+                    },
+                    "devices": []
+                }
+            }"#;
+        let case = |name: &str, json: &str, text: &str, expected| GrpcTestCase {
+            name: name.to_string(),
+            method: "/org.signal.chat.account.Accounts/GetAccountDataReport".to_string(),
+            request: (),
+            request_grpc: GetAccountDataReportRequest {},
+            response_grpc: GetAccountDataReportResponse {
+                json: json.to_string(),
+                text: text.to_string(),
+            },
+            response: expected,
+        };
+        vec![
+            case(
+                "success",
+                json,
+                text,
+                GetAccountDataReportOut::Success(AccountDataReport {
+                    json: json.to_string(),
+                    text: text.to_string(),
+                }),
+            ),
+            case("missing json", "", text, GetAccountDataReportOut::Malformed),
+            case("missing text", json, "", GetAccountDataReportOut::Malformed),
         ]
     }
 
@@ -2659,6 +2758,23 @@ mod test {
                     assert_eq!(expected, result.expect("success"))
                 }
                 GetAccountIdentityOut::MissingIdentifiers => {
+                    assert_matches!(result, Err(RequestError::Unexpected { log_safe: _ }))
+                }
+            },
+        );
+    }
+
+    #[test]
+    fn test_get_account_data_report() {
+        use test_cases::*;
+        run_tests(
+            get_account_data_report_test_cases(),
+            |chat: Auth<_>, ()| async move { chat.get_account_data_report().await },
+            |expected, result| match expected {
+                GetAccountDataReportOut::Success(expected) => {
+                    assert_eq!(expected, result.expect("success"))
+                }
+                GetAccountDataReportOut::Malformed => {
                     assert_matches!(result, Err(RequestError::Unexpected { log_safe: _ }))
                 }
             },

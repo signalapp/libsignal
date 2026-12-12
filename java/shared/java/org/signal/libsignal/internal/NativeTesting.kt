@@ -428,6 +428,9 @@ public object NativeTesting {
   public external fun TESTING_GenerateTotpKeyTests(): Array<Object>
 
   @JvmStatic
+  public external fun TESTING_GetAccountDataReportTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_GetAccountIdentityTests(): Array<Object>
 
   @JvmStatic

@@ -2012,6 +2012,43 @@ extension SignalCPromiseDeleteBackupMediaNextChunkFfiResult: SignalCPromise {
 
 }
 
+extension SignalCPromiseAccountDataReportInternalFfiResult: SignalCPromise {
+
+    typealias Result = SignalAccountDataReportInternalFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseAccountEntitlementsFfiResult: SignalCPromise {
 
     typealias Result = SignalAccountEntitlementsFfiResult
@@ -4233,6 +4270,17 @@ internal enum FixedByteArrayHelper473: FixedByteArrayHelper {
 }
 
 /*
+// AccountDataReport
+
+internal struct AccountDataReportInternal {
+    var json: String
+    var text: String
+
+}
+
+*/
+
+/*
 // AccountEntitlements
 
 internal struct AccountEntitlements {
@@ -4816,6 +4864,21 @@ internal enum UserBasedAuthorizationInternal {
 }
 
 */
+
+internal enum DerivedReturnConverterAccountDataReportInternal: NiceReturnConverter {
+    typealias NiceReturn = AccountDataReport
+    typealias FfiReturn = SignalAccountDataReportInternalFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalAccountDataReportInternalFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let json = Result { try StringConverter.convertReturn(consuming: ffiValue.json) }
+        let text = Result { try StringConverter.convertReturn(consuming: ffiValue.text) }
+
+        return AccountDataReport(json: try json.get(), text: try text.get())
+    }
+}
 
 internal enum DerivedReturnConverterAccountEntitlements: NiceReturnConverter {
     typealias NiceReturn = AccountEntitlements
@@ -7814,6 +7877,26 @@ internal enum NativeNice {
                     }
             }
         return try DerivedReturnConverterBridgePendingTotpKey.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func AuthenticatedChatConnection_get_account_data_report(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+    ) async throws -> AccountDataReport {
+        let rawOutput: DerivedReturnConverterAccountDataReportInternal.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        SignalFfi.signal_authenticated_chat_connection_get_account_data_report(
+                            promiseFfi,
+                            asyncContextFfi.const(),
+                            chatFfi,
+                        )
+                    }
+            }
+        return try DerivedReturnConverterAccountDataReportInternal.convertReturn(consuming: rawOutput)
 
     }
     internal static func AuthenticatedChatConnection_get_account_identity(

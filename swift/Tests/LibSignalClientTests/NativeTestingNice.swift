@@ -1306,6 +1306,11 @@ internal enum GenerateTotpKeyOut {
     case tooManyMfaKeys
 }
 
+internal enum GetAccountDataReportOut {
+    case success(AccountDataReport)
+    case malformed
+}
+
 internal enum GetAccountIdentityOut {
     case success(BridgeAccountIdentity)
     case missingIdentifiers
@@ -2516,6 +2521,30 @@ internal enum DerivedReturnConverterGenerateTotpKeyOut: NiceReturnConverter {
             return GenerateTotpKeyOut.tooManyMfaKeys
         default:
             throw SignalError.internalError("Unexpected enum tag for GenerateTotpKeyOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterGetAccountDataReportOut: NiceReturnConverter {
+    typealias NiceReturn = GetAccountDataReportOut
+    typealias FfiReturn = SignalGetAccountDataReportOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetAccountDataReportOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalGetAccountDataReportOutFfiResultSuccess:
+            let _0 = Result {
+                try DerivedReturnConverterAccountDataReportInternal.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return GetAccountDataReportOut.success(try _0.get())
+        case SignalGetAccountDataReportOutFfiResultMalformed:
+            return GetAccountDataReportOut.malformed
+        default:
+            throw SignalError.internalError("Unexpected enum tag for GetAccountDataReportOut: \(ffiTag)")
         }
     }
 }
@@ -5632,6 +5661,19 @@ internal enum NativeTestingNice {
             )
         )
         return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGenerateTotpKeyOut>.convertReturn(
+            consuming: rawOutput
+        )
+
+    }
+    internal static func TESTING_GetAccountDataReportTests() throws -> [GrpcTestCase<Void, GetAccountDataReportOut>] {
+        var rawOutput = GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGetAccountDataReportOut>
+            .emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_get_account_data_report_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGetAccountDataReportOut>.convertReturn(
             consuming: rawOutput
         )
 

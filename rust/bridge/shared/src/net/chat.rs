@@ -50,8 +50,8 @@ use libsignal_net_chat::api::purchase::PaymentProvider;
 use libsignal_net_chat::api::usernames::UnauthenticatedChatApi as _;
 use libsignal_net_chat::api::{RequestError, S3UploadForm, UploadForm, UserBasedAuthorization};
 use libsignal_net_chat::grpc::accounts::{
-    ChallengeAnswer, ConfirmTotpKeyError, FinishWebAuthnRegistrationError, GenerateTotpKeyError,
-    MAX_MFA_KEY_ID, MfaKeyId, MfaKeyNotFound, MfaVerificationFailed,
+    AccountDataReport, ChallengeAnswer, ConfirmTotpKeyError, FinishWebAuthnRegistrationError,
+    GenerateTotpKeyError, MAX_MFA_KEY_ID, MfaKeyId, MfaKeyNotFound, MfaVerificationFailed,
     StartWebAuthnRegistrationError, ZkCredentialKeyRotationId,
 };
 use libsignal_net_chat::grpc::backups::RedeemBackupReceiptFailure;
@@ -1029,6 +1029,13 @@ async fn AuthenticatedChatConnection_get_account_identity(
         .get_account_identity()
         .await?
         .into())
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_account_data_report(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+) -> Result<AccountDataReport, RequestError<Infallible>> {
+    chat.require_grpc().await.get_account_data_report().await
 }
 
 // Only an account's primary device may delete the account.
