@@ -10,7 +10,7 @@ rust-version.workspace = true
 workspace = true
 
 [features]
-test-util = ["dep:warp", "snow/default"]
+test-util = ["dep:warp", "snow/default-resolver-crypto"]
 dev-util = []
 
 [dependencies]
@@ -69,7 +69,7 @@ hyper = { workspace = true, features = ["http1", "server"] }
 pretty_assertions = { workspace = true }
 proptest = { workspace = true }
 rcgen = { workspace = true }
-snow = { workspace = true, default-features = true }
+snow = { workspace = true, features = ["default-resolver-crypto"] }
 socks5-server = { workspace = true }
 test-case = { workspace = true }
 test-log = { workspace = true }

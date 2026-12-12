@@ -3891,6 +3891,28 @@ export async function AuthenticatedChatConnection_answer_challenge({
     )
   );
 }
+export async function AuthenticatedChatConnection_change_device_password({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  newPassword: new_password,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  newPassword: string;
+}): Promise<void> {
+  return identity(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_change_device_password(
+        asyncContext,
+        identity(chat),
+        identity(new_password)
+      )
+    )
+  );
+}
 export async function AuthenticatedChatConnection_clear_push_token({
   asyncContext,
   abortSignal,
@@ -5184,6 +5206,15 @@ export function TESTING_BackupSetPublicKeyTests(): Array<
     identity,
     returnConverterSimpleBackupTestOut
   )(Native.TESTING_BackupSetPublicKeyTests());
+}
+
+export function TESTING_ChangeDevicePasswordTests(): Array<
+  GrpcTestCase<string, void>
+> {
+  return grpcTestCaseConverter(
+    identity,
+    identity
+  )(Native.TESTING_ChangeDevicePasswordTests());
 }
 
 export function TESTING_CheckIdentityKeysTests(): Array<

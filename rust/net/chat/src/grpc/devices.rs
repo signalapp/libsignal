@@ -10,9 +10,10 @@ use libsignal_net_grpc::proto::chat::common::DeviceCapability as GrpcDeviceCapab
 use libsignal_net_grpc::proto::chat::device::devices_client::DevicesClient;
 use libsignal_net_grpc::proto::chat::device::get_devices_response::LinkedDevice as GrpcLinkedDevice;
 use libsignal_net_grpc::proto::chat::device::{
-    ClearPushTokenRequest, ClearPushTokenResponse, GetDevicesRequest, RemoveDeviceRequest,
-    RemoveDeviceResponse, SetCapabilitiesRequest, SetCapabilitiesResponse, SetDeviceNameRequest,
-    SetPushTokenRequest, SetPushTokenResponse, set_device_name_response, set_push_token_request,
+    ChangeDevicePasswordRequest, ChangeDevicePasswordResponse, ClearPushTokenRequest,
+    ClearPushTokenResponse, GetDevicesRequest, RemoveDeviceRequest, RemoveDeviceResponse,
+    SetCapabilitiesRequest, SetCapabilitiesResponse, SetDeviceNameRequest, SetPushTokenRequest,
+    SetPushTokenResponse, set_device_name_response, set_push_token_request,
 };
 use libsignal_protocol::Timestamp;
 
@@ -63,6 +64,13 @@ impl std::fmt::Display for Redact<ClearPushTokenRequest> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let Self(ClearPushTokenRequest {}) = self;
         f.debug_struct("ClearPushTokenRequest").finish()
+    }
+}
+
+impl std::fmt::Display for Redact<ChangeDevicePasswordRequest> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(ChangeDevicePasswordRequest { new_password: _ }) = self;
+        f.debug_struct("ChangeDevicePasswordRequest").finish()
     }
 }
 
@@ -203,6 +211,32 @@ impl<T: GrpcServiceProvider> Auth<T> {
             log_and_send(Self::LOG_TAG, &desc, || client.remove_device(request))
                 .await?
                 .into_inner();
+        Ok(())
+    }
+
+    /// Change the password of the current device.
+    ///
+    /// Changing the password invalidates the connection. This may result in
+    /// this call returning a transport error even when the password change has
+    /// taken effect, similar to [`Auth::delete_account`].
+    ///
+    /// If this call returns a transport error, keep both passwords and try to
+    /// reconnect with the new password. A successful connection confirms the
+    /// password change.
+    ///
+    /// `new_password` must be between 32 and 255 characters long.
+    pub async fn change_device_password(
+        &self,
+        new_password: String,
+    ) -> Result<(), RequestError<Infallible>> {
+        let mut client = DevicesClient::new(self.0.service());
+        let request = ChangeDevicePasswordRequest { new_password };
+        let desc = Redact(&request).to_string();
+        let ChangeDevicePasswordResponse {} = log_and_send(Self::LOG_TAG, &desc, || {
+            client.change_device_password(request)
+        })
+        .await?
+        .into_inner();
         Ok(())
     }
 
@@ -494,6 +528,22 @@ pub mod test_cases {
         }]
     }
 
+    pub fn change_device_password_test_cases()
+    -> Vec<GrpcTestCase<String, ChangeDevicePasswordRequest, ChangeDevicePasswordResponse, ()>>
+    {
+        let method = "/org.signal.chat.device.Devices/ChangeDevicePassword";
+        vec![GrpcTestCase {
+            name: "success".to_string(),
+            method: method.to_string(),
+            request: "p".repeat(32),
+            request_grpc: ChangeDevicePasswordRequest {
+                new_password: "p".repeat(32),
+            },
+            response_grpc: ChangeDevicePasswordResponse {},
+            response: (),
+        }]
+    }
+
     pub struct RemoveDeviceArgs {
         pub id: u8,
     }
@@ -692,6 +742,18 @@ mod test {
         run_tests(
             set_push_token_fcm_test_cases(),
             |chat: Auth<_>, fcm_token: String| async move { chat.set_push_token_fcm(fcm_token).await },
+            |(), result| assert_matches!(result, Ok(())),
+        );
+    }
+
+    #[test]
+    fn test_change_device_password() {
+        use test_cases::*;
+        run_tests(
+            change_device_password_test_cases(),
+            |chat: Auth<_>, new_password: String| async move {
+                chat.change_device_password(new_password).await
+            },
             |(), result| assert_matches!(result, Ok(())),
         );
     }

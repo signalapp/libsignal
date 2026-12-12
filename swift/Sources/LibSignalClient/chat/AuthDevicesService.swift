@@ -56,6 +56,22 @@ public protocol AuthDevicesService: Sendable {
     /// - Throws:
     ///   - the standard Signal network errors
     func getDevices() async throws -> [LinkedDevice]
+    /// Change the password of the current device.
+    ///
+    /// Changing the password invalidates the connection. This may result in
+    /// this call returning a transport error even when the password change has
+    /// taken effect, similar to ``AuthAccountsService/deleteAccount()``.
+    ///
+    /// If this call returns a transport error, keep both passwords and try to
+    /// reconnect with the new password. A successful connection confirms the
+    /// password change.
+    ///
+    /// - Parameters:
+    ///   - newPassword: Must be between 32 and 255 characters long
+    ///
+    /// - Throws:
+    ///   - the standard Signal network errors
+    func changeDevicePassword(to newPassword: String) async throws
     /// Remove a linked device from the current account.
     ///
     /// Linked devices may only remove themselves, and primary devices may
@@ -113,6 +129,14 @@ extension AuthenticatedChatConnection: AuthDevicesService {
         return try await NativeNice.AuthenticatedChatConnection_get_devices(
             asyncContext: self.tokioAsyncContext,
             chat: self,
+        )
+    }
+
+    public func changeDevicePassword(to newPassword: String) async throws {
+        return try await NativeNice.AuthenticatedChatConnection_change_device_password(
+            asyncContext: self.tokioAsyncContext,
+            chat: self,
+            newPassword: newPassword
         )
     }
 

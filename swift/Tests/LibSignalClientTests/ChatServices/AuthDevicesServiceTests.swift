@@ -62,6 +62,18 @@ class AuthDevicesServiceTests: AuthChatServiceTestBase<any AuthDevicesService> {
         )
     }
 
+    func testChangeDevicePassword() async throws {
+        try await testGrpcCases(
+            try NativeTestingNice.TESTING_ChangeDevicePasswordTests(),
+            invoke: { api, newPassword in
+                try await api.changeDevicePassword(to: newPassword)
+            },
+            check: { _, actual in
+                try actual.get()
+            }
+        )
+    }
+
     func testRemoveDevice() async throws {
         try await testGrpcCases(
             try NativeTestingNice.TESTING_RemoveDeviceTests(),

@@ -283,6 +283,13 @@ internal object Native {
   ): CompletableFuture<Boolean>
 
   @JvmStatic
+  public external fun AuthenticatedChatConnection_change_device_password(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    newPassword: String,
+  ): CompletableFuture<Void?>
+
+  @JvmStatic
   public external fun AuthenticatedChatConnection_clear_push_token(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,

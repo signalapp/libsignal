@@ -3403,6 +3403,15 @@ public object NativeTestingNice {
       }, { downcastFromObject<org.signal.libsignal.internal.SimpleBackupTestOut>(it) })(ffiOut)
   }
 
+  public fun TESTING_ChangeDevicePasswordTests(): List<org.signal.libsignal.net.GrpcTestCase<String, Void?>> {
+    val ffiOut =
+      NativeTesting.TESTING_ChangeDevicePasswordTests()
+
+    return org.signal.libsignal.net.GrpcTestCase.resultConverter<String, Void?, String, Void?>({
+      identity(it)
+    }, { identity(it) })(ffiOut)
+  }
+
   public fun TESTING_CheckIdentityKeysTests(): List<org.signal.libsignal.net.GrpcTestCase<List<org.signal.libsignal.internal.BridgeCheckIdentityKeysInput>, List<org.signal.libsignal.internal.CheckIdentityKeysOut>>> {
     val ffiOut =
       NativeTesting.TESTING_CheckIdentityKeysTests()

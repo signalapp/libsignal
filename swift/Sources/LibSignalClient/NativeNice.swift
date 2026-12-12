@@ -7495,6 +7495,30 @@ internal enum NativeNice {
         return try IdentityResultConverter<Bool>.convertReturn(consuming: rawOutput)
 
     }
+    internal static func AuthenticatedChatConnection_change_device_password(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        newPassword new_password: String,
+    ) async throws {
+        let rawOutput: VoidConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        StringConverter.convertArgBorrowed(new_password) { new_passwordFfi in
+                            SignalFfi.signal_authenticated_chat_connection_change_device_password(
+                                promiseFfi,
+                                asyncContextFfi.const(),
+                                chatFfi,
+                                new_passwordFfi,
+                            )
+                        }
+                    }
+            }
+        return try VoidConverter.convertReturn(consuming: rawOutput)
+
+    }
     internal static func AuthenticatedChatConnection_clear_push_token(
         asyncContext: TokioAsyncContext,
         chat: AuthenticatedChatConnection,

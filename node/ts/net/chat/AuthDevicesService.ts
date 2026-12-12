@@ -78,6 +78,27 @@ export interface AuthDevicesService {
     options?: RequestOptions
   ) => Promise<void>;
   /**
+   * Change the password of the current device.
+   *
+   * Changing the password invalidates the connection. This may result in this
+   * call returning a transport error even when the password change has taken
+   * effect, similar to `AuthAccountsService.deleteAccount`.
+   *
+   * If this call returns a transport error, keep both passwords and try to
+   * reconnect with the new password. A successful connection confirms the
+   * password change.
+   *
+   * @param newPassword Must be between 32 and 255 characters long
+   *
+   * @throws {StandardNetworkError}
+   */
+  changeDevicePassword: (
+    request: {
+      newPassword: string;
+    },
+    options?: RequestOptions
+  ) => Promise<void>;
+  /**
    * Remove a linked device from the current account.
    *
    * Linked devices may only remove themselves, and primary devices may remove
@@ -148,6 +169,22 @@ AuthenticatedChatConnection.prototype.setDeviceName = async function (
     chat: this.chatService,
     deviceId,
     encryptedName,
+  });
+};
+
+AuthenticatedChatConnection.prototype.changeDevicePassword = async function (
+  {
+    newPassword,
+  }: {
+    newPassword: string;
+  },
+  options?: RequestOptions
+): Promise<void> {
+  return await NativeNice.AuthenticatedChatConnection_change_device_password({
+    asyncContext: this.asyncContext,
+    abortSignal: options?.abortSignal,
+    chat: this.chatService,
+    newPassword,
   });
 };
 
