@@ -1219,6 +1219,7 @@ internal object Native {
     contextBytes: ByteArray,
     responseBytes: ByteArray,
     userId: ByteArray,
+    now: Long,
     paramsBytes: ByteArray,
   ): ByteArray
 

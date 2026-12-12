@@ -479,6 +479,22 @@ class ZKGroupTests {
         )
 
         // Client
+        #expect {
+            try context.receive(response, userId: userId, now: .distantPast, params: serverPublicParams)
+        } throws: {
+            if case SignalError.invalidArgument(_:) = $0 { true } else { false }
+        }
+
+        // A timestamp that isn't close to the client's current day should be rejected.
+        #expect(throws: SignalError.self) {
+            try context.receive(
+                response,
+                userId: userId,
+                now: Date(timeIntervalSince1970: TimeInterval(startOfDay + 2 * SECONDS_PER_DAY)),
+                params: serverPublicParams
+            )
+        }
+
         let credential = try context.receive(response, userId: userId, params: serverPublicParams)
         let presentation = credential.present(
             roomId: roomId,

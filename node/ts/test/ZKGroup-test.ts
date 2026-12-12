@@ -614,6 +614,16 @@ describe('ZKGroup', () => {
     );
 
     // client
+    // A timestamp that isn't close to the client's current day should be rejected.
+    assert.throws(() =>
+      context.receive(
+        response,
+        userId,
+        serverPublicParams,
+        new Date(1000 * (startOfDay + 2 * SECONDS_PER_DAY))
+      )
+    );
+
     const credential = context.receive(response, userId, serverPublicParams);
     const presentation = credential.presentWithRandom(
       roomId,

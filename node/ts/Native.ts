@@ -2386,6 +2386,7 @@ type NativeFunctions = {
     context_bytes: Bytes,
     response_bytes: Bytes,
     user_id: Bytes,
+    now: Timestamp,
     params_bytes: Bytes
   ) => Bytes;
   CreateCallLinkCredentialRequest_CheckValidContents: (

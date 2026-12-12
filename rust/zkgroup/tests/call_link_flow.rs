@@ -13,6 +13,7 @@ use zkgroup::generic_server_params::{
 use zkgroup::{RANDOMNESS_LEN, RandomnessBytes, SECONDS_PER_DAY, Timestamp, UUID_LEN};
 
 const DAY_ALIGNED_TIMESTAMP: Timestamp = Timestamp::from_epoch_seconds(1681344000); // 2023-04-13 00:00:00 UTC
+const DAYS_SINCE_EPOCH: i64 = (DAY_ALIGNED_TIMESTAMP.epoch_seconds() / SECONDS_PER_DAY) as i64;
 
 fn choose_params<'a, T: 'static>(
     legacy_params: &'a GenericServerSecretParams,
@@ -66,7 +67,12 @@ fn test_create_call_link_request_response<T: 'static>(_: PhantomData<T>) {
     // client generated materials; issuance response -> redemption request
     let server_public_params = chosen_server_secret_params.get_public_params();
     let credential = request_context
-        .receive(blinded_credential, client_user_id, &server_public_params)
+        .receive(
+            blinded_credential,
+            client_user_id,
+            &server_public_params,
+            timestamp,
+        )
         .expect("credential should be valid");
 
     let client_secret_params =
@@ -178,11 +184,56 @@ fn test_create_call_link_enforces_timestamp_granularity() {
             .receive(
                 blinded_credential,
                 client_user_id,
-                &server_secret_params.get_public_params()
+                &server_secret_params.get_public_params(),
+                timestamp,
             )
             .is_err(),
         "client should require that timestamp is on a day boundary"
     );
+}
+
+// The day offsets are relative to the client's current UTC day.
+#[test_case(-2, 0 => false; "two days ago with client clock at midnight")]
+#[test_case(-2, 12 => false; "two days ago with client clock at noon")]
+#[test_case(-1, 12 => true; "yesterday")]
+#[test_case(0, 12 => true; "today")]
+#[test_case(1, 12 => true; "tomorrow")]
+#[test_case(2, 12 => false; "two days from now")]
+#[test_case(1 - DAYS_SINCE_EPOCH, 12 => false; "1970-01-02")]
+fn test_create_call_link_enforces_timestamp_recency(day_offset: i64, current_hour: u64) -> bool {
+    let current_time = DAY_ALIGNED_TIMESTAMP.add_seconds(current_hour * 60 * 60);
+    let timestamp = Timestamp::from_epoch_seconds(
+        DAY_ALIGNED_TIMESTAMP
+            .epoch_seconds()
+            .strict_add_signed(day_offset * SECONDS_PER_DAY as i64),
+    );
+
+    let randomness0: RandomnessBytes = [0x42u8; RANDOMNESS_LEN];
+    let randomness1: RandomnessBytes = [0x43u8; RANDOMNESS_LEN];
+    let randomness2: RandomnessBytes = [0x44u8; RANDOMNESS_LEN];
+    let client_user_id = libsignal_core::Aci::from_uuid_bytes([0x04u8; UUID_LEN]);
+
+    let room_id = b"a very special room";
+    let request_context =
+        zkgroup::call_links::CreateCallLinkCredentialRequestContext::new(room_id, randomness0);
+    let request = request_context.get_request();
+
+    let server_secret_params = GenericServerSecretParamsStandard::generate(randomness1).into();
+    let blinded_credential = request.issue(
+        client_user_id,
+        timestamp,
+        &server_secret_params,
+        randomness2,
+    );
+
+    request_context
+        .receive(
+            blinded_credential,
+            client_user_id,
+            &server_secret_params.get_public_params(),
+            current_time,
+        )
+        .is_ok()
 }
 
 #[test_case(PhantomData::<GenericServerSecretParamsLegacy>)]

@@ -138,6 +138,15 @@ public final class CallLinksTest extends SecureRandomTest {
             TEST_USER_ID, timestamp, serverSecretParams, createSecureRandom(TEST_ARRAY_32_4));
 
     // CLIENT
+    // A timestamp that isn't close to the client's current day should be rejected.
+    try {
+      context.receiveResponse(
+          response, TEST_USER_ID, timestamp.plus(2, ChronoUnit.DAYS), serverPublicParams);
+      fail("stale timestamp accepted");
+    } catch (VerificationFailedException e) {
+      // expected
+    }
+
     // Gets stored credential
     CreateCallLinkCredential credential =
         context.receiveResponse(response, TEST_USER_ID, serverPublicParams);

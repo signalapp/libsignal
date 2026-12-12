@@ -2761,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-ffi"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "cpufeatures 0.2.17",
  "libsignal-ffi-impl",
@@ -2770,7 +2770,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-ffi-impl"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "cpufeatures 0.2.17",
  "hex",
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "libsignal-debug",
  "libsignal-jni-impl",
@@ -2816,7 +2816,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni-impl"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "assert_matches",
  "cfg-if",
@@ -2849,7 +2849,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-jni-testing"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "jni",
  "libsignal-bridge-testing",
@@ -3175,7 +3175,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-node"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "libsignal-debug",
  "libsignal-node-impl",
@@ -3184,7 +3184,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-node-impl"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "futures",
  "libsignal-bridge",
@@ -3219,7 +3219,7 @@ dependencies = [
 
 [[package]]
 name = "libsignal-node-testing"
-version = "0.109.4"
+version = "0.110.0"
 dependencies = [
  "libsignal-bridge-testing",
  "libsignal-bridge-types",

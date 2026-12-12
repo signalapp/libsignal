@@ -5937,6 +5937,7 @@ SignalFfiError* signal_create_call_link_credential_request_context_receive_respo
   SignalBorrowedBuffer context_bytes,
   SignalBorrowedBuffer response_bytes,
   const SignalType_FixedArray17_uint8_t* user_id,
+  uint64_t now,
   SignalBorrowedBuffer params_bytes
 );
 SignalFfiError* signal_create_call_link_credential_request_issue_deterministic(
@@ -6188,7 +6189,7 @@ SignalFfiError* signal_expiring_profile_key_credential_get_expiration_time(
 SignalFfiError* signal_expiring_profile_key_credential_response_check_valid_contents(
   SignalBorrowedBuffer buffer
 );
-void signal_ffi_version_0_109_4(void);
+void signal_ffi_version_0_110_0(void);
 SignalFfiError* signal_fingerprint_clone(
   SignalMutPointerFingerprint* new_obj,
   SignalConstPointerFingerprint obj
