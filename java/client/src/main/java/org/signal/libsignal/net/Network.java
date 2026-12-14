@@ -372,9 +372,12 @@ public class Network {
   }
 
   static String[] languageCodesForLocale(Locale locale) {
-    return locale == null
-        ? new String[0]
-        : new String[] {locale.getLanguage() + "-" + locale.getCountry()};
+    if (locale == null || locale.getLanguage().isEmpty()) {
+      return new String[0];
+    }
+    String language = locale.getLanguage();
+    String country = locale.getCountry();
+    return new String[] {country.isEmpty() ? language : language + "-" + country};
   }
 
   /**
