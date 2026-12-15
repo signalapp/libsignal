@@ -1278,6 +1278,8 @@ typedef enum {
 typedef struct {
   SignalOwnedBuffer identity_key;
   int32_t bundle_count;
+  SignalOptionalOfc_uchar32 unidentified_access_key_fingerprint;
+  bool unrestricted_unidentified_access;
 } SignalGetPreKeysOutFfiResultSignalSuccess_Body;
 typedef struct {
   SignalGetPreKeysOutFfiResult_Tag tag;
@@ -1285,7 +1287,7 @@ typedef struct {
     SignalGetPreKeysOutFfiResultSignalSuccess_Body success;
   };
 } SignalGetPreKeysOutFfiResult;
-static_assert_64bit(sizeof(SignalGetPreKeysOutFfiResult) == 32);
+static_assert_64bit(sizeof(SignalGetPreKeysOutFfiResult) == 64);
 static_assert_64bit(alignof(SignalGetPreKeysOutFfiResult) == 8);
 typedef struct {
   SignalType_FixedArray17_uint8_t aci;

@@ -11,6 +11,37 @@ public enum DeviceSpecifier: Sendable {
     case specificDevice(DeviceId)
 }
 
+/// The identity key and pre-key bundles for an account, as returned by
+/// ``UnauthKeysService/getPreKeys(for:device:auth:)`` and
+/// ``AuthKeysService/getPreKeys(for:device:)``.
+public struct PreKeysResponse {
+    public var identityKey: IdentityKey
+    /// One bundle per requested device, sorted by device ID.
+    public var preKeyBundles: [PreKeyBundle]
+    /// A fingerprint of the account's unidentified access key (previously called the "verifier" in
+    /// client apps), which can be used to detect that your copy of the key is out of date before
+    /// sending a message.
+    ///
+    /// `nil` if the account has no unidentified access key, or if the request was for a PNI.
+    public var unidentifiedAccessKeyFingerprint: Data?
+    /// Whether the account accepts sealed sender messages from anyone.
+    ///
+    /// Always `false` if the request was for a PNI.
+    public var unrestrictedUnidentifiedAccess: Bool
+
+    public init(
+        identityKey: IdentityKey,
+        preKeyBundles: [PreKeyBundle],
+        unidentifiedAccessKeyFingerprint: Data? = nil,
+        unrestrictedUnidentifiedAccess: Bool
+    ) {
+        self.identityKey = identityKey
+        self.preKeyBundles = preKeyBundles
+        self.unidentifiedAccessKeyFingerprint = unidentifiedAccessKeyFingerprint
+        self.unrestrictedUnidentifiedAccess = unrestrictedUnidentifiedAccess
+    }
+}
+
 /// The result of ``UnauthKeysService/checkIdentityKeys(_:)``.
 public struct CheckIdentityKeysItem: Sendable, Equatable {
     public var target: ServiceId
@@ -45,10 +76,7 @@ public protocol UnauthKeysService: Sendable {
         for target: ServiceId,
         device: DeviceSpecifier,
         auth: UserBasedAuthorization,
-    ) async throws -> (
-        IdentityKey,
-        [PreKeyBundle]
-    )
+    ) async throws -> PreKeysResponse
 
     /// Batch-checks the identity keys of the given target service IDs.
     ///
@@ -66,10 +94,7 @@ extension UnauthenticatedChatConnection: UnauthKeysService {
         for target: ServiceId,
         device: DeviceSpecifier,
         auth: UserBasedAuthorization,
-    ) async throws -> (
-        IdentityKey,
-        [PreKeyBundle]
-    ) {
+    ) async throws -> PreKeysResponse {
         switch auth {
         case .accessKey(let accessKey):
             let authBytes = try ByteArray(newContents: accessKey, expectedLength: 16)

@@ -1376,7 +1376,12 @@ internal enum GetMessageBackupInfoOut {
 }
 
 internal enum GetPreKeysOut {
-    case success(identityKey: Data, bundleCount: Int32)
+    case success(
+        identityKey: Data,
+        bundleCount: Int32,
+        unidentifiedAccessKeyFingerprint: Data?,
+        unrestrictedUnidentifiedAccess: Bool
+    )
     case notFound
     case unauthorized
     case unexpected
@@ -2843,7 +2848,23 @@ internal enum DerivedReturnConverterGetPreKeysOut: NiceReturnConverter {
                     consuming: ffiValue.success.bundle_count
                 )
             }
-            return GetPreKeysOut.success(identityKey: try identity_key.get(), bundleCount: try bundle_count.get())
+            let unidentified_access_key_fingerprint = Result {
+                try OptionalReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper32>, SignalOptionalOfc_uchar32>
+                    .convertReturn(
+                        consuming: ffiValue.success.unidentified_access_key_fingerprint
+                    )
+            }
+            let unrestricted_unidentified_access = Result {
+                try IdentityResultConverter<Bool>.convertReturn(
+                    consuming: ffiValue.success.unrestricted_unidentified_access
+                )
+            }
+            return GetPreKeysOut.success(
+                identityKey: try identity_key.get(),
+                bundleCount: try bundle_count.get(),
+                unidentifiedAccessKeyFingerprint: try unidentified_access_key_fingerprint.get(),
+                unrestrictedUnidentifiedAccess: try unrestricted_unidentified_access.get()
+            )
         case SignalGetPreKeysOutFfiResultNotFound:
             return GetPreKeysOut.notFound
         case SignalGetPreKeysOutFfiResultUnauthorized:

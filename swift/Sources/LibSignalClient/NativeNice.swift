@@ -8209,7 +8209,7 @@ internal enum NativeNice {
         chat: AuthenticatedChatConnection,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -10106,7 +10106,7 @@ internal enum NativeNice {
         auth: Data,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -10138,7 +10138,7 @@ internal enum NativeNice {
         auth: GroupSendFullToken,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -10169,7 +10169,7 @@ internal enum NativeNice {
         chat: UnauthenticatedChatConnection,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,

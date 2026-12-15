@@ -9,7 +9,7 @@ import { RequestOptions, UnauthenticatedChatConnection } from '../Chat.js';
 import * as NativeNice from '../../NativeNice.js';
 import * as NiceConverters from '../../NiceConverters.js';
 import { ServiceId } from '../../Address.js';
-import type { DeviceSpecifier, PreKeys } from './PreKeys.js';
+import type { DeviceSpecifier, PreKeysResponse } from './PreKeys.js';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- doesn't understand JSDoc namepaths.
 import type { AuthKeysService } from './AuthKeysService.js';
 import GroupSendFullToken from '../../zkgroup/groupsend/GroupSendFullToken.js';
@@ -20,7 +20,7 @@ import type {
   StandardNetworkError,
 } from '../../Errors.js';
 
-export { type DeviceSpecifier, type PreKeys } from './PreKeys.js';
+export { type DeviceSpecifier, type PreKeysResponse } from './PreKeys.js';
 
 declare module '../Chat' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -51,7 +51,7 @@ export interface UnauthKeysService {
       auth: { accessKey: Bytes } | GroupSendFullToken | 'unrestricted';
     },
     options?: RequestOptions
-  ) => Promise<PreKeys>;
+  ) => Promise<PreKeysResponse>;
 
   /**
    * Batch-checks the identity keys of the given target service IDs.
@@ -79,7 +79,7 @@ UnauthenticatedChatConnection.prototype.getPreKeys = async function (
     device: DeviceSpecifier;
   },
   options?: RequestOptions
-): Promise<PreKeys> {
+): Promise<PreKeysResponse> {
   const common = {
     asyncContext: this._asyncContext,
     abortSignal: options?.abortSignal,

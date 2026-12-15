@@ -926,6 +926,8 @@ mod remote_derives {
         Success {
             identity_key: Vec<u8>,
             bundle_count: i32,
+            unidentified_access_key_fingerprint: Option<[u8; 32]>,
+            unrestricted_unidentified_access: bool,
         },
         NotFound,
         Unauthorized,
@@ -939,6 +941,8 @@ mod remote_derives {
                 Source::Success {
                     identity_key,
                     bundles,
+                    unidentified_access_key_fingerprint,
+                    unrestricted_unidentified_access,
                 } => Self::Success {
                     identity_key: identity_key.serialize().into_vec(),
                     // This checks less than the Rust-level tests, which compare the contents of
@@ -948,6 +952,8 @@ mod remote_derives {
                         .len()
                         .try_into()
                         .expect("test bundle count fits in i32"),
+                    unidentified_access_key_fingerprint,
+                    unrestricted_unidentified_access,
                 },
                 Source::NotFound => Self::NotFound,
                 Source::Unauthorized => Self::Unauthorized,

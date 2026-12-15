@@ -293,6 +293,8 @@ public sealed class GetPreKeysOut {
   public data class Success(
     public val identityKey: ByteArray,
     public val bundleCount: Int,
+    public val unidentifiedAccessKeyFingerprint: ByteArray?,
+    public val unrestrictedUnidentifiedAccess: Boolean,
   ) : GetPreKeysOut()
 
   public data object NotFound : GetPreKeysOut()
@@ -1726,12 +1728,22 @@ public object GetPreKeysOut_Success_ReturnConverter {
   internal fun fromNative(
     identity_key: Any?,
     bundle_count: Any?,
+    unidentified_access_key_fingerprint: Any?,
+    unrestricted_unidentified_access: Any?,
   ): Any? =
     GetPreKeysOut.Success(
       identityKey =
         identity(identity_key as ByteArray),
       bundleCount =
         identity(bundle_count as Int),
+      unidentifiedAccessKeyFingerprint =
+        (
+          { x: ByteArray? ->
+            x?.let { identity(it) }
+          }
+        )(unidentified_access_key_fingerprint as ByteArray?),
+      unrestrictedUnidentifiedAccess =
+        identity(unrestricted_unidentified_access as Boolean),
     )
 }
 

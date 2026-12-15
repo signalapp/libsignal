@@ -15,7 +15,7 @@ use std::slice;
 use itertools::Itertools as _;
 use libsignal_account_keys::{AccountEntropyPool, InvalidAccountEntropyPool};
 use libsignal_net_chat::api::UploadForm;
-use libsignal_net_chat::grpc::keys::DeviceSpecifier;
+use libsignal_net_chat::grpc::keys::{DeviceSpecifier, PreKeysResponse};
 use libsignal_net_chat::stream_util::BulkPolledStreamTerminationReason;
 use neon::types::JsBigInt;
 use paste::paste;
@@ -28,8 +28,8 @@ use crate::crypto::RandomNumberGenerator;
 use crate::io::{InputStream, SyncInputStream};
 use crate::message_backup::MessageBackupValidationOutcome;
 use crate::net::chat::{
-    ChatListener, NodeChatListener, NodeProvisioningListener, PreKeysResponse,
-    ProvisioningListener, ReceiptLevelHashMap,
+    ChatListener, NodeChatListener, NodeProvisioningListener, ProvisioningListener,
+    ReceiptLevelHashMap,
 };
 use crate::protocol::StrictPreKeyId;
 use crate::protocol::storage::{
@@ -2315,6 +2315,9 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
     type ResultType = JsObject;
 
     fn convert_into(self, cx: &mut Cx<'a>) -> JsResult<'a, Self::ResultType> {
+        let unidentified_access_key_fingerprint =
+            self.unidentified_access_key_fingerprint.convert_into(cx)?;
+        let unrestricted_unidentified_access = cx.boolean(self.unrestricted_unidentified_access);
         let identity_key = self.identity_key.into_public_key().convert_into(cx)?;
         let pre_key_bundles = cx.empty_array();
         for (i, bundle) in self.pre_key_bundles.into_iter().enumerate() {
@@ -2328,6 +2331,10 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
         let obj = cx.empty_object();
         obj.prop(cx, "identityKey").set(identity_key)?;
         obj.prop(cx, "preKeyBundles").set(pre_key_bundles)?;
+        obj.prop(cx, "unidentifiedAccessKeyFingerprint")
+            .set(unidentified_access_key_fingerprint)?;
+        obj.prop(cx, "unrestrictedUnidentifiedAccess")
+            .set(unrestricted_unidentified_access)?;
         Ok(obj)
     }
     register_ts_ffi_type!("PreKeysResponse");
@@ -2336,7 +2343,7 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
 impl NiceResultConverter for PreKeysResponse {
     fn register_ts_result_converter(_ctx: &mut TsMetadataContext) -> TsReturnConverter {
         TsReturnConverter {
-            nice_type: "PreKeys".to_owned(),
+            nice_type: "PreKeysResponse".to_owned(),
             ffi_type: "PreKeysResponse".to_owned(),
             converter_function: "preKeysReturnConverter".to_owned(),
         }

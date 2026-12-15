@@ -196,7 +196,7 @@ import * as uuid from './uuid.js';
 import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
-import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
+import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
 import {
   DeviceId,
   Timestamp,
@@ -684,6 +684,8 @@ export type GetPreKeysOut =
       success: {
         identityKey: Bytes;
         bundleCount: number;
+        unidentifiedAccessKeyFingerprint: Bytes | null;
+        unrestrictedUnidentifiedAccess: boolean;
       };
     }
   | 'notFound'
@@ -2287,6 +2289,12 @@ export function returnConverterGetPreKeysOut(
         success: {
           identityKey: identity(ffiInput.identity_key),
           bundleCount: identity(ffiInput.bundle_count),
+          unidentifiedAccessKeyFingerprint: liftNull(identity)(
+            ffiInput.unidentified_access_key_fingerprint
+          ),
+          unrestrictedUnidentifiedAccess: identity(
+            ffiInput.unrestricted_unidentified_access
+          ),
         },
       };
     case 1:
@@ -4519,7 +4527,7 @@ export async function AuthenticatedChatConnection_get_pre_keys({
   chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -7719,7 +7727,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_access_key_auth
   auth: Bytes;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -7747,7 +7755,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_group_auth({
   auth: zkgroup.GroupSendFullToken;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -7773,7 +7781,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_unrestricted_au
   chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,

@@ -5,3 +5,4 @@ v0.110.0
 - Typed APIs:
   - AuthAccountsService.getAccountDataReport
   - AuthCredentialsService.getSenderCertificates()
+  - UnauthKeysService.getPreKeys() and AuthKeysService.getPreKeys() now also return information about unidentified access reachability, moved from profiles.

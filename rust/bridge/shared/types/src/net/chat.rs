@@ -53,7 +53,7 @@ use libsignal_net_chat::grpc::profiles::AvatarCdnUrlValidationConfig;
 use libsignal_net_chat::stream_util::{
     BulkPolledStream, BulkPolledStreamChunk, BulkPolledStreamTerminationReason,
 };
-use libsignal_protocol::{IdentityKey, PreKeyBundle, Timestamp};
+use libsignal_protocol::{IdentityKey, Timestamp};
 use static_assertions::assert_impl_all;
 
 use crate::net::ConnectionManager;
@@ -880,11 +880,6 @@ impl dyn ProvisioningListener {
             self.received_server_request(event);
         })
     }
-}
-
-pub struct PreKeysResponse {
-    pub identity_key: IdentityKey,
-    pub pre_key_bundles: Vec<PreKeyBundle>,
 }
 
 // Must be kept in sync with the app languages.

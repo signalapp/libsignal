@@ -18,7 +18,7 @@ use libsignal_account_keys::{AccountEntropyPool, InvalidAccountEntropyPool};
 use libsignal_core::try_scoped;
 use libsignal_net::cdsi::LookupResponseEntry;
 use libsignal_net_chat::api::UploadForm;
-use libsignal_net_chat::grpc::keys::DeviceSpecifier;
+use libsignal_net_chat::grpc::keys::{DeviceSpecifier, PreKeysResponse};
 use libsignal_net_chat::stream_util::BulkPolledStreamTerminationReason;
 use paste::paste;
 use ref_cast::RefCast as _;
@@ -34,7 +34,7 @@ use crate::message_backup::MessageBackupValidationOutcome;
 use crate::net::chat::remote_derives::BridgeWebAuthnAuthenticationParameters;
 use crate::net::chat::{
     ChatListener, JavaBridgeChatListener, JavaBridgeProvisioningListener, JniChatListener,
-    JniProvisioningListener, PreKeysResponse, ProvisioningListener, ReceiptLevelHashMap,
+    JniProvisioningListener, ProvisioningListener, ReceiptLevelHashMap,
 };
 use crate::net::registration::{ConnectChatBridge, RegistrationPushToken};
 use crate::protocol::StrictPreKeyId;
@@ -3832,6 +3832,9 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
     type ResultType = JObject<'a>;
 
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
+        let Nullable(unidentified_access_key_fingerprint) =
+            self.unidentified_access_key_fingerprint.convert_into(env)?;
+        let unrestricted_unidentified_access = self.unrestricted_unidentified_access;
         let ik = self.identity_key.into_public_key().convert_into(env)?;
         let ik = new_instance(
             env,
@@ -3859,10 +3862,12 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
             })?;
         new_instance(
             env,
-            ClassName("kotlin.Pair"),
+            ClassName("org.signal.libsignal.net.PreKeysResponse"),
             jni_args!((
-                ik => java.lang.Object,
-                pre_key_bundles => java.lang.Object,
+                ik => org.signal.libsignal.protocol.ecc.ECPublicKey,
+                pre_key_bundles => [org.signal.libsignal.protocol.state.PreKeyBundle],
+                unidentified_access_key_fingerprint => [byte],
+                unrestricted_unidentified_access => boolean,
             ) -> void),
         )
     }
@@ -3871,9 +3876,10 @@ impl<'a> ResultTypeInfo<'a> for PreKeysResponse {
 impl NiceResultConverter for PreKeysResponse {
     fn register_kt_result_converter(_ctx: &mut KtMetadataContext) -> KtReturnConverter {
         KtReturnConverter {
-            nice_type: "Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>".to_owned(),
+            nice_type: "org.signal.libsignal.net.PreKeysResponse".to_owned(),
             ffi_type: "Object".to_owned(),
-            converter_function: "org.signal.libsignal.net.preKeysFromNative".to_owned(),
+            converter_function: "downcastFromObject<org.signal.libsignal.net.PreKeysResponse>"
+                .to_owned(),
         }
     }
 }

@@ -15,7 +15,7 @@ import { FakeChatRemote } from '../../net/FakeChat';
 import * as Native from '../../Native.js';
 import type * as NativeNice from '../../NativeNice.js';
 import { ErrorCode, LibSignalErrorBase } from '../../Errors.js';
-import type { PreKeyBundle, PublicKey } from '../../index.js';
+import type { PreKeysResponse } from '../../net/chat/PreKeys.js';
 
 use(chaiAsPromised);
 
@@ -175,13 +175,24 @@ export function defineTestGrpcCases<
  * `AuthKeysService` against a test case's expected outcome.
  */
 export async function expectGetPreKeysResult(
-  result: Promise<{ identityKey: PublicKey; preKeyBundles: PreKeyBundle[] }>,
+  result: Promise<PreKeysResponse>,
   expected: NativeNice.GetPreKeysOut
 ): Promise<void> {
   if (typeof expected === 'object') {
-    const { identityKey, preKeyBundles } = await result;
+    const {
+      identityKey,
+      preKeyBundles,
+      unidentifiedAccessKeyFingerprint,
+      unrestrictedUnidentifiedAccess,
+    } = await result;
     expect(identityKey.serialize()).to.deep.equal(expected.success.identityKey);
     expect(preKeyBundles).to.have.length(expected.success.bundleCount);
+    expect(unidentifiedAccessKeyFingerprint).to.deep.equal(
+      expected.success.unidentifiedAccessKeyFingerprint
+    );
+    expect(unrestrictedUnidentifiedAccess).to.equal(
+      expected.success.unrestrictedUnidentifiedAccess
+    );
     return;
   }
 

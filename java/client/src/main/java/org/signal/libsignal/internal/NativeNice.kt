@@ -3024,7 +3024,7 @@ public object NativeNice {
     chat: org.signal.libsignal.net.AuthenticatedChatConnection,
     target: org.signal.libsignal.protocol.ServiceId,
     device: org.signal.libsignal.net.DeviceSpecifier,
-  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+  ): CompletableFuture<org.signal.libsignal.net.PreKeysResponse> {
     val ffi_chat = identity(chat)
     val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
     val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
@@ -3039,10 +3039,7 @@ public object NativeNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
-      .thenApply {
-        org.signal.libsignal.net
-          .preKeysFromNative(it)
-      }
+      .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeysResponse>(it) }
   }
 
   public fun AuthenticatedChatConnection_get_profile(
@@ -4426,7 +4423,7 @@ public object NativeNice {
     auth: ByteArray,
     target: org.signal.libsignal.protocol.ServiceId,
     device: org.signal.libsignal.net.DeviceSpecifier,
-  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+  ): CompletableFuture<org.signal.libsignal.net.PreKeysResponse> {
     val ffi_chat = identity(chat)
     val ffi_auth = identity(auth)
     val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
@@ -4443,10 +4440,7 @@ public object NativeNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
-      .thenApply {
-        org.signal.libsignal.net
-          .preKeysFromNative(it)
-      }
+      .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeysResponse>(it) }
   }
 
   public fun UnauthenticatedChatConnection_get_pre_keys_group_auth(
@@ -4455,7 +4449,7 @@ public object NativeNice {
     auth: org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken,
     target: org.signal.libsignal.protocol.ServiceId,
     device: org.signal.libsignal.net.DeviceSpecifier,
-  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+  ): CompletableFuture<org.signal.libsignal.net.PreKeysResponse> {
     val ffi_chat = identity(chat)
     val ffi_auth = (org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken::getInternalContentsForJNI)(auth)
     val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
@@ -4472,10 +4466,7 @@ public object NativeNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
-      .thenApply {
-        org.signal.libsignal.net
-          .preKeysFromNative(it)
-      }
+      .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeysResponse>(it) }
   }
 
   public fun UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
@@ -4483,7 +4474,7 @@ public object NativeNice {
     chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
     target: org.signal.libsignal.protocol.ServiceId,
     device: org.signal.libsignal.net.DeviceSpecifier,
-  ): CompletableFuture<Pair<org.signal.libsignal.protocol.IdentityKey, List<org.signal.libsignal.protocol.state.PreKeyBundle>>> {
+  ): CompletableFuture<org.signal.libsignal.net.PreKeysResponse> {
     val ffi_chat = identity(chat)
     val ffi_target = (org.signal.libsignal.protocol.ServiceId::toServiceIdFixedWidthBinary)(target)
     val ffi_device = (org.signal.libsignal.net.DeviceSpecifier::toNative)(device)
@@ -4498,10 +4489,7 @@ public object NativeNice {
       }
     return ffiOut
       .makeCancelable(asyncCtx)
-      .thenApply {
-        org.signal.libsignal.net
-          .preKeysFromNative(it)
-      }
+      .thenApply { downcastFromObject<org.signal.libsignal.net.PreKeysResponse>(it) }
   }
 
   public fun UnauthenticatedChatConnection_get_product_configuration(

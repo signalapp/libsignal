@@ -8,7 +8,7 @@ import type { Bytes } from '@signalapp/types';
 import { ServiceId } from './Address.js';
 import { PublicKey } from './EcKeys.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
-import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
+import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
 import * as Native from './Native.js';
 import { PreKeyBundle } from './ProtocolTypes.js';
 import { newNativeHandle, wrapStream } from './internal.js';
@@ -43,12 +43,16 @@ export function deviceSpecifierArgConverter(device: DeviceSpecifier): number {
 export function preKeysReturnConverter({
   identityKey,
   preKeyBundles,
-}: Native.PreKeysResponse): PreKeys {
+  unidentifiedAccessKeyFingerprint,
+  unrestrictedUnidentifiedAccess,
+}: Native.PreKeysResponse): PreKeysResponse {
   return {
     identityKey: PublicKey._fromNativeHandle(identityKey),
     preKeyBundles: preKeyBundles.map((handle) =>
       PreKeyBundle._fromNativeHandle(handle)
     ),
+    unidentifiedAccessKeyFingerprint,
+    unrestrictedUnidentifiedAccess,
   };
 }
 

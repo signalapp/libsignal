@@ -14,7 +14,7 @@ use itertools::Itertools as _;
 use libsignal_account_keys::{AccountEntropyPool, InvalidAccountEntropyPool};
 use libsignal_net_chat::api::registration::PushToken;
 use libsignal_net_chat::api::{ChallengeOption, UploadForm};
-use libsignal_net_chat::grpc::keys::DeviceSpecifier;
+use libsignal_net_chat::grpc::keys::{DeviceSpecifier, PreKeysResponse};
 use libsignal_net_chat::stream_util::BulkPolledStreamTerminationReason;
 use paste::paste;
 use uuid::Uuid;
@@ -28,8 +28,8 @@ use crate::ffi;
 use crate::ffi::FfiInputStreamStruct;
 use crate::io::{FfiSyncInputStreamStruct, InputStream, SyncInputStream};
 use crate::net::chat::{
-    ChatListener, FfiChatListenerStruct, FfiProvisioningListenerStruct, PreKeysResponse,
-    ProvisioningListener, ReceiptLevelHashMap,
+    ChatListener, FfiChatListenerStruct, FfiProvisioningListenerStruct, ProvisioningListener,
+    ReceiptLevelHashMap,
 };
 use crate::net::registration::{
     ConnectChatBridge, RegistrationCreateSessionRequest, RegistrationPushToken,
@@ -2260,6 +2260,8 @@ impl ResultTypeInfo for PreKeysResponse {
     type ResultType = ffi::FfiPreKeysResponse;
 
     fn convert_into(self) -> SignalFfiResult<Self::ResultType> {
+        let unidentified_access_key_fingerprint =
+            self.unidentified_access_key_fingerprint.convert_into()?;
         Ok(ffi::FfiPreKeysResponse {
             identity_key: Box::into_raw(Box::new(self.identity_key.into_public_key())).into(),
             pre_key_bundles: OwnedBufferOf::from(
@@ -2269,14 +2271,17 @@ impl ResultTypeInfo for PreKeysResponse {
                     .collect::<Vec<_>>()
                     .into_boxed_slice(),
             ),
+            unidentified_access_key_fingerprint,
+            unrestricted_unidentified_access: self.unrestricted_unidentified_access,
         })
     }
 }
 #[cfg(feature = "metadata")]
 impl NiceResultConverter for PreKeysResponse {
-    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+    fn register_swift_result_converter(ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+        <Option<[u8; 32]> as NiceResultConverter>::register_swift_result_converter(ctx);
         SwiftReturnConverter {
-            nice_type: "(IdentityKey, [PreKeyBundle])".to_owned(),
+            nice_type: "PreKeysResponse".to_owned(),
             converter_type: "PreKeysResponseConverter".to_owned(),
         }
     }

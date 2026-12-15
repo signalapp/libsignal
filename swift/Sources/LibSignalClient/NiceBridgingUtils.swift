@@ -882,7 +882,7 @@ internal enum DeviceSpecifierConverter: NiceArgConverter {
 }
 
 internal enum PreKeysResponseConverter: NiceReturnConverter {
-    typealias NiceReturn = (IdentityKey, [PreKeyBundle])
+    typealias NiceReturn = PreKeysResponse
     typealias FfiReturn = SignalFfiPreKeysResponse
 
     static func emptyFfiReturn() -> FfiReturn {
@@ -894,7 +894,14 @@ internal enum PreKeysResponseConverter: NiceReturnConverter {
         let preKeysRaw = UnsafeBufferPointer(start: value.pre_key_bundles.base, count: value.pre_key_bundles.length)
         let preKeys = preKeysRaw.map { PreKeyBundle(owned: NonNull($0)!) }
         signal_free_outer_buffer_list_of_prekey_bundles(value.pre_key_bundles)
-        return (IdentityKey(publicKey: publicKey), preKeys)
+        return PreKeysResponse(
+            identityKey: IdentityKey(publicKey: publicKey),
+            preKeyBundles: preKeys,
+            unidentifiedAccessKeyFingerprint: try OptionalReturnConverter<
+                FixedByteArrayConverter<FixedByteArrayHelper32>, SignalOptionalOfc_uchar32
+            >.convertReturn(consuming: value.unidentified_access_key_fingerprint),
+            unrestrictedUnidentifiedAccess: value.unrestricted_unidentified_access
+        )
     }
 }
 
