@@ -137,6 +137,8 @@ export enum ErrorCode {
   SetProfileExpectedDataWriteConflict,
   SetProfileExpectedVersionWriteConflict,
   SetProfilePaymentsForbiddenInRegion,
+
+  PhoneNumberMismatch,
 }
 
 /** Called out as a separate type so it's not confused with a normal ServiceIdBinary. */
@@ -715,6 +717,17 @@ export type SetProfilePaymentsForbiddenInRegion = LibSignalErrorCommon & {
   code: ErrorCode.SetProfilePaymentsForbiddenInRegion;
 };
 
+/**
+ * The server's phone number for the account does not match the one provided.
+ *
+ * This usually means the local number is out of date: the account's number was changed on another
+ * device, and this device has not processed that change yet. Finish processing incoming messages,
+ * then retry with the current number.
+ */
+export type PhoneNumberMismatch = LibSignalErrorCommon & {
+  code: ErrorCode.PhoneNumberMismatch;
+};
+
 export type LibSignalError =
   | GenericError
   | DuplicatedMessageError
@@ -808,4 +821,5 @@ export type LibSignalError =
   | SetProfileInvalidProfile
   | SetProfileExpectedDataWriteConflict
   | SetProfileExpectedVersionWriteConflict
-  | SetProfilePaymentsForbiddenInRegion;
+  | SetProfilePaymentsForbiddenInRegion
+  | PhoneNumberMismatch;

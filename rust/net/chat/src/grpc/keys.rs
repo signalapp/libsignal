@@ -32,7 +32,7 @@ use libsignal_protocol::{
 use sha2::Digest as _;
 
 use super::{StreamResult, send_request_with_streaming_response};
-use crate::api::{Auth, RequestError, Unauth, UserBasedAuthorization};
+use crate::api::{Auth, RequestError, Unauth, UserBasedAuthorization, unexpected};
 use crate::grpc::{GrpcServiceProvider, GrpcTestCase, log_and_send};
 use crate::logging::Redact;
 
@@ -563,12 +563,6 @@ impl<T: GrpcServiceProvider> Auth<T> {
                 Err(RequestError::Other(PreKeysNotFound))
             }
         }
-    }
-}
-
-fn unexpected<E>(log_safe: &'static str) -> RequestError<E> {
-    RequestError::Unexpected {
-        log_safe: log_safe.to_owned(),
     }
 }
 

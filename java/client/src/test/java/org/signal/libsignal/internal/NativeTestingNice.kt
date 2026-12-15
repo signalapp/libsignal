@@ -338,6 +338,24 @@ public sealed class GetProfileOut {
   ) : GetProfileOut()
 }
 
+public data class GetSenderCertificatesArgs(
+  public val aci: org.signal.libsignal.protocol.ServiceId.Aci,
+  public val deviceId: org.signal.libsignal.protocol.DeviceId,
+  public val e164: String?,
+  public val trustRoot: ByteArray,
+  public val now: java.time.Instant,
+)
+
+public sealed class GetSenderCertificatesOut {
+  public data class Success(
+    public val _0: org.signal.libsignal.net.SenderCertificates,
+  ) : GetSenderCertificatesOut()
+
+  public data object InvalidResponse : GetSenderCertificatesOut()
+
+  public data object PhoneNumberMismatch : GetSenderCertificatesOut()
+}
+
 public sealed class GetStickerUploadFormsOut {
   public data class Success(
     public val _0: org.signal.libsignal.net.GetStickerUploadFormsResponse,
@@ -1844,6 +1862,57 @@ public object GetProfileOut_Failure_ReturnConverter {
       _0 =
         downcastFromObject<org.signal.libsignal.internal.AuthGetProfileError>(_0 as Object),
     )
+}
+
+public object GetSenderCertificatesArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    aci: Any?,
+    device_id: Any?,
+    e164: Any?,
+    trust_root: Any?,
+    now: Any?,
+  ): Any? =
+    GetSenderCertificatesArgs(
+      aci =
+        org.signal.libsignal.protocol.ServiceId.Aci
+          .parseFromFixedWidthBinary(aci as ByteArray),
+      deviceId =
+        identity(device_id as org.signal.libsignal.protocol.DeviceId),
+      e164 =
+        ({ x: String? -> x?.let { identity(it) } })(e164 as String?),
+      trustRoot =
+        identity(trust_root as ByteArray),
+      now =
+        (java.time.Instant::ofEpochMilli)(now as Long),
+    )
+}
+
+public object GetSenderCertificatesOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetSenderCertificatesOut.Success(
+      _0 =
+        downcastFromObject<org.signal.libsignal.net.SenderCertificates>(_0 as Object),
+    )
+}
+
+public object GetSenderCertificatesOut_InvalidResponse_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetSenderCertificatesOut.InvalidResponse
+}
+
+public object GetSenderCertificatesOut_PhoneNumberMismatch_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetSenderCertificatesOut.PhoneNumberMismatch
 }
 
 public object GetStickerUploadFormsOut_Success_ReturnConverter {
@@ -3854,6 +3923,16 @@ public object NativeTestingNice {
       .resultConverter<Object, Object, org.signal.libsignal.internal.GetProfileArgs, org.signal.libsignal.internal.GetProfileOut>({
         downcastFromObject<org.signal.libsignal.internal.GetProfileArgs>(it)
       }, { downcastFromObject<org.signal.libsignal.internal.GetProfileOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_GetSenderCertificatesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.GetSenderCertificatesArgs, org.signal.libsignal.internal.GetSenderCertificatesOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetSenderCertificatesTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.GetSenderCertificatesArgs, org.signal.libsignal.internal.GetSenderCertificatesOut>({
+        downcastFromObject<org.signal.libsignal.internal.GetSenderCertificatesArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetSenderCertificatesOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetStickerUploadFormTests(): List<org.signal.libsignal.net.GrpcTestCase<Int, org.signal.libsignal.internal.GetStickerUploadFormsOut>> {

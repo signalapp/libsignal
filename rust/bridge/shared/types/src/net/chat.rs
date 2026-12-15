@@ -1613,6 +1613,19 @@ pub mod remote_derives {
 
     #[derive(BridgedAsValue)]
     #[bridge(
+        remote = libsignal_net_chat::grpc::credentials::SenderCertificates,
+        arg = false,
+        ffi_nice_type = "SenderCertificates",
+        jni_nice_type = "org.signal.libsignal.net.SenderCertificates"
+    )]
+    #[allow(unused)]
+    struct SenderCertificatesInternal {
+        pub with_e164: Option<libsignal_protocol::SenderCertificate>,
+        pub without_e164: libsignal_protocol::SenderCertificate,
+    }
+
+    #[derive(BridgedAsValue)]
+    #[bridge(
         remote = libsignal_net_chat::grpc::devices::LinkedDevice,
         ffi_nice_type = "LinkedDevice",
         jni_nice_type = "org.signal.libsignal.net.LinkedDevice",

@@ -55,7 +55,9 @@ use libsignal_net_chat::grpc::accounts::{
     StartWebAuthnRegistrationError, ZkCredentialKeyRotationId,
 };
 use libsignal_net_chat::grpc::backups::RedeemBackupReceiptFailure;
-use libsignal_net_chat::grpc::credentials::AuthCheckResult;
+use libsignal_net_chat::grpc::credentials::{
+    AuthCheckResult, PhoneNumberMismatch, SenderCertificates,
+};
 use libsignal_net_chat::grpc::devices::{
     DeviceCapability, DeviceIdNotFoundInAccount, LinkedDevice,
 };
@@ -1340,6 +1342,22 @@ async fn UnauthenticatedChatConnection_check_svr_credentials(
         .check_svr_credentials(number, credentials.0)
         .await
         .map(|entries| BridgeVec(entries.into_iter().collect()))
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_sender_certificates(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    aci: Aci,
+    device_id: DeviceId,
+    e164: Option<String>,
+    trust_roots: BridgeVec<BridgeHandleRef<'_, PublicKey>>,
+    now: Timestamp,
+) -> Result<SenderCertificates, RequestError<PhoneNumberMismatch>> {
+    let trust_roots = Vec::from_iter(trust_roots.iter().map(|root| ***root));
+    chat.require_grpc()
+        .await
+        .get_sender_certificates(aci, device_id, e164.as_deref(), &trust_roots, now)
+        .await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]

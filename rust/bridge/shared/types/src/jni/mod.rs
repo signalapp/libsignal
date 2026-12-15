@@ -2130,6 +2130,12 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::accounts::MfaKey
     }
 }
 
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.PhoneNumberMismatchException")
+    }
+}
+
 impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::accounts::MfaVerificationFailed {
     fn exception_class(&self) -> ClassName<'static> {
         ClassName("org.signal.libsignal.net.MfaNotVerifiedException")

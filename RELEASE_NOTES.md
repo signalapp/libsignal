@@ -4,3 +4,4 @@ v0.110.0
 
 - Typed APIs:
   - AuthAccountsService.getAccountDataReport
+  - AuthCredentialsService.getSenderCertificates()

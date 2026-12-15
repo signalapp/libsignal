@@ -4199,6 +4199,22 @@ macro_rules! simple_arg_type_option {
 simple_arg_type_option!(ProfileKeyVersion);
 
 #[cfg(feature = "metadata")]
+impl NiceResultConverter for Option<SenderCertificate> {
+    fn register_kt_result_converter(ctx: &mut KtMetadataContext) -> KtReturnConverter {
+        let non_optional = SenderCertificate::register_kt_result_converter(ctx);
+        KtReturnConverter {
+            nice_type: format!("{}?", non_optional.nice_type),
+            // A null handle is 0, not a null reference.
+            converter_function: format!(
+                "({{ handle: {} -> if (handle == 0L) null else {}(handle) }})",
+                non_optional.ffi_type, non_optional.converter_function
+            ),
+            ffi_type: non_optional.ffi_type,
+        }
+    }
+}
+
+#[cfg(feature = "metadata")]
 impl<T, U> NiceResultConverter for Option<T>
 where
     Self: ResultTypeInfo<'static, ResultType = Nullable<U>>,

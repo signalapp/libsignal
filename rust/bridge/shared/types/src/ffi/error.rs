@@ -183,6 +183,8 @@ pub enum SignalErrorCode {
     SetProfilePaymentsForbiddenInRegion,
 
     ProfileCantBeDecoded,
+
+    PhoneNumberMismatch,
 }
 
 pub trait UpcastAsAny {
@@ -1523,6 +1525,12 @@ impl IntoFfiError for libsignal_net_chat::grpc::accounts::FinishWebAuthnRegistra
 impl IntoFfiError for libsignal_net_chat::grpc::accounts::MfaKeyNotFound {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(SignalErrorCode::MfaKeyNotFound, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(SignalErrorCode::PhoneNumberMismatch, self.to_string())
     }
 }
 

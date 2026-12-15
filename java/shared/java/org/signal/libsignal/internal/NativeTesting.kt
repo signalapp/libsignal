@@ -482,6 +482,9 @@ public object NativeTesting {
   public external fun TESTING_GetProfileTests(): Array<Object>
 
   @JvmStatic
+  public external fun TESTING_GetSenderCertificatesTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_GetStickerUploadFormTests(): Array<Object>
 
   @JvmStatic

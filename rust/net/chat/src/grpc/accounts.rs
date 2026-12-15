@@ -43,7 +43,7 @@ use rand::{CryptoRng, Rng};
 use uuid::Uuid;
 use zkgroup::zk_credential_key::ZkCredentialKeyPair;
 
-use crate::api::{Auth, RequestError};
+use crate::api::{Auth, RequestError, unexpected};
 use crate::grpc::devices::DeviceCapability;
 use crate::grpc::{GrpcServiceProvider, GrpcTestCase, log_and_send};
 use crate::logging::Redact;
@@ -460,12 +460,6 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
     type Error = RequestError<Infallible>;
 
     fn try_from(identifiers: AccountIdentifiers) -> Result<Self, Self::Error> {
-        fn unexpected<T>(log_safe: &str) -> Result<T, RequestError<Infallible>> {
-            Err(RequestError::Unexpected {
-                log_safe: log_safe.to_string(),
-            })
-        }
-
         let AccountIdentifiers {
             service_identifiers,
             e164,
@@ -479,12 +473,12 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
             match identifier.try_as_service_id() {
                 Some(ServiceId::Aci(a)) => {
                     if aci.replace(a).is_some() {
-                        return unexpected("multiple ACIs in account identifiers");
+                        return Err(unexpected("multiple ACIs in account identifiers"));
                     }
                 }
                 Some(ServiceId::Pni(p)) => {
                     if pni.replace(p).is_some() {
-                        return unexpected("multiple PNIs in account identifiers");
+                        return Err(unexpected("multiple PNIs in account identifiers"));
                     }
                 }
                 None => {
@@ -496,7 +490,7 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
             }
         }
         let Some(aci) = aci else {
-            return unexpected("missing ACI in account identifiers");
+            return Err(unexpected("missing ACI in account identifiers"));
         };
 
         // An account without a phone number has neither a PNI nor an e164. The server sets and
@@ -506,7 +500,7 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
             None
         } else {
             let Ok(e164) = E164::from_str(&e164) else {
-                return unexpected("invalid e164 in account identifiers");
+                return Err(unexpected("invalid e164 in account identifiers"));
             };
             Some(e164)
         };
@@ -514,13 +508,13 @@ impl TryFrom<AccountIdentifiers> for AccountIdentity {
         let username_hash = match username_hash.len() {
             0 => None,
             32 => Some(username_hash.try_into().expect("just checked length")),
-            _ => return unexpected("username hash with invalid length"),
+            _ => return Err(unexpected("username hash with invalid length")),
         };
 
         let username_link_handle = match username_link_handle.len() {
             0 => None,
             16 => Some(Uuid::from_slice(&username_link_handle).expect("just checked length")),
-            _ => return unexpected("username link handle with invalid length"),
+            _ => return Err(unexpected("username link handle with invalid length")),
         };
 
         Ok(Self {

@@ -146,6 +146,12 @@ impl<D> RequestError<Infallible, D> {
     }
 }
 
+pub(crate) fn unexpected<E>(log_safe: &'static str) -> RequestError<E> {
+    RequestError::Unexpected {
+        log_safe: log_safe.to_owned(),
+    }
+}
+
 #[derive(Debug, thiserror::Error, displaydoc::Display)]
 #[cfg_attr(test, derive(Clone))]
 #[ignore_extra_doc_attributes]

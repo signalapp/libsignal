@@ -1235,6 +1235,12 @@ impl SimpleNodeError for libsignal_net_chat::grpc::accounts::MfaKeyNotFound {
     }
 }
 
+impl SimpleNodeError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some("PhoneNumberMismatch")
+    }
+}
+
 impl SimpleNodeError for libsignal_net_chat::grpc::accounts::MfaVerificationFailed {
     fn js_error_name(&self) -> Option<&'static str> {
         Some("MfaNotVerified")

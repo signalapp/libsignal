@@ -1850,6 +1850,27 @@ static_assert_64bit(alignof(SignalType_ConstPointer_SignalPurchaseProductConfigu
 typedef const SignalS3UploadFormInternalFfiResult* SignalType_ConstPointer_SignalS3UploadFormInternalFfiResult;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalS3UploadFormInternalFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalS3UploadFormInternalFfiResult) == 8);
+typedef struct SignalSenderCertificate SignalSenderCertificate;
+typedef SignalSenderCertificate* SignalType_MutPointer_SignalSenderCertificate;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalSenderCertificate) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalSenderCertificate) == 8);
+typedef struct {
+  SignalSenderCertificate* raw;
+} SignalMutPointerSenderCertificate;
+static_assert_64bit(offsetof(SignalMutPointerSenderCertificate, raw) == 0);
+static_assert_64bit(sizeof(SignalMutPointerSenderCertificate) == 8);
+static_assert_64bit(alignof(SignalMutPointerSenderCertificate) == 8);
+typedef struct {
+  SignalMutPointerSenderCertificate with_e164;
+  SignalMutPointerSenderCertificate without_e164;
+} SignalSenderCertificatesInternalFfiResult;
+static_assert_64bit(offsetof(SignalSenderCertificatesInternalFfiResult, with_e164) == 0);
+static_assert_64bit(offsetof(SignalSenderCertificatesInternalFfiResult, without_e164) == 8);
+static_assert_64bit(sizeof(SignalSenderCertificatesInternalFfiResult) == 16);
+static_assert_64bit(alignof(SignalSenderCertificatesInternalFfiResult) == 8);
+typedef const SignalSenderCertificatesInternalFfiResult* SignalType_ConstPointer_SignalSenderCertificatesInternalFfiResult;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalSenderCertificatesInternalFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalSenderCertificatesInternalFfiResult) == 8);
 typedef struct {
   SignalOwnedBuffer challenge;
   int32_t timeout_seconds;
@@ -2232,7 +2253,6 @@ typedef struct SignalSignalMessage SignalSignalMessage;
 typedef const SignalSignalMessage* SignalType_ConstPointer_SignalSignalMessage;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalSignalMessage) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalSignalMessage) == 8);
-typedef struct SignalSenderCertificate SignalSenderCertificate;
 typedef const SignalSenderCertificate* SignalType_ConstPointer_SignalSenderCertificate;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalSenderCertificate) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalSenderCertificate) == 8);
@@ -2827,15 +2847,6 @@ static_assert_64bit(alignof(SignalMutPointerSignalMessage) == 8);
 typedef SignalMutPointerSignalMessage* SignalType_MutPointer_SignalMutPointerSignalMessage;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerSignalMessage) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerSignalMessage) == 8);
-typedef SignalSenderCertificate* SignalType_MutPointer_SignalSenderCertificate;
-static_assert_64bit(sizeof(SignalType_MutPointer_SignalSenderCertificate) == 8);
-static_assert_64bit(alignof(SignalType_MutPointer_SignalSenderCertificate) == 8);
-typedef struct {
-  SignalSenderCertificate* raw;
-} SignalMutPointerSenderCertificate;
-static_assert_64bit(offsetof(SignalMutPointerSenderCertificate, raw) == 0);
-static_assert_64bit(sizeof(SignalMutPointerSenderCertificate) == 8);
-static_assert_64bit(alignof(SignalMutPointerSenderCertificate) == 8);
 typedef SignalMutPointerSenderCertificate* SignalType_MutPointer_SignalMutPointerSenderCertificate;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerSenderCertificate) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerSenderCertificate) == 8);
@@ -3851,6 +3862,22 @@ static_assert_64bit(alignof(SignalCPromiseS3UploadFormInternalFfiResult) == 8);
 typedef SignalCPromiseS3UploadFormInternalFfiResult* SignalType_MutPointer_SignalCPromiseS3UploadFormInternalFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseS3UploadFormInternalFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseS3UploadFormInternalFfiResult) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalSenderCertificatesInternalFfiResult, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseSenderCertificatesInternalFfiResult;
+static_assert_64bit(offsetof(SignalCPromiseSenderCertificatesInternalFfiResult, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseSenderCertificatesInternalFfiResult, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseSenderCertificatesInternalFfiResult, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseSenderCertificatesInternalFfiResult) == 24);
+static_assert_64bit(alignof(SignalCPromiseSenderCertificatesInternalFfiResult) == 8);
+typedef SignalCPromiseSenderCertificatesInternalFfiResult* SignalType_MutPointer_SignalCPromiseSenderCertificatesInternalFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseSenderCertificatesInternalFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseSenderCertificatesInternalFfiResult) == 8);
 typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalStartMfaVerificationResponseFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalStartMfaVerificationResponseFfiResult, SignalType_ConstPointer_void);
 static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalStartMfaVerificationResponseFfiResult_ConstPointer_void) == 8);
 static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalStartMfaVerificationResponseFfiResult_ConstPointer_void) == 8);
@@ -4613,6 +4640,7 @@ typedef enum {
   SignalErrorCodeSetProfileExpectedVersionWriteConflict = 109,
   SignalErrorCodeSetProfilePaymentsForbiddenInRegion = 110,
   SignalErrorCodeProfileCantBeDecoded = 111,
+  SignalErrorCodePhoneNumberMismatch = 112,
 } SignalErrorCode;
 static_assert(SignalErrorCodeUnknownError == 1, "mismatched enum value");
 static_assert(SignalErrorCodeInvalidState == 2, "mismatched enum value");
@@ -4725,6 +4753,7 @@ static_assert(SignalErrorCodeSetProfileExpectedDataWriteConflict == 108, "mismat
 static_assert(SignalErrorCodeSetProfileExpectedVersionWriteConflict == 109, "mismatched enum value");
 static_assert(SignalErrorCodeSetProfilePaymentsForbiddenInRegion == 110, "mismatched enum value");
 static_assert(SignalErrorCodeProfileCantBeDecoded == 111, "mismatched enum value");
+static_assert(SignalErrorCodePhoneNumberMismatch == 112, "mismatched enum value");
 static_assert_64bit(sizeof(SignalErrorCode) == 4);
 static_assert_64bit(alignof(SignalErrorCode) == 4);
 typedef enum {
@@ -5278,6 +5307,16 @@ SignalFfiError* signal_authenticated_chat_connection_get_profile(
   SignalBorrowedBuffer profile_key,
   const SignalType_FixedArray10_uint8_t* etag,
   SignalConstPointerAvatarCdnUrlValidationConfig avatar_cdn_config
+);
+SignalFfiError* signal_authenticated_chat_connection_get_sender_certificates(
+  SignalCPromiseSenderCertificatesInternalFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const SignalType_FixedArray17_uint8_t* aci,
+  uint8_t device_id,
+  const int8_t* e164,
+  SignalBorrowedSliceOfConstPointerPublicKey trust_roots,
+  uint64_t now
 );
 SignalFfiError* signal_authenticated_chat_connection_get_sticker_upload_forms(
   SignalCPromiseGetStickerUploadFormsResponseFfiResult* promise,

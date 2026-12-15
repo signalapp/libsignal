@@ -1358,6 +1358,36 @@ typedef struct {
 } SignalGetProfileOutFfiResult;
 static_assert_64bit(sizeof(SignalGetProfileOutFfiResult) == 208);
 static_assert_64bit(alignof(SignalGetProfileOutFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray17_uint8_t aci;
+  uint8_t device_id;
+  const int8_t* e164;
+  SignalOwnedBuffer trust_root;
+  uint64_t now;
+} SignalGetSenderCertificatesArgsFfiResult;
+static_assert_64bit(offsetof(SignalGetSenderCertificatesArgsFfiResult, aci) == 0);
+static_assert_64bit(offsetof(SignalGetSenderCertificatesArgsFfiResult, device_id) == 17);
+static_assert_64bit(offsetof(SignalGetSenderCertificatesArgsFfiResult, e164) == 24);
+static_assert_64bit(offsetof(SignalGetSenderCertificatesArgsFfiResult, trust_root) == 32);
+static_assert_64bit(offsetof(SignalGetSenderCertificatesArgsFfiResult, now) == 48);
+static_assert_64bit(sizeof(SignalGetSenderCertificatesArgsFfiResult) == 56);
+static_assert_64bit(alignof(SignalGetSenderCertificatesArgsFfiResult) == 8);
+typedef enum {
+  SignalGetSenderCertificatesOutFfiResultSuccess,
+  SignalGetSenderCertificatesOutFfiResultInvalidResponse,
+  SignalGetSenderCertificatesOutFfiResultPhoneNumberMismatch,
+} SignalGetSenderCertificatesOutFfiResult_Tag;
+typedef struct {
+  SignalSenderCertificatesInternalFfiResult _0;
+} SignalGetSenderCertificatesOutFfiResultSignalSuccess_Body;
+typedef struct {
+  SignalGetSenderCertificatesOutFfiResult_Tag tag;
+  union {
+    SignalGetSenderCertificatesOutFfiResultSignalSuccess_Body success;
+  };
+} SignalGetSenderCertificatesOutFfiResult;
+static_assert_64bit(sizeof(SignalGetSenderCertificatesOutFfiResult) == 24);
+static_assert_64bit(alignof(SignalGetSenderCertificatesOutFfiResult) == 8);
 typedef enum {
   SignalGetStickerUploadFormsOutFfiResultSuccess,
   SignalGetStickerUploadFormsOutFfiResultInvalid,
@@ -2916,6 +2946,9 @@ SignalFfiError* signal_testing_get_profile_key_credential_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_get_profile_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
+SignalFfiError* signal_testing_get_sender_certificates_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_get_sticker_upload_form_tests(

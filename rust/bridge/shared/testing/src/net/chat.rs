@@ -1491,6 +1491,26 @@ mod remote_derives {
         UnexpectedError { contains: String },
     }
 
+    #[derive(BridgedAsValue)]
+    #[bridge(arg = false)]
+    pub(super) struct GetSenderCertificatesArgs {
+        pub aci: Aci,
+        pub device_id: libsignal_core::DeviceId,
+        pub e164: Option<String>,
+        pub trust_root: Vec<u8>,
+        pub now: Timestamp,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::credentials::test_cases::GetSenderCertificatesOut)]
+    #[bridge(arg = false)]
+    #[expect(clippy::large_enum_variant)]
+    pub(super) enum GetSenderCertificatesOut {
+        Success(libsignal_net_chat::grpc::credentials::SenderCertificates),
+        InvalidResponse,
+        PhoneNumberMismatch,
+    }
+
     #[derive(BridgedAsValue, StructuralFrom)]
     #[structural_from(libsignal_net_chat::grpc::accounts::test_cases::GetAccountDataReportOut)]
     #[bridge(arg = false)]
@@ -1880,6 +1900,36 @@ fn TESTING_RedeemBackupReceiptTests()
 #[bridge_fn(nice = true)]
 fn TESTING_GetCurrencyConversionsTests() -> GrpcTestCases<(), CurrencyConversionsInternal> {
     libsignal_net_chat::grpc::payments::test_cases::get_currency_conversions_test_cases().into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_GetSenderCertificatesTests() -> GrpcTestCases<
+    remote_derives::GetSenderCertificatesArgs,
+    remote_derives::GetSenderCertificatesOut,
+> {
+    use libsignal_net_chat::grpc::credentials::test_cases::*;
+
+    GrpcTestCases::from_iter(
+        get_sender_certificates_test_cases()
+            .into_iter()
+            .map(|next| {
+                next.map_request(
+                    |GetSenderCertificatesArgs {
+                         aci,
+                         device_id,
+                         e164,
+                         trust_root,
+                         now,
+                     }| remote_derives::GetSenderCertificatesArgs {
+                        aci,
+                        device_id,
+                        e164,
+                        trust_root: trust_root.serialize().into_vec(),
+                        now,
+                    },
+                )
+            }),
+    )
 }
 
 #[bridge_fn(nice = true)]

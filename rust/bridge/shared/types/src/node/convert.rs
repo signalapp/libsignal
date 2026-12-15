@@ -896,6 +896,21 @@ impl NiceResultConverter for IdentityKey {
     }
 }
 
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for SenderCertificate {
+    fn register_ts_result_converter(ctx: &mut TsMetadataContext) -> TsReturnConverter {
+        TsReturnConverter {
+            nice_type: "ProtocolTypes.SenderCertificate".into(),
+            ffi_type: <Self as ResultTypeInfo>::register_ts_ffi_type(ctx),
+            // A bare method reference trips eslint's unbound-method rule when passed to
+            // `liftNull`.
+            converter_function: "((handle: Native.SenderCertificate) => \
+                ProtocolTypes.SenderCertificate._fromNativeHandle(handle))"
+                .into(),
+        }
+    }
+}
+
 impl<T> SimpleArgTypeInfo for StrictPreKeyId<T>
 where
     T: From<u32> + 'static,

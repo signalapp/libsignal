@@ -1407,6 +1407,21 @@ internal enum GetProfileOut {
     case failure(AuthGetProfileError)
 }
 
+internal struct GetSenderCertificatesArgs {
+    var aci: Aci
+    var deviceId: DeviceId
+    var e164: String?
+    var trustRoot: Data
+    var now: Date
+
+}
+
+internal enum GetSenderCertificatesOut {
+    case success(SenderCertificates)
+    case invalidResponse
+    case phoneNumberMismatch
+}
+
 internal enum GetStickerUploadFormsOut {
     case success(GetStickerUploadFormsResponse)
     case invalid
@@ -2956,6 +2971,56 @@ internal enum DerivedReturnConverterGetProfileOut: NiceReturnConverter {
             return GetProfileOut.failure(try _0.get())
         default:
             throw SignalError.internalError("Unexpected enum tag for GetProfileOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterGetSenderCertificatesArgs: NiceReturnConverter {
+    typealias NiceReturn = GetSenderCertificatesArgs
+    typealias FfiReturn = SignalGetSenderCertificatesArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetSenderCertificatesArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let aci = Result { try AciConverter.convertReturn(consuming: ffiValue.aci) }
+        let device_id = Result { try DeviceIdConverter.convertReturn(consuming: ffiValue.device_id) }
+        let e164 = Result { try OptionalStringConverter.convertReturn(consuming: ffiValue.e164) }
+        let trust_root = Result { try DataConverter.convertReturn(consuming: ffiValue.trust_root) }
+        let now = Result { try TimestampConverter.convertReturn(consuming: ffiValue.now) }
+
+        return GetSenderCertificatesArgs(
+            aci: try aci.get(),
+            deviceId: try device_id.get(),
+            e164: try e164.get(),
+            trustRoot: try trust_root.get(),
+            now: try now.get()
+        )
+    }
+}
+
+internal enum DerivedReturnConverterGetSenderCertificatesOut: NiceReturnConverter {
+    typealias NiceReturn = GetSenderCertificatesOut
+    typealias FfiReturn = SignalGetSenderCertificatesOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetSenderCertificatesOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalGetSenderCertificatesOutFfiResultSuccess:
+            let _0 = Result {
+                try DerivedReturnConverterSenderCertificatesInternal.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return GetSenderCertificatesOut.success(try _0.get())
+        case SignalGetSenderCertificatesOutFfiResultInvalidResponse:
+            return GetSenderCertificatesOut.invalidResponse
+        case SignalGetSenderCertificatesOutFfiResultPhoneNumberMismatch:
+            return GetSenderCertificatesOut.phoneNumberMismatch
+        default:
+            throw SignalError.internalError("Unexpected enum tag for GetSenderCertificatesOut: \(ffiTag)")
         }
     }
 }
@@ -5915,6 +5980,22 @@ internal enum NativeTestingNice {
         )
         return try GrpcTestCaseVecConverter<DerivedReturnConverterGetProfileArgs, DerivedReturnConverterGetProfileOut>
             .convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_GetSenderCertificatesTests() throws -> [GrpcTestCase<
+        GetSenderCertificatesArgs, GetSenderCertificatesOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterGetSenderCertificatesArgs, DerivedReturnConverterGetSenderCertificatesOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_get_sender_certificates_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterGetSenderCertificatesArgs, DerivedReturnConverterGetSenderCertificatesOut
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_GetStickerUploadFormTests() throws -> [GrpcTestCase<Int32, GetStickerUploadFormsOut>] {

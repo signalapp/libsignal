@@ -2319,6 +2319,18 @@ impl NiceResultConverter for IdentityKey {
     }
 }
 
+#[cfg(feature = "metadata")]
+impl NiceResultConverter for Option<SenderCertificate> {
+    fn register_swift_result_converter(_ctx: &mut SwiftMetadataContext) -> SwiftReturnConverter {
+        SwiftReturnConverter {
+            nice_type: "SenderCertificate?".into(),
+            converter_type:
+                "OptionalBridgeHandleConverter<SignalMutPointerSenderCertificate, SenderCertificate>"
+                    .into(),
+        }
+    }
+}
+
 impl ResultTypeInfo for UploadForm {
     type ResultType = FfiUploadForm;
     fn convert_into(self) -> SignalFfiResult<Self::ResultType> {

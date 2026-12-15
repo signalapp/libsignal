@@ -2271,6 +2271,43 @@ extension SignalCPromiseS3UploadFormInternalFfiResult: SignalCPromise {
 
 }
 
+extension SignalCPromiseSenderCertificatesInternalFfiResult: SignalCPromise {
+
+    typealias Result = SignalSenderCertificatesInternalFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseStartMfaVerificationResponseFfiResult: SignalCPromise {
 
     typealias Result = SignalStartMfaVerificationResponseFfiResult
@@ -4823,6 +4860,17 @@ internal struct S3UploadFormInternal {
 */
 
 /*
+// SenderCertificates
+
+internal struct SenderCertificatesInternal {
+    var withE164: SenderCertificate?
+    var withoutE164: SenderCertificate
+
+}
+
+*/
+
+/*
 // StartMfaVerificationResponse
 
 internal struct StartMfaVerificationResponse {
@@ -6026,6 +6074,29 @@ internal enum DerivedReturnConverterS3UploadFormInternal: NiceReturnConverter {
             policy: try policy.get(),
             signature: try signature.get()
         )
+    }
+}
+
+internal enum DerivedReturnConverterSenderCertificatesInternal: NiceReturnConverter {
+    typealias NiceReturn = SenderCertificates
+    typealias FfiReturn = SignalSenderCertificatesInternalFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalSenderCertificatesInternalFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let with_e164 = Result {
+            try OptionalBridgeHandleConverter<SignalMutPointerSenderCertificate, SenderCertificate>.convertReturn(
+                consuming: ffiValue.with_e164
+            )
+        }
+        let without_e164 = Result {
+            try BridgeHandleConverter<SignalMutPointerSenderCertificate, SenderCertificate>.convertReturn(
+                consuming: ffiValue.without_e164
+            )
+        }
+
+        return SenderCertificates(withE164: try with_e164.get(), withoutE164: try without_e164.get())
     }
 }
 
@@ -8202,6 +8273,49 @@ internal enum NativeNice {
         return try OptionalReturnConverter<
             DerivedReturnConverterFetchedProfile, SignalOptionalOfFetchedProfileFfiResult
         >.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func AuthenticatedChatConnection_get_sender_certificates(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        aci: Aci,
+        deviceId device_id: DeviceId,
+        e164: String?,
+        trustRoots trust_roots: [PublicKey],
+        now: Date,
+    ) async throws -> SenderCertificates {
+        let rawOutput: DerivedReturnConverterSenderCertificatesInternal.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        AciConverter.convertArgBorrowed(aci) { aciFfi in
+                            DeviceIdConverter.convertArgBorrowed(device_id) { device_idFfi in
+                                OptionalStringConverter.convertArgBorrowed(e164) { e164Ffi in
+                                    ArrayArgConverter<
+                                        BridgeHandleRefConverter<SignalMutPointerPublicKey, PublicKey>,
+                                        SignalBorrowedSliceOfConstPointerPublicKey
+                                    >.convertArgBorrowed(trust_roots) { trust_rootsFfi in
+                                        TimestampConverter.convertArgBorrowed(now) { nowFfi in
+                                            SignalFfi.signal_authenticated_chat_connection_get_sender_certificates(
+                                                promiseFfi,
+                                                asyncContextFfi.const(),
+                                                chatFfi,
+                                                aciFfi,
+                                                device_idFfi,
+                                                e164Ffi,
+                                                trust_rootsFfi,
+                                                nowFfi,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+        return try DerivedReturnConverterSenderCertificatesInternal.convertReturn(consuming: rawOutput)
 
     }
     internal static func AuthenticatedChatConnection_get_sticker_upload_forms(

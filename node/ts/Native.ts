@@ -818,6 +818,26 @@ export type ReturnFfiGetProfileOut =
       _0: ReturnFfiAuthGetProfileError;
     };
 
+export type ReturnFfiGetSenderCertificatesArgs = {
+  aci: Bytes;
+  device_id: number;
+  e164: string | null;
+  trust_root: Bytes;
+  now: Timestamp;
+};
+
+export type ReturnFfiGetSenderCertificatesOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiSenderCertificatesInternal;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    };
+
 export type ReturnFfiGetStickerUploadFormsOut =
   | {
       __type: 0;
@@ -1198,6 +1218,11 @@ export type ReturnFfiS3UploadFormInternal = {
   date: string;
   policy: string;
   signature: string;
+};
+
+export type ReturnFfiSenderCertificatesInternal = {
+  with_e164: SenderCertificate | null;
+  without_e164: SenderCertificate;
 };
 
 export type ReturnFfiServerPublicParamsSerialized = {
@@ -1887,6 +1912,15 @@ type NativeFunctions = {
     etag: Bytes | null,
     avatar_cdn_config: Wrapper<AvatarCdnUrlValidationConfig>
   ) => CancellablePromise<ReturnFfiFetchedProfile | null>;
+  AuthenticatedChatConnection_get_sender_certificates: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    aci: Bytes,
+    device_id: number,
+    e164: string | null,
+    trust_roots: Array<Wrapper<PublicKey>>,
+    now: Timestamp
+  ) => CancellablePromise<ReturnFfiSenderCertificatesInternal>;
   AuthenticatedChatConnection_get_sticker_upload_forms: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>,
@@ -3941,6 +3975,12 @@ type NativeFunctions = {
   TESTING_GetProfileTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiGetProfileArgs, ReturnFfiGetProfileOut>
   >;
+  TESTING_GetSenderCertificatesTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiGetSenderCertificatesArgs,
+      ReturnFfiGetSenderCertificatesOut
+    >
+  >;
   TESTING_GetStickerUploadFormTests: () => Array<
     GrpcTestCaseFfi<number, ReturnFfiGetStickerUploadFormsOut>
   >;
@@ -4731,6 +4771,7 @@ const {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
   AuthenticatedChatConnection_info,
@@ -5340,6 +5381,7 @@ const {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
   TESTING_InputStreamReadIntoZeroLengthSlice,
@@ -5623,6 +5665,7 @@ export {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
   AuthenticatedChatConnection_info,
@@ -6232,6 +6275,7 @@ export {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
   TESTING_InputStreamReadIntoZeroLengthSlice,

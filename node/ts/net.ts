@@ -36,6 +36,7 @@ export * from './net/Chat.js';
 
 export * from './net/chat/AuthAccountsService.js';
 export * from './net/chat/AuthBackupsService.js';
+export * from './net/chat/AuthCredentialsService.js';
 export * from './net/chat/AuthDevicesService.js';
 export * from './net/chat/AuthDonationsService.js';
 export * from './net/chat/AuthKeysService.js';

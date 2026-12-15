@@ -104,6 +104,7 @@ public enum SignalError: Error {
     case setProfileExpectedVersionWriteConflict(currentProfileVersion: ProfileKeyVersion?, message: String)
     case setProfilePaymentsForbiddenInRegion(String)
     case profileCantBeDecoded(String)
+    case phoneNumberMismatch(String)
 
     case unknown(UInt32, String)
 
@@ -445,6 +446,8 @@ internal func checkError(_ error: SignalFfiErrorRef?) throws {
         throw SignalError.setProfilePaymentsForbiddenInRegion(errStr)
     case SignalErrorCodeProfileCantBeDecoded:
         throw SignalError.profileCantBeDecoded(errStr)
+    case SignalErrorCodePhoneNumberMismatch:
+        throw SignalError.phoneNumberMismatch(errStr)
     default:
         throw SignalError.unknown(errType, errStr)
     }

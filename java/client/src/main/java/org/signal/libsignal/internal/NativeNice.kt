@@ -622,6 +622,16 @@ public data class S3UploadFormInternal(
 */
 
 /*
+// org.signal.libsignal.net.SenderCertificates
+
+public data class SenderCertificatesInternal(
+  public val withE164: org.signal.libsignal.metadata.certificate.SenderCertificate?,
+  public val withoutE164: org.signal.libsignal.metadata.certificate.SenderCertificate,
+)
+
+*/
+
+/*
 // org.signal.libsignal.net.StartMfaVerificationResponse
 
 public data class StartMfaVerificationResponse(
@@ -1780,6 +1790,34 @@ public object S3UploadFormInternal_ReturnConverter {
         identity(policy as String),
       signature =
         identity(signature as String),
+    )
+}
+
+public object SenderCertificatesInternal_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    with_e164: Any?,
+    without_e164: Any?,
+  ): Any? =
+    org.signal.libsignal.net.SenderCertificates(
+      withE164 =
+        (
+          { handle: ObjectHandle ->
+            if (handle ==
+              0L
+            ) {
+              null
+            } else {
+              org.signal.libsignal.metadata.certificate
+                .SenderCertificate(handle)
+            }
+          }
+        )(with_e164 as ObjectHandle),
+      withoutE164 =
+        org.signal.libsignal.metadata.certificate
+          .SenderCertificate(without_e164 as ObjectHandle),
     )
 }
 
@@ -3041,6 +3079,41 @@ public object NativeNice {
           }
         )(it)
       }
+  }
+
+  public fun AuthenticatedChatConnection_get_sender_certificates(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    aci: org.signal.libsignal.protocol.ServiceId.Aci,
+    deviceId: org.signal.libsignal.protocol.DeviceId,
+    e164: String?,
+    trustRoots: List<org.signal.libsignal.protocol.ecc.ECPublicKey>,
+    now: java.time.Instant,
+  ): CompletableFuture<org.signal.libsignal.net.SenderCertificates> {
+    val ffi_chat = identity(chat)
+    val ffi_aci = (org.signal.libsignal.protocol.ServiceId.Aci::toServiceIdFixedWidthBinary)(aci)
+    val ffi_device_id = identity(deviceId)
+    val ffi_e164 = identity(e164)
+    val ffi_trust_roots =
+      mapBridgeVecArg<org.signal.libsignal.protocol.ecc.ECPublicKey, org.signal.libsignal.protocol.ecc.ECPublicKey>({
+        identity(it)
+      })(trustRoots)
+    val ffi_now = (java.time.Instant::toEpochMilli)(now)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_get_sender_certificates(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_aci,
+          ffi_device_id,
+          ffi_e164,
+          ffi_trust_roots,
+          ffi_now,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.net.SenderCertificates>(it) }
   }
 
   public fun AuthenticatedChatConnection_get_sticker_upload_forms(

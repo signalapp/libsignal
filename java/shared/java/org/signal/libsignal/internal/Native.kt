@@ -476,6 +476,17 @@ internal object Native {
   ): CompletableFuture<Object?>
 
   @JvmStatic
+  public external fun AuthenticatedChatConnection_get_sender_certificates(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    aci: ByteArray,
+    deviceId: Int,
+    e164: String?,
+    trustRoots: Array<*>,
+    now: Long,
+  ): CompletableFuture<Object>
+
+  @JvmStatic
   public external fun AuthenticatedChatConnection_get_sticker_upload_forms(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,

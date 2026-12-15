@@ -109,6 +109,8 @@ import type {
   ReturnFfiGetProfileKeyCredentialArgs,
   ReturnFfiGetProfileKeyCredentialOut,
   ReturnFfiGetProfileOut,
+  ReturnFfiGetSenderCertificatesArgs,
+  ReturnFfiGetSenderCertificatesOut,
   ReturnFfiGetStickerUploadFormsOut,
   ReturnFfiGetStickerUploadFormsResponse,
   ReturnFfiGetSubscriptionReceiptCredentialArgs,
@@ -150,6 +152,7 @@ import type {
   ReturnFfiReserveUsernameHashArgs,
   ReturnFfiReserveUsernameHashOut,
   ReturnFfiS3UploadFormInternal,
+  ReturnFfiSenderCertificatesInternal,
   ReturnFfiServerPublicParamsSerialized,
   ReturnFfiSetCapabilitiesArgs,
   ReturnFfiSetDeviceNameArgs,
@@ -187,6 +190,7 @@ import type {
 
 import { Aci, Pni, ServiceId, ServiceIdKind } from './Address.js';
 import * as EcKeys from './EcKeys.js';
+import * as ProtocolTypes from './ProtocolTypes.js';
 import * as zkgroup from './zkgroup/index.js';
 import * as uuid from './uuid.js';
 import ByteArray from './zkgroup/internal/ByteArray.js';
@@ -717,6 +721,21 @@ export type GetProfileOut =
       failure: AuthGetProfileError;
     };
 
+export type GetSenderCertificatesArgs = {
+  aci: Aci;
+  deviceId: DeviceId;
+  e164: string | null;
+  trustRoot: Bytes;
+  now: Timestamp;
+};
+
+export type GetSenderCertificatesOut =
+  | {
+      success: SenderCertificatesInternal;
+    }
+  | 'invalidResponse'
+  | 'phoneNumberMismatch';
+
 export type GetStickerUploadFormsOut =
   | {
       success: GetStickerUploadFormsResponse;
@@ -982,6 +1001,11 @@ export type S3UploadFormInternal = {
   date: string;
   policy: string;
   signature: string;
+};
+
+export type SenderCertificatesInternal = {
+  withE164: ProtocolTypes.SenderCertificate | null;
+  withoutE164: ProtocolTypes.SenderCertificate;
 };
 
 export type ServerPublicParamsSerialized = {
@@ -2353,6 +2377,41 @@ export function returnConverterGetProfileOut(
   }
 }
 
+export function returnConverterGetSenderCertificatesArgs(
+  ffiInput: Native.ReturnFfiGetSenderCertificatesArgs
+): GetSenderCertificatesArgs {
+  return {
+    aci: ((__bytes: Bytes) => Aci.parseFromServiceIdFixedWidthBinary(__bytes))(
+      ffiInput.aci
+    ),
+    deviceId: identity(ffiInput.device_id),
+    e164: liftNull(identity)(ffiInput.e164),
+    trustRoot: identity(ffiInput.trust_root),
+    now: identity(ffiInput.now),
+  };
+}
+
+export function returnConverterGetSenderCertificatesOut(
+  ffiInput: Native.ReturnFfiGetSenderCertificatesOut
+): GetSenderCertificatesOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: returnConverterSenderCertificatesInternal(ffiInput._0),
+      };
+    case 1:
+      return 'invalidResponse';
+    case 2:
+      return 'phoneNumberMismatch';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetSenderCertificatesOut'
+      );
+  }
+}
+
 export function returnConverterGetStickerUploadFormsOut(
   ffiInput: Native.ReturnFfiGetStickerUploadFormsOut
 ): GetStickerUploadFormsOut {
@@ -2998,6 +3057,20 @@ export function returnConverterS3UploadFormInternal(
     date: identity(ffiInput.date),
     policy: identity(ffiInput.policy),
     signature: identity(ffiInput.signature),
+  };
+}
+
+export function returnConverterSenderCertificatesInternal(
+  ffiInput: Native.ReturnFfiSenderCertificatesInternal
+): SenderCertificatesInternal {
+  return {
+    withE164: liftNull((handle: Native.SenderCertificate) =>
+      ProtocolTypes.SenderCertificate._fromNativeHandle(handle)
+    )(ffiInput.with_e164),
+    withoutE164: ((handle: Native.SenderCertificate) =>
+      ProtocolTypes.SenderCertificate._fromNativeHandle(handle))(
+      ffiInput.without_e164
+    ),
   };
 }
 
@@ -4490,6 +4563,42 @@ export async function AuthenticatedChatConnection_get_profile({
     )
   );
 }
+export async function AuthenticatedChatConnection_get_sender_certificates({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  aci: aci,
+  deviceId: device_id,
+  e164: e164,
+  trustRoots: trust_roots,
+  now: now,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  aci: Aci;
+  deviceId: DeviceId;
+  e164: string | null;
+  trustRoots: Array<Native.Wrapper<Native.PublicKey>>;
+  now: Timestamp;
+}): Promise<SenderCertificatesInternal> {
+  return returnConverterSenderCertificatesInternal(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_get_sender_certificates(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(aci),
+        identity(device_id),
+        liftNull(identity)(e164),
+        ((arr: Array<Native.Wrapper<Native.PublicKey>>) => arr.map(identity))(
+          trust_roots
+        ),
+        identity(now)
+      )
+    )
+  );
+}
 export async function AuthenticatedChatConnection_get_sticker_upload_forms({
   asyncContext,
   abortSignal,
@@ -5610,6 +5719,15 @@ export function TESTING_GetProfileTests(): Array<
     returnConverterGetProfileArgs,
     returnConverterGetProfileOut
   )(Native.TESTING_GetProfileTests());
+}
+
+export function TESTING_GetSenderCertificatesTests(): Array<
+  GrpcTestCase<GetSenderCertificatesArgs, GetSenderCertificatesOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterGetSenderCertificatesArgs,
+    returnConverterGetSenderCertificatesOut
+  )(Native.TESTING_GetSenderCertificatesTests());
 }
 
 export function TESTING_GetStickerUploadFormTests(): Array<

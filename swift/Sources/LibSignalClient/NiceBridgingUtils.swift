@@ -304,6 +304,17 @@ internal struct BridgeHandleConverter<Ptr: SignalMutPointer, T: NativeHandleOwne
     }
 }
 
+internal struct OptionalBridgeHandleConverter<Ptr: SignalMutPointer, T: NativeHandleOwner<Ptr>>: NiceReturnConverter {
+    typealias NiceReturn = T?
+    typealias FfiReturn = Ptr
+    static func emptyFfiReturn() -> Ptr {
+        Ptr(untyped: nil)
+    }
+    static func convertReturn(consuming value: Ptr) throws -> T? {
+        return NonNull(value).map { T(owned: $0) }
+    }
+}
+
 internal struct ByteArrayConverter<T: ByteArray>: NiceArgConverter, NiceReturnConverter {
     typealias NiceReturn = T
     typealias FfiReturn = SignalOwnedBuffer
