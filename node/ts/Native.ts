@@ -2952,6 +2952,14 @@ type NativeFunctions = {
     profile_key: Serialized<ProfileKey>,
     user_id: Bytes
   ) => Bytes;
+  ProfilesV2_compute_etag: (
+    data: Bytes,
+    payment_address: Bytes,
+    identity_key: Bytes,
+    unidentified_access_key_fingerprint: Bytes,
+    unrestricted_unidentified_access: boolean,
+    badge_ids: Array<string>
+  ) => Bytes;
   ProtocolAddress_DeviceId: (obj: Wrapper<ProtocolAddress>) => number;
   ProtocolAddress_Name: (obj: Wrapper<ProtocolAddress>) => string;
   ProtocolAddress_New: (name: string, device_id: number) => ProtocolAddress;
@@ -5086,6 +5094,7 @@ const {
   ProfileKey_DeriveAccessKey,
   ProfileKey_GetCommitment,
   ProfileKey_GetProfileKeyVersion,
+  ProfilesV2_compute_etag,
   ProtocolAddress_DeviceId,
   ProtocolAddress_Name,
   ProtocolAddress_New,
@@ -5980,6 +5989,7 @@ export {
   ProfileKey_DeriveAccessKey,
   ProfileKey_GetCommitment,
   ProfileKey_GetProfileKeyVersion,
+  ProfilesV2_compute_etag,
   ProtocolAddress_DeviceId,
   ProtocolAddress_Name,
   ProtocolAddress_New,

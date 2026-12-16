@@ -149,3 +149,25 @@ export type ProfileValidationError =
       };
     }
   | 'avatarUrlInvalid';
+
+/**
+ * Manually compute a profiles v2 etag based on protobuf fields.
+ *
+ * For Testing/MockServer purposes only!
+ *
+ * Fields reflect the server-side representation of data. As a result, data and
+ * paymentAddress should be encrypted (if present).
+ *
+ * Absent fields should be empty (e.g. a missing payment address should be
+ * passed as a length 0 Uint8Array).
+ */
+export function computeProfileV2Etag(req: {
+  data: Bytes;
+  paymentAddress: Bytes;
+  identityKey: Bytes;
+  unidentifiedAccessKeyFingerprint: Bytes;
+  unrestrictedUnidentifiedAccess: boolean;
+  badgeIds: Array<BadgeId>;
+}): ProfileEtag {
+  return NativeNice.ProfilesV2_compute_etag(req);
+}

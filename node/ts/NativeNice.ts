@@ -5259,6 +5259,33 @@ export async function DeleteBackupMediaStream_next({
   );
 }
 
+export function ProfilesV2_compute_etag({
+  data: data,
+  paymentAddress: payment_address,
+  identityKey: identity_key,
+  unidentifiedAccessKeyFingerprint: unidentified_access_key_fingerprint,
+  unrestrictedUnidentifiedAccess: unrestricted_unidentified_access,
+  badgeIds: badge_ids,
+}: {
+  data: Bytes;
+  paymentAddress: Bytes;
+  identityKey: Bytes;
+  unidentifiedAccessKeyFingerprint: Bytes;
+  unrestrictedUnidentifiedAccess: boolean;
+  badgeIds: Array<string>;
+}): Bytes {
+  return identity(
+    Native.ProfilesV2_compute_etag(
+      identity(data),
+      identity(payment_address),
+      identity(identity_key),
+      identity(unidentified_access_key_fingerprint),
+      identity(unrestricted_unidentified_access),
+      ((arr: Array<string>) => arr.map(identity))(badge_ids)
+    )
+  );
+}
+
 export function ProvisioningPublicKey_Serialize({
   key: key,
 }: {

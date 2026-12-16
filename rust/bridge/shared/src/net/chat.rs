@@ -1906,3 +1906,22 @@ fn AvatarCdnUrlValidationConfig_validate_url(
 ) -> bool {
     config.validate_url(&url)
 }
+
+#[bridge_fn(nice = true, ffi = false, jni = false)]
+fn ProfilesV2_compute_etag(
+    data: &[u8],
+    payment_address: &[u8],
+    identity_key: &[u8],
+    unidentified_access_key_fingerprint: &[u8],
+    unrestricted_unidentified_access: bool,
+    badge_ids: BridgeVec<String>,
+) -> ProfileEtag {
+    libsignal_net_chat::grpc::profiles::profile_etag_from_parts(
+        data,
+        payment_address,
+        identity_key,
+        unidentified_access_key_fingerprint,
+        unrestricted_unidentified_access,
+        &badge_ids.0,
+    )
+}

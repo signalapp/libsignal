@@ -58,6 +58,7 @@ use crate::impl_debug_from_display;
 use crate::logging::Redact;
 
 mod profile_utils;
+pub use profile_utils::v2::profile_etag_from_parts;
 
 pub type BadgeId = String;
 pub type PaymentAddress = Vec<u8>;
