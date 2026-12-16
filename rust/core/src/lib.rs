@@ -9,6 +9,7 @@ mod address;
 // Not exporting the members because they have overly-generic names.
 pub mod curve;
 mod e164;
+pub mod uri;
 mod version;
 
 use std::fmt::Display;

@@ -7,6 +7,7 @@ use std::fmt::Debug;
 use std::num::NonZeroU32;
 
 use derive_where::derive_where;
+use libsignal_core::uri::ProfileUrlError;
 use serde_with::{DisplayFromStr, serde_as};
 use usernames::constants::USERNAME_LINK_ENTROPY_SIZE;
 use usernames::{Username, UsernameError};
@@ -45,6 +46,7 @@ pub struct AccountData<M: Method + ReferencedTypes> {
     pub family_name: M::Value<String>,
     pub account_settings: AccountSettings<M>,
     pub avatar_url_path: M::Value<String>,
+    pub avatar_url: M::Value<String>,
     pub donation_subscription: M::Value<Option<Subscription>>,
     pub backup_subscription: M::Value<Option<IapSubscriberData>>,
     pub svr_pin: M::Value<String>,
@@ -208,6 +210,7 @@ pub struct AutoDownloadSettings {
     pub audio: AutoDownloadOption,
     pub video: AutoDownloadOption,
     pub documents: AutoDownloadOption,
+    pub auto_download_large_files: bool,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, serde::Serialize)]
@@ -271,6 +274,23 @@ pub enum AccountDataError {
     UnknownCallsUseLessDataSetting,
     /// unread badge type is UNKNOWN
     UnknownUnreadBadgeType,
+    /// avatar URL {0}
+    InvalidAvatarUrl(#[from] AvatarUrlError),
+}
+
+#[derive(Debug, displaydoc::Display, thiserror::Error)]
+#[cfg_attr(test, derive(PartialEq))]
+pub enum AvatarUrlError {
+    /// does not start with http:// or https://
+    NotHttp,
+    /// {0}
+    Invalid(#[from] ProfileUrlError),
+    /// has no host
+    NoHost,
+    /// has a user name or a port
+    UserInfoOrPort,
+    /// has no path
+    NoPath,
 }
 
 #[derive(Debug, displaydoc::Display, thiserror::Error)]
@@ -297,6 +317,7 @@ impl<M: Method + ReferencedTypes, C: ReportUnusualTimestamp> TryIntoWith<Account
             accountSettings,
             usernameLink,
             avatarUrlPath,
+            avatarUrl,
             donationSubscriberData,
             backupsSubscriberData,
             svrPin,
@@ -346,6 +367,10 @@ impl<M: Method + ReferencedTypes, C: ReportUnusualTimestamp> TryIntoWith<Account
             .into_option()
             .map(IosSpecificSettings::from);
 
+        if !avatarUrl.is_empty() {
+            check_avatar_url(&avatarUrl)?;
+        }
+
         Ok(AccountData {
             profile_key: M::value(profile_key),
             username: M::value(username),
@@ -353,6 +378,7 @@ impl<M: Method + ReferencedTypes, C: ReportUnusualTimestamp> TryIntoWith<Account
             family_name: M::value(familyName),
             account_settings,
             avatar_url_path: M::value(avatarUrlPath),
+            avatar_url: M::value(avatarUrl),
             donation_subscription: M::value(donation_subscription),
             backup_subscription: M::value(backup_subscription),
             svr_pin: M::value(svrPin),
@@ -362,6 +388,36 @@ impl<M: Method + ReferencedTypes, C: ReportUnusualTimestamp> TryIntoWith<Account
             bio_emoji: M::value(bioEmoji),
         })
     }
+}
+
+/// Checks that `url` is a valid avatar URL.
+///
+/// This function does the checks of [`libsignal_core::uri::parse_profile_url`].
+/// It does not do the CDN prefix check of
+/// `AvatarCdnUrlValidationConfig::validate_url` in `libsignal-net-chat`, because
+/// this crate does not have the list of CDN prefixes. Instead, it checks that
+/// the URL has the form of a CDN URL.
+fn check_avatar_url(url: &str) -> Result<(), AvatarUrlError> {
+    // This check and the checks below replace the CDN prefix check. It comes
+    // first, so that a relative URL gives `NotHttp`.
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err(AvatarUrlError::NotHttp);
+    }
+    let uri = libsignal_core::uri::parse_profile_url(url)?;
+    // `http::Uri` accepts an empty host before a port, as in `https://:443/`.
+    let Some(authority) = uri.authority().filter(|a| !a.host().is_empty()) else {
+        return Err(AvatarUrlError::NoHost);
+    };
+    // `http::Uri::port` gives `None` for an invalid port such as `:99999`, so
+    // compare the full authority with the host.
+    if authority.as_str() != authority.host() {
+        return Err(AvatarUrlError::UserInfoOrPort);
+    }
+    // `http::Uri` gives `/` as the path when the URL has no path.
+    if uri.path() == "/" {
+        return Err(AvatarUrlError::NoPath);
+    }
+    Ok(())
 }
 
 impl TryFrom<proto::account_data::SubscriberData> for Subscription {
@@ -665,6 +721,7 @@ impl TryFrom<proto::account_data::AutoDownloadSettings> for AutoDownloadSettings
             audio,
             video,
             documents,
+            autoDownloadLargeFiles,
             special_fields: _,
         } = value;
         Ok(Self {
@@ -672,6 +729,7 @@ impl TryFrom<proto::account_data::AutoDownloadSettings> for AutoDownloadSettings
             audio: audio.enum_value_or_default().try_into()?,
             video: video.enum_value_or_default().try_into()?,
             documents: documents.enum_value_or_default().try_into()?,
+            auto_download_large_files: autoDownloadLargeFiles,
         })
     }
 }
@@ -750,6 +808,8 @@ mod test {
                 }).into(),
                 androidSpecificSettings: Some(proto::account_data::AndroidSpecificSettings::test_data()).into(),
                 iosSpecificSettings: Some(proto::account_data::IOSSpecificSettings::test_data()).into(),
+                avatarUrlPath: "profiles/avatarUrlPath".to_string(),
+                avatarUrl: "https://cdn.signal.org/profiles/avatarUrl".to_string(),
                 ..Default::default()
             }
         }
@@ -794,6 +854,7 @@ mod test {
                 audio: OptionProto::NEVER.into(),
                 video: OptionProto::WIFI.into(),
                 documents: OptionProto::WIFI_AND_CELLULAR.into(),
+                autoDownloadLargeFiles: true,
                 ..Default::default()
             }
         }
@@ -933,7 +994,8 @@ mod test {
                     show_unread_reminders: None,
                     notify_when_contact_joins: None,
                 },
-                avatar_url_path: "".to_string(),
+                avatar_url_path: "profiles/avatarUrlPath".to_string(),
+                avatar_url: "https://cdn.signal.org/profiles/avatarUrl".to_string(),
                 backup_subscription: Some(IapSubscriberData {
                     subscriber_id: FAKE_SUBSCRIBER_ID,
                     subscription_id: IapSubscriptionId::IosAppStoreOriginalTransactionId(5),
@@ -1105,11 +1167,50 @@ mod test {
         Ok(());
         "android_specific_settings_set"
     )]
+    #[test_case(|x| x.avatarUrl.clear() => Ok(()); "no_avatar_url")]
+    #[test_case(
+        |x| x.avatarUrl = "profiles/avatarUrl".to_string() =>
+        Err(AccountDataError::InvalidAvatarUrl(AvatarUrlError::NotHttp));
+        "relative_avatar_url"
+    )]
     fn with(modifier: fn(&mut proto::AccountData)) -> Result<(), AccountDataError> {
         let mut data = proto::AccountData::test_data();
         modifier(&mut data);
 
         data.try_into_with(&TestContext::default())
             .map(|_: AccountData<ValidateOnly>| ())
+    }
+
+    #[test_case("https://cdn.signal.org/profiles/abc" => Ok(()); "https")]
+    #[test_case("http://cdn.signal.org/profiles/abc" => Ok(()); "http")]
+    #[test_case("https://cdn.signal.org/profiles/abc?x=1" => Ok(()); "query")]
+    #[test_case("" => Err(AvatarUrlError::NotHttp); "empty")]
+    #[test_case("https://cdn.signal.org/profiles/\u{e9}" => Err(AvatarUrlError::Invalid(ProfileUrlError::NotAscii)); "non_ascii")]
+    #[test_case("profiles/abc" => Err(AvatarUrlError::NotHttp); "relative_path")]
+    #[test_case("/profiles/abc" => Err(AvatarUrlError::NotHttp); "absolute_path")]
+    #[test_case("cdn.signal.org" => Err(AvatarUrlError::NotHttp); "host_only")]
+    #[test_case("ftp://cdn.signal.org/profiles/abc" => Err(AvatarUrlError::NotHttp); "ftp")]
+    #[test_case("ftp://cdn.signal.org/profiles/\u{e9}" => Err(AvatarUrlError::NotHttp); "not_http_before_non_ascii")]
+    #[test_case("HTTPS://cdn.signal.org/profiles/abc" => Err(AvatarUrlError::NotHttp); "uppercase_scheme")]
+    #[test_case("https://cdn.signal.org/profiles/../abc" => Err(AvatarUrlError::Invalid(ProfileUrlError::ParentPath)); "parent_path")]
+    #[test_case("https://cdn.signal.org/a b" => Err(AvatarUrlError::Invalid(ProfileUrlError::Unparseable)); "space")]
+    #[test_case("https:///profiles/abc" => Err(AvatarUrlError::Invalid(ProfileUrlError::Unparseable)); "empty_authority")]
+    #[test_case("https://:443/profiles/abc" => Err(AvatarUrlError::NoHost); "port_without_host")]
+    #[test_case("https://user@:443/profiles/abc" => Err(AvatarUrlError::NoHost); "user_and_port_without_host")]
+    #[test_case("https://user@cdn.signal.org/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "user")]
+    #[test_case("https://@cdn.signal.org/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "empty_user")]
+    #[test_case("https://user:pw@cdn.signal.org/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "user_and_password")]
+    #[test_case("https://cdn.signal.org:443/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "port")]
+    #[test_case("https://cdn.signal.org:99999/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "port_out_of_range")]
+    #[test_case("https://cdn.signal.org:invalid/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "port_not_a_number")]
+    #[test_case("https://cdn.signal.org:/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "empty_port")]
+    #[test_case("https://[::1]/profiles/abc" => Ok(()); "ipv6")]
+    #[test_case("https://[::1]:443/profiles/abc" => Err(AvatarUrlError::UserInfoOrPort); "ipv6_port")]
+    #[test_case("https://cdn.signal.org" => Err(AvatarUrlError::NoPath); "no_path")]
+    #[test_case("https://cdn.signal.org/" => Err(AvatarUrlError::NoPath); "root_path")]
+    #[test_case("https://cdn.signal.org?x=1" => Err(AvatarUrlError::NoPath); "query_without_path")]
+    #[test_case("https://cdn.signal.org/?x=1" => Err(AvatarUrlError::NoPath); "root_path_with_query")]
+    fn avatar_url(url: &str) -> Result<(), AvatarUrlError> {
+        check_avatar_url(url)
     }
 }

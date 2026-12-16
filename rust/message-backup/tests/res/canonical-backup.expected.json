@@ -59,7 +59,8 @@
       "show_unread_reminders": false,
       "notify_when_contact_joins": true
     },
-    "avatar_url_path": "",
+    "avatar_url_path": "profiles/avatarUrlPath",
+    "avatar_url": "https://cdn.signal.org/profiles/avatarUrl",
     "donation_subscription": {
       "subscriber_id": "ecbb68c734331a2ea333cda747c98c4553652261582b4fce5ae0dea84dce6519",
       "currency_code": "USD",
