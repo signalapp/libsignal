@@ -537,6 +537,32 @@ export type ReturnFfiCreateLoginReceiptCredentialOut =
       _0: ReturnFfiReceiptCredentialError;
     };
 
+export type ReturnFfiCreateStripeBoostArgs = {
+  currency: string;
+  amount: bigint;
+  level: ReturnFfiOneTimeBoostLevel;
+  payment_method: ReturnFfiStripePaymentMethod;
+  donation_permit: Bytes;
+};
+
+export type ReturnFfiCreateStripeBoostError =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
+export type ReturnFfiCreateStripeBoostOut =
+  | {
+      __type: 0;
+      _0: string;
+    }
+  | {
+      __type: 1;
+      _0: ReturnFfiCreateStripeBoostError;
+    };
+
 export type ReturnFfiCurrencyConfiguration = {
   minimum: number;
   one_time_donation_amounts: BigIntMapFfiContents<Array<number>>;
@@ -1038,6 +1064,14 @@ export type ReturnFfiMyTestStruct = {
   my_string_field: string;
 };
 
+export type ReturnFfiOneTimeBoostLevel =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
 export type ReturnFfiPaymentMethodInternal =
   | {
       __type: 0;
@@ -1372,6 +1406,17 @@ export type ReturnFfiStartWebAuthnRegistrationOut =
       __type: 1;
     };
 
+export type ReturnFfiStripePaymentMethod =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    };
+
 export type ReturnFfiTaggedBadges = {
   badges: StringMapFfiContents<ReturnFfiBadge>;
   etag: Bytes;
@@ -1654,6 +1699,14 @@ export type ArgFfiMyTestStruct = {
   my_string_field: string;
 };
 
+export type ArgFfiOneTimeBoostLevel =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
 export type ArgFfiPaymentProviderInternal =
   | {
       __type: 0;
@@ -1678,6 +1731,17 @@ export type ArgFfiProfile = {
   payment_address: Bytes | null;
   badge_ids: Array<string>;
 };
+
+export type ArgFfiStripePaymentMethod =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    };
 
 export type ArgFfiUnauthProfileAuthorization =
   | {
@@ -3776,6 +3840,12 @@ type NativeFunctions = {
   >;
   TESTING_CreateOTP: (username: string, secret: Bytes) => string;
   TESTING_CreateOTPFromBase64: (username: string, secret: string) => string;
+  TESTING_CreateStripeBoostTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiCreateStripeBoostArgs,
+      ReturnFfiCreateStripeBoostOut
+    >
+  >;
   TESTING_DeleteAccountTests: () => Array<GrpcTestCaseFfi<void, void>>;
   TESTING_DeleteAvatarTests: () => Array<GrpcTestCaseFfi<Bytes, boolean>>;
   TESTING_DeleteBackupMediaTests: () => Array<
@@ -4546,6 +4616,15 @@ type NativeFunctions = {
     purchase_time: Timestamp,
     expected_level: ArgFfiLoginReceiptLevel
   ) => CancellablePromise<Bytes>;
+  UnauthenticatedChatConnection_create_stripe_boost: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    currency: string,
+    amount: bigint,
+    level: ArgFfiOneTimeBoostLevel,
+    payment_method: ArgFfiStripePaymentMethod,
+    donation_permit: Bytes
+  ) => CancellablePromise<string>;
   UnauthenticatedChatConnection_delete_avatar: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -5332,6 +5411,7 @@ const {
   TESTING_CreateLoginReceiptCredentialTests,
   TESTING_CreateOTP,
   TESTING_CreateOTPFromBase64,
+  TESTING_CreateStripeBoostTests,
   TESTING_DeleteAccountTests,
   TESTING_DeleteAvatarTests,
   TESTING_DeleteBackupMediaTests,
@@ -5585,6 +5665,7 @@ const {
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
+  UnauthenticatedChatConnection_create_stripe_boost,
   UnauthenticatedChatConnection_delete_avatar,
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
@@ -6227,6 +6308,7 @@ export {
   TESTING_CreateLoginReceiptCredentialTests,
   TESTING_CreateOTP,
   TESTING_CreateOTPFromBase64,
+  TESTING_CreateStripeBoostTests,
   TESTING_DeleteAccountTests,
   TESTING_DeleteAvatarTests,
   TESTING_DeleteBackupMediaTests,
@@ -6480,6 +6562,7 @@ export {
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
+  UnauthenticatedChatConnection_create_stripe_boost,
   UnauthenticatedChatConnection_delete_avatar,
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,

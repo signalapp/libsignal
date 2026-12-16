@@ -4768,6 +4768,16 @@ internal enum LoginReceiptLevel {
 */
 
 /*
+// OneTimeBoostLevel
+
+internal enum OneTimeBoostLevel {
+    case oneTime
+    case giftDonation
+}
+
+*/
+
+/*
 // PaymentMethod
 
 internal enum PaymentMethodInternal {
@@ -4877,6 +4887,17 @@ internal struct StartMfaVerificationResponse {
     var hasTotp: Bool
     var webauthnParams: WebAuthnAuthenticationParameters?
 
+}
+
+*/
+
+/*
+// StripePaymentMethod
+
+internal enum StripePaymentMethod {
+    case card
+    case sepaDebit
+    case ideal
 }
 
 */
@@ -7163,6 +7184,37 @@ internal enum DerivedArgConverterLoginReceiptLevel: NiceArgConverter {
     }
 }
 
+internal enum DerivedArgConverterOneTimeBoostLevel: NiceArgConverter {
+    typealias NiceArg = OneTimeBoostLevel
+    typealias FfiArg = SignalOneTimeBoostLevelFfiArg
+    typealias KeepAlive = ()
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        switch niceArg {
+
+        case .oneTime:
+            return (SignalOneTimeBoostLevelFfiArgOneTime, nil)
+
+        case .giftDonation:
+            return (SignalOneTimeBoostLevelFfiArgGiftDonation, nil)
+
+        }
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        switch niceArg {
+
+        case .oneTime:
+            return try niceThunk(SignalOneTimeBoostLevelFfiArgOneTime)
+
+        case .giftDonation:
+            return try niceThunk(SignalOneTimeBoostLevelFfiArgGiftDonation)
+
+        }
+    }
+}
+
 internal enum DerivedArgConverterPaymentProviderInternal: NiceArgConverter {
     typealias NiceArg = PaymentProvider
     typealias FfiArg = SignalPaymentProviderInternalFfiArg
@@ -7353,6 +7405,43 @@ internal enum DerivedArgConverterProfile: NiceArgConverter {
             }
         }
 
+    }
+}
+
+internal enum DerivedArgConverterStripePaymentMethod: NiceArgConverter {
+    typealias NiceArg = StripePaymentMethod
+    typealias FfiArg = SignalStripePaymentMethodFfiArg
+    typealias KeepAlive = ()
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        switch niceArg {
+
+        case .card:
+            return (SignalStripePaymentMethodFfiArgCard, nil)
+
+        case .sepaDebit:
+            return (SignalStripePaymentMethodFfiArgSepaDebit, nil)
+
+        case .ideal:
+            return (SignalStripePaymentMethodFfiArgIdeal, nil)
+
+        }
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        switch niceArg {
+
+        case .card:
+            return try niceThunk(SignalStripePaymentMethodFfiArgCard)
+
+        case .sepaDebit:
+            return try niceThunk(SignalStripePaymentMethodFfiArgSepaDebit)
+
+        case .ideal:
+            return try niceThunk(SignalStripePaymentMethodFfiArgIdeal)
+
+        }
     }
 }
 
@@ -9983,6 +10072,48 @@ internal enum NativeNice {
                     }
             }
         return try ByteArrayConverter<ReceiptCredential>.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_create_stripe_boost(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        currency: String,
+        amount: Int64,
+        level: OneTimeBoostLevel,
+        paymentMethod payment_method: StripePaymentMethod,
+        donationPermit donation_permit: DonationPermit,
+    ) async throws -> String {
+        let rawOutput: StringConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        StringConverter.convertArgBorrowed(currency) { currencyFfi in
+                            IdentityArgConverter<Int64>.convertArgBorrowed(amount) { amountFfi in
+                                DerivedArgConverterOneTimeBoostLevel.convertArgBorrowed(level) { levelFfi in
+                                    DerivedArgConverterStripePaymentMethod.convertArgBorrowed(payment_method) {
+                                        payment_methodFfi in
+                                        ByteArrayConverter<DonationPermit>.convertArgBorrowed(donation_permit) {
+                                            donation_permitFfi in
+                                            SignalFfi.signal_unauthenticated_chat_connection_create_stripe_boost(
+                                                promiseFfi,
+                                                asyncContextFfi.const(),
+                                                chatFfi,
+                                                currencyFfi,
+                                                amountFfi,
+                                                levelFfi,
+                                                payment_methodFfi,
+                                                donation_permitFfi,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+        return try StringConverter.convertReturn(consuming: rawOutput)
 
     }
     internal static func UnauthenticatedChatConnection_delete_avatar(

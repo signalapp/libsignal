@@ -1041,6 +1041,65 @@ typedef struct {
 static_assert_64bit(sizeof(SignalCreateLoginReceiptCredentialOutFfiResult) == 40);
 static_assert_64bit(alignof(SignalCreateLoginReceiptCredentialOutFfiResult) == 8);
 typedef enum {
+  SignalOneTimeBoostLevelFfiResultOneTime,
+  SignalOneTimeBoostLevelFfiResultGiftDonation,
+} SignalOneTimeBoostLevelFfiResult;
+static_assert(SignalOneTimeBoostLevelFfiResultOneTime == 0, "mismatched enum value");
+static_assert(SignalOneTimeBoostLevelFfiResultGiftDonation == 1, "mismatched enum value");
+static_assert_64bit(sizeof(SignalOneTimeBoostLevelFfiResult) == 4);
+static_assert_64bit(alignof(SignalOneTimeBoostLevelFfiResult) == 4);
+typedef enum {
+  SignalStripePaymentMethodFfiResultCard,
+  SignalStripePaymentMethodFfiResultSepaDebit,
+  SignalStripePaymentMethodFfiResultIdeal,
+} SignalStripePaymentMethodFfiResult;
+static_assert(SignalStripePaymentMethodFfiResultCard == 0, "mismatched enum value");
+static_assert(SignalStripePaymentMethodFfiResultSepaDebit == 1, "mismatched enum value");
+static_assert(SignalStripePaymentMethodFfiResultIdeal == 2, "mismatched enum value");
+static_assert_64bit(sizeof(SignalStripePaymentMethodFfiResult) == 4);
+static_assert_64bit(alignof(SignalStripePaymentMethodFfiResult) == 4);
+typedef struct {
+  const int8_t* currency;
+  int64_t amount;
+  SignalOneTimeBoostLevelFfiResult level;
+  SignalStripePaymentMethodFfiResult payment_method;
+  SignalOwnedBuffer donation_permit;
+} SignalCreateStripeBoostArgsFfiResult;
+static_assert_64bit(offsetof(SignalCreateStripeBoostArgsFfiResult, currency) == 0);
+static_assert_64bit(offsetof(SignalCreateStripeBoostArgsFfiResult, amount) == 8);
+static_assert_64bit(offsetof(SignalCreateStripeBoostArgsFfiResult, level) == 16);
+static_assert_64bit(offsetof(SignalCreateStripeBoostArgsFfiResult, payment_method) == 20);
+static_assert_64bit(offsetof(SignalCreateStripeBoostArgsFfiResult, donation_permit) == 24);
+static_assert_64bit(sizeof(SignalCreateStripeBoostArgsFfiResult) == 40);
+static_assert_64bit(alignof(SignalCreateStripeBoostArgsFfiResult) == 8);
+typedef enum {
+  SignalCreateStripeBoostErrorFfiResultInvalidSelection,
+  SignalCreateStripeBoostErrorFfiResultInvalidDonationPermit,
+} SignalCreateStripeBoostErrorFfiResult;
+static_assert(SignalCreateStripeBoostErrorFfiResultInvalidSelection == 0, "mismatched enum value");
+static_assert(SignalCreateStripeBoostErrorFfiResultInvalidDonationPermit == 1, "mismatched enum value");
+static_assert_64bit(sizeof(SignalCreateStripeBoostErrorFfiResult) == 4);
+static_assert_64bit(alignof(SignalCreateStripeBoostErrorFfiResult) == 4);
+typedef enum {
+  SignalCreateStripeBoostOutFfiResultSuccess,
+  SignalCreateStripeBoostOutFfiResultFailure,
+} SignalCreateStripeBoostOutFfiResult_Tag;
+typedef struct {
+  const int8_t* _0;
+} SignalCreateStripeBoostOutFfiResultSignalSuccess_Body;
+typedef struct {
+  SignalCreateStripeBoostErrorFfiResult _0;
+} SignalCreateStripeBoostOutFfiResultSignalFailure_Body;
+typedef struct {
+  SignalCreateStripeBoostOutFfiResult_Tag tag;
+  union {
+    SignalCreateStripeBoostOutFfiResultSignalSuccess_Body success;
+    SignalCreateStripeBoostOutFfiResultSignalFailure_Body failure;
+  };
+} SignalCreateStripeBoostOutFfiResult;
+static_assert_64bit(sizeof(SignalCreateStripeBoostOutFfiResult) == 16);
+static_assert_64bit(alignof(SignalCreateStripeBoostOutFfiResult) == 8);
+typedef enum {
   SignalExtendAvatarTtlOutFfiResultFound,
   SignalExtendAvatarTtlOutFfiResultNotFound,
   SignalExtendAvatarTtlOutFfiResultInvalidCredentials,
@@ -2700,6 +2759,9 @@ SignalFfiError* signal_testing_create_otp_from_base64(
   SignalCStringPtr* out,
   const int8_t* username,
   const int8_t* secret
+);
+SignalFfiError* signal_testing_create_stripe_boost_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_delete_account_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out

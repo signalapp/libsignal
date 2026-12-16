@@ -33,6 +33,7 @@ use libsignal_net_chat::api::backups::{BackupAuthCredentialRejected, GetUploadFo
 use libsignal_net_chat::api::messages::UploadTooLarge;
 use libsignal_net_chat::api::{RateLimitChallenge, RequestError as ChatRequestError};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -2314,6 +2315,19 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::profiles::GetCap
         ClassName(match self {
             libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "org.signal.libsignal.net.ServiceIdNotFoundException",
             libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "org.signal.libsignal.net.RequestUnauthorizedException",
+        })
+    }
+}
+
+impl MessageOnlyExceptionJniError for CreateStripeBoostError {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName(match self {
+            CreateStripeBoostError::InvalidSelection => {
+                "org.signal.libsignal.net.InvalidDonationSelectionException"
+            }
+            CreateStripeBoostError::InvalidDonationPermit => {
+                "org.signal.libsignal.net.InvalidDonationPermitException"
+            }
         })
     }
 }

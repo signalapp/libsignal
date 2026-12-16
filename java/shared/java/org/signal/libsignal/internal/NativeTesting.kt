@@ -217,6 +217,9 @@ public object NativeTesting {
   ): String
 
   @JvmStatic
+  public external fun TESTING_CreateStripeBoostTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_DeleteAccountTests(): Array<Object>
 
   @JvmStatic

@@ -66,6 +66,7 @@ use libsignal_net_chat::grpc::keys::{
     DeviceSpecifier, GetPreKeysFailure, PreKeysNotFound, PreKeysResponse, PublicEcPreKey,
     PublicKemPreKey, PublicSignedEcPreKey,
 };
+use libsignal_net_chat::grpc::one_time_donations::{OneTimeBoostLevel, StripePaymentMethod};
 use libsignal_net_chat::grpc::profiles::{
     AvatarCdnUrlValidationConfig, CdnUrl, ProfileDataHash, ProfileEtag,
 };
@@ -1905,6 +1906,25 @@ fn AvatarCdnUrlValidationConfig_validate_url(
     url: String,
 ) -> bool {
     config.validate_url(&url)
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn UnauthenticatedChatConnection_create_stripe_boost(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    currency: String,
+    amount: i64,
+    level: OneTimeBoostLevel,
+    payment_method: StripePaymentMethod,
+    donation_permit: ::zkgroup::donations::DonationPermit,
+) -> Result<
+    String,
+    RequestError<libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError>,
+> {
+    let amount: u64 = amount.try_into().expect("Amount cannot be negative");
+    chat.require_grpc()
+        .await
+        .create_stripe_boost(currency, amount, level, payment_method, donation_permit)
+        .await
 }
 
 #[bridge_fn(nice = true, ffi = false, jni = false)]

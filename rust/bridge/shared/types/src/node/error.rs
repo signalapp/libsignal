@@ -12,6 +12,7 @@ use libsignal_net_chat::api::backups::{BackupAuthCredentialRejected, GetUploadFo
 use libsignal_net_chat::api::messages::UploadTooLarge;
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
 use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, ProfileValidationError, SetProfileError, UnauthGetProfileError,
 };
@@ -1225,6 +1226,15 @@ impl SimpleNodeError for libsignal_net_chat::grpc::accounts::FinishWebAuthnRegis
         Some(match self {
             Self::WebAuthnRegistrationUnsuccessful => "WebAuthnRegistrationUnsuccessful",
             Self::TooManyMfaKeys => "TooManyMfaKeys",
+        })
+    }
+}
+
+impl SimpleNodeError for CreateStripeBoostError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some(match self {
+            CreateStripeBoostError::InvalidSelection => "InvalidDonationSelection",
+            CreateStripeBoostError::InvalidDonationPermit => "InvalidDonationPermit",
         })
     }
 }

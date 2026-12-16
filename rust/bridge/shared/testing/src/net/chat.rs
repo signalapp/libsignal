@@ -559,6 +559,47 @@ mod remote_derives {
     }
 
     #[derive(BridgedAsValue)]
+    pub struct CreateStripeBoostArgs {
+        pub currency: String,
+        pub amount: i64,
+        pub level: libsignal_net_chat::grpc::one_time_donations::OneTimeBoostLevel,
+        pub payment_method: libsignal_net_chat::grpc::one_time_donations::StripePaymentMethod,
+        pub donation_permit: ::zkgroup::donations::DonationPermit,
+    }
+    impl From<libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs>
+        for CreateStripeBoostArgs
+    {
+        fn from(
+            libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs {
+                currency, amount, level, payment_method, donation_permit
+            }:
+            libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs,
+        ) -> Self {
+            Self {
+                currency,
+                amount: amount.try_into().expect("Test case values fit in i64"),
+                level,
+                payment_method,
+                donation_permit,
+            }
+        }
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostOut
+    )]
+    pub enum CreateStripeBoostOut {
+        Success(String),
+        Failure(CreateStripeBoostError),
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError)]
+    pub enum CreateStripeBoostError {
+        InvalidSelection,
+        InvalidDonationPermit,
+    }
+
+    #[derive(BridgedAsValue)]
     pub struct GetProfileArgs {
         pub aci: Aci,
         pub profile_key: ProfileKey,
@@ -2200,4 +2241,11 @@ fn TESTING_CheckIdentityKeysTests() -> GrpcTestCases<
                 })
             }),
     )
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_CreateStripeBoostTests()
+-> GrpcTestCases<remote_derives::CreateStripeBoostArgs, remote_derives::CreateStripeBoostOut> {
+    libsignal_net_chat::grpc::one_time_donations::test_cases::create_stripe_boost_test_cases()
+        .into()
 }

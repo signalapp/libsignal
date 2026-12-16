@@ -138,6 +138,9 @@ export enum ErrorCode {
   SetProfileExpectedVersionWriteConflict,
   SetProfilePaymentsForbiddenInRegion,
 
+  InvalidDonationSelection,
+  InvalidDonationPermit,
+
   PhoneNumberMismatch,
 }
 
@@ -717,6 +720,13 @@ export type SetProfilePaymentsForbiddenInRegion = LibSignalErrorCommon & {
   code: ErrorCode.SetProfilePaymentsForbiddenInRegion;
 };
 
+export type InvalidDonationSelection = LibSignalErrorCommon & {
+  code: ErrorCode.InvalidDonationSelection;
+};
+export type InvalidDonationPermit = LibSignalErrorCommon & {
+  code: ErrorCode.InvalidDonationPermit;
+};
+
 /**
  * The server's phone number for the account does not match the one provided.
  *
@@ -822,4 +832,6 @@ export type LibSignalError =
   | SetProfileExpectedDataWriteConflict
   | SetProfileExpectedVersionWriteConflict
   | SetProfilePaymentsForbiddenInRegion
+  | InvalidDonationPermit
+  | InvalidDonationSelection
   | PhoneNumberMismatch;

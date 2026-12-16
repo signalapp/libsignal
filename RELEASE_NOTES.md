@@ -7,5 +7,6 @@ v0.110.0
   - AuthAccountsService.getAccountDataReport
   - AuthCredentialsService.getSenderCertificates()
   - UnauthKeysService.getPreKeys() and AuthKeysService.getPreKeys() now also return information about unidentified access reachability, moved from profiles.
+  - UnauthOneTimeDonationService.createStripeBoost()
 
 - backups: Support AccountData.avatarUrl and AutoDownloadSettings.autoDownloadLargeFiles

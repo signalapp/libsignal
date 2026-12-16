@@ -2271,6 +2271,29 @@ pub mod remote_derives {
             }
         }
     }
+    #[derive(BridgedAsValue)]
+    #[bridge(
+        remote = libsignal_net_chat::grpc::one_time_donations::StripePaymentMethod,
+        jni_nice_type="org.signal.libsignal.net.StripePaymentMethod",
+        ffi_nice_type="StripePaymentMethod",
+    )]
+    #[allow(unused)]
+    enum StripePaymentMethod {
+        Card,
+        SepaDebit,
+        Ideal,
+    }
+    #[derive(BridgedAsValue)]
+    #[bridge(
+        remote = libsignal_net_chat::grpc::one_time_donations::OneTimeBoostLevel,
+        jni_nice_type="org.signal.libsignal.net.OneTimeBoostLevel",
+        ffi_nice_type="OneTimeBoostLevel",
+    )]
+    #[allow(unused)]
+    enum OneTimeBoostLevel {
+        OneTime,
+        GiftDonation,
+    }
 }
 
 #[cfg(test)]

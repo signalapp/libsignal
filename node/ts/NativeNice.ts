@@ -28,8 +28,10 @@ import type {
   ArgFfiMyTestEnum,
   ArgFfiMyTestPoint,
   ArgFfiMyTestStruct,
+  ArgFfiOneTimeBoostLevel,
   ArgFfiPaymentProviderInternal,
   ArgFfiProfile,
+  ArgFfiStripePaymentMethod,
   ArgFfiUnauthProfileAuthorization,
   ArgFfiUserBasedAuthorizationInternal,
   ReturnFfiAccountDataReportInternal,
@@ -80,6 +82,9 @@ import type {
   ReturnFfiCreateDonationPermitsOut,
   ReturnFfiCreateLoginReceiptCredentialArgs,
   ReturnFfiCreateLoginReceiptCredentialOut,
+  ReturnFfiCreateStripeBoostArgs,
+  ReturnFfiCreateStripeBoostError,
+  ReturnFfiCreateStripeBoostOut,
   ReturnFfiCurrencyConfiguration,
   ReturnFfiCurrencyConversionsInternal,
   ReturnFfiCurrencyInternal,
@@ -133,6 +138,7 @@ import type {
   ReturnFfiMyTestEnum,
   ReturnFfiMyTestPoint,
   ReturnFfiMyTestStruct,
+  ReturnFfiOneTimeBoostLevel,
   ReturnFfiPaymentMethodInternal,
   ReturnFfiPaymentProviderInternal,
   ReturnFfiProfile,
@@ -172,6 +178,7 @@ import type {
   ReturnFfiStartMfaVerificationOut,
   ReturnFfiStartMfaVerificationResponse,
   ReturnFfiStartWebAuthnRegistrationOut,
+  ReturnFfiStripePaymentMethod,
   ReturnFfiTaggedBadges,
   ReturnFfiTestStreamChunk,
   ReturnFfiTestingAnySignedPreKey,
@@ -522,6 +529,26 @@ export type CreateLoginReceiptCredentialOut =
     }
   | {
       explicitError: ReceiptCredentialError;
+    };
+
+export type CreateStripeBoostArgs = {
+  currency: string;
+  amount: bigint;
+  level: OneTimeBoostLevel;
+  paymentMethod: StripePaymentMethod;
+  donationPermit: zkgroup.DonationPermit;
+};
+
+export type CreateStripeBoostError =
+  | 'invalidSelection'
+  | 'invalidDonationPermit';
+
+export type CreateStripeBoostOut =
+  | {
+      success: string;
+    }
+  | {
+      failure: CreateStripeBoostError;
     };
 
 export type CurrencyConfiguration = {
@@ -887,6 +914,8 @@ export type MyTestStruct = {
   myStringField: string;
 };
 
+export type OneTimeBoostLevel = 'oneTime' | 'giftDonation';
+
 export type PaymentMethodInternal =
   | 'card'
   | 'sepaDebit'
@@ -1115,6 +1144,8 @@ export type StartWebAuthnRegistrationOut =
       success: BridgeWebAuthnCreateParameters;
     }
   | 'tooManyMfaKeys';
+
+export type StripePaymentMethod = 'card' | 'sepaDebit' | 'ideal';
 
 export type TaggedBadges = {
   badges: Map<string, Badge>;
@@ -1869,6 +1900,55 @@ export function returnConverterCreateLoginReceiptCredentialOut(
       throw new Error(
         'Unknown FFI return enum type for CreateLoginReceiptCredentialOut'
       );
+  }
+}
+
+export function returnConverterCreateStripeBoostArgs(
+  ffiInput: Native.ReturnFfiCreateStripeBoostArgs
+): CreateStripeBoostArgs {
+  return {
+    currency: identity(ffiInput.currency),
+    amount: identity(ffiInput.amount),
+    level: returnConverterOneTimeBoostLevel(ffiInput.level),
+    paymentMethod: returnConverterStripePaymentMethod(ffiInput.payment_method),
+    donationPermit: ((x: Bytes) => new zkgroup.DonationPermit(x))(
+      ffiInput.donation_permit
+    ),
+  };
+}
+
+export function returnConverterCreateStripeBoostError(
+  ffiInput: Native.ReturnFfiCreateStripeBoostError
+): CreateStripeBoostError {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'invalidSelection';
+    case 1:
+      return 'invalidDonationPermit';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for CreateStripeBoostError'
+      );
+  }
+}
+
+export function returnConverterCreateStripeBoostOut(
+  ffiInput: Native.ReturnFfiCreateStripeBoostOut
+): CreateStripeBoostOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: identity(ffiInput._0),
+      };
+    case 1:
+      return {
+        failure: returnConverterCreateStripeBoostError(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for CreateStripeBoostOut');
   }
 }
 
@@ -2753,6 +2833,21 @@ export function returnConverterMyTestStruct(
   };
 }
 
+export function returnConverterOneTimeBoostLevel(
+  ffiInput: Native.ReturnFfiOneTimeBoostLevel
+): OneTimeBoostLevel {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'oneTime';
+    case 1:
+      return 'giftDonation';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for OneTimeBoostLevel');
+  }
+}
+
 export function returnConverterPaymentMethodInternal(
   ffiInput: Native.ReturnFfiPaymentMethodInternal
 ): PaymentMethodInternal {
@@ -3351,6 +3446,23 @@ export function returnConverterStartWebAuthnRegistrationOut(
   }
 }
 
+export function returnConverterStripePaymentMethod(
+  ffiInput: Native.ReturnFfiStripePaymentMethod
+): StripePaymentMethod {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'card';
+    case 1:
+      return 'sepaDebit';
+    case 2:
+      return 'ideal';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for StripePaymentMethod');
+  }
+}
+
 export function returnConverterTaggedBadges(
   ffiInput: Native.ReturnFfiTaggedBadges
 ): TaggedBadges {
@@ -3896,6 +4008,21 @@ export function argConverterMyTestStruct(
   };
 }
 
+export function argConverterOneTimeBoostLevel(
+  niceInput: OneTimeBoostLevel
+): Native.ArgFfiOneTimeBoostLevel {
+  if (niceInput === 'oneTime') {
+    return { __type: 0 };
+  }
+
+  if (niceInput === 'giftDonation') {
+    return { __type: 1 };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on OneTimeBoostLevel argument');
+}
+
 export function argConverterPaymentProviderInternal(
   niceInput: PaymentProviderInternal
 ): Native.ArgFfiPaymentProviderInternal {
@@ -3940,6 +4067,25 @@ export function argConverterProfile(niceInput: Profile): Native.ArgFfiProfile {
     payment_address: liftNull(identity)(payment_address),
     badge_ids: ((arr: Array<string>) => arr.map(identity))(badge_ids),
   };
+}
+
+export function argConverterStripePaymentMethod(
+  niceInput: StripePaymentMethod
+): Native.ArgFfiStripePaymentMethod {
+  if (niceInput === 'card') {
+    return { __type: 0 };
+  }
+
+  if (niceInput === 'sepaDebit') {
+    return { __type: 1 };
+  }
+
+  if (niceInput === 'ideal') {
+    return { __type: 2 };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on StripePaymentMethod argument');
 }
 
 export function argConverterUnauthProfileAuthorization(
@@ -5511,6 +5657,15 @@ export function TESTING_CreateLoginReceiptCredentialTests(): Array<
     returnConverterCreateLoginReceiptCredentialArgs,
     returnConverterCreateLoginReceiptCredentialOut
   )(Native.TESTING_CreateLoginReceiptCredentialTests());
+}
+
+export function TESTING_CreateStripeBoostTests(): Array<
+  GrpcTestCase<CreateStripeBoostArgs, CreateStripeBoostOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterCreateStripeBoostArgs,
+    returnConverterCreateStripeBoostOut
+  )(Native.TESTING_CreateStripeBoostTests());
 }
 
 export function TESTING_DeleteAccountTests(): Array<GrpcTestCase<void, void>> {
@@ -7641,6 +7796,40 @@ export async function UnauthenticatedChatConnection_create_login_receipt_credent
         identity(server_params),
         identity(purchase_time),
         argConverterLoginReceiptLevel(expected_level)
+      )
+    )
+  );
+}
+export async function UnauthenticatedChatConnection_create_stripe_boost({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  currency: currency,
+  amount: amount,
+  level: level,
+  paymentMethod: payment_method,
+  donationPermit: donation_permit,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  currency: string;
+  amount: bigint;
+  level: OneTimeBoostLevel;
+  paymentMethod: StripePaymentMethod;
+  donationPermit: zkgroup.DonationPermit;
+}): Promise<string> {
+  return identity(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_create_stripe_boost(
+        asyncContext,
+        identity(chat),
+        identity(currency),
+        identity(amount),
+        argConverterOneTimeBoostLevel(level),
+        argConverterStripePaymentMethod(payment_method),
+        ByteArray.prototype.getContents.call(donation_permit)
       )
     )
   );

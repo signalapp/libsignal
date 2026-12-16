@@ -4644,7 +4644,9 @@ typedef enum {
   SignalErrorCodeSetProfileExpectedVersionWriteConflict = 109,
   SignalErrorCodeSetProfilePaymentsForbiddenInRegion = 110,
   SignalErrorCodeProfileCantBeDecoded = 111,
-  SignalErrorCodePhoneNumberMismatch = 112,
+  SignalErrorCodeInvalidDonationSelection = 112,
+  SignalErrorCodeInvalidDonationPermit = 113,
+  SignalErrorCodePhoneNumberMismatch = 114,
 } SignalErrorCode;
 static_assert(SignalErrorCodeUnknownError == 1, "mismatched enum value");
 static_assert(SignalErrorCodeInvalidState == 2, "mismatched enum value");
@@ -4757,7 +4759,9 @@ static_assert(SignalErrorCodeSetProfileExpectedDataWriteConflict == 108, "mismat
 static_assert(SignalErrorCodeSetProfileExpectedVersionWriteConflict == 109, "mismatched enum value");
 static_assert(SignalErrorCodeSetProfilePaymentsForbiddenInRegion == 110, "mismatched enum value");
 static_assert(SignalErrorCodeProfileCantBeDecoded == 111, "mismatched enum value");
-static_assert(SignalErrorCodePhoneNumberMismatch == 112, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidDonationSelection == 112, "mismatched enum value");
+static_assert(SignalErrorCodeInvalidDonationPermit == 113, "mismatched enum value");
+static_assert(SignalErrorCodePhoneNumberMismatch == 114, "mismatched enum value");
 static_assert_64bit(sizeof(SignalErrorCode) == 4);
 static_assert_64bit(alignof(SignalErrorCode) == 4);
 typedef enum {
@@ -4892,6 +4896,14 @@ static_assert(SignalLoginReceiptLevelFfiArgSandbox == 1, "mismatched enum value"
 static_assert_64bit(sizeof(SignalLoginReceiptLevelFfiArg) == 4);
 static_assert_64bit(alignof(SignalLoginReceiptLevelFfiArg) == 4);
 typedef enum {
+  SignalOneTimeBoostLevelFfiArgOneTime,
+  SignalOneTimeBoostLevelFfiArgGiftDonation,
+} SignalOneTimeBoostLevelFfiArg;
+static_assert(SignalOneTimeBoostLevelFfiArgOneTime == 0, "mismatched enum value");
+static_assert(SignalOneTimeBoostLevelFfiArgGiftDonation == 1, "mismatched enum value");
+static_assert_64bit(sizeof(SignalOneTimeBoostLevelFfiArg) == 4);
+static_assert_64bit(alignof(SignalOneTimeBoostLevelFfiArg) == 4);
+typedef enum {
   SignalPaymentProviderInternalFfiArgGooglePlayBilling,
   SignalPaymentProviderInternalFfiArgAppleAppStore,
   SignalPaymentProviderInternalFfiArgStripe,
@@ -4923,6 +4935,16 @@ static_assert_64bit(offsetof(SignalProfileFfiArg, payment_address) == 48);
 static_assert_64bit(offsetof(SignalProfileFfiArg, badge_ids) == 72);
 static_assert_64bit(sizeof(SignalProfileFfiArg) == 88);
 static_assert_64bit(alignof(SignalProfileFfiArg) == 8);
+typedef enum {
+  SignalStripePaymentMethodFfiArgCard,
+  SignalStripePaymentMethodFfiArgSepaDebit,
+  SignalStripePaymentMethodFfiArgIdeal,
+} SignalStripePaymentMethodFfiArg;
+static_assert(SignalStripePaymentMethodFfiArgCard == 0, "mismatched enum value");
+static_assert(SignalStripePaymentMethodFfiArgSepaDebit == 1, "mismatched enum value");
+static_assert(SignalStripePaymentMethodFfiArgIdeal == 2, "mismatched enum value");
+static_assert_64bit(sizeof(SignalStripePaymentMethodFfiArg) == 4);
+static_assert_64bit(alignof(SignalStripePaymentMethodFfiArg) == 4);
 typedef enum {
   SignalUnauthProfileAuthorizationFfiArgAccessKey,
   SignalUnauthProfileAuthorizationFfiArgGroupSend,
@@ -8244,6 +8266,16 @@ SignalFfiError* signal_unauthenticated_chat_connection_create_login_receipt_cred
   SignalConstPointerServerPublicParams server_params,
   uint64_t purchase_time,
   SignalLoginReceiptLevelFfiArg expected_level
+);
+SignalFfiError* signal_unauthenticated_chat_connection_create_stripe_boost(
+  SignalCPromiseCStringPtr* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerUnauthenticatedChatConnection chat,
+  const int8_t* currency,
+  int64_t amount,
+  SignalOneTimeBoostLevelFfiArg level,
+  SignalStripePaymentMethodFfiArg payment_method,
+  SignalBorrowedBuffer donation_permit
 );
 SignalFfiError* signal_unauthenticated_chat_connection_delete_avatar(
   SignalCPromisebool* promise,

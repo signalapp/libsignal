@@ -141,6 +141,30 @@ public sealed class CreateLoginReceiptCredentialOut {
   ) : CreateLoginReceiptCredentialOut()
 }
 
+public data class CreateStripeBoostArgs(
+  public val currency: String,
+  public val amount: Long,
+  public val level: org.signal.libsignal.net.OneTimeBoostLevel,
+  public val paymentMethod: org.signal.libsignal.net.StripePaymentMethod,
+  public val donationPermit: org.signal.libsignal.zkgroup.donation.DonationPermit,
+)
+
+public sealed class CreateStripeBoostError {
+  public data object InvalidSelection : CreateStripeBoostError()
+
+  public data object InvalidDonationPermit : CreateStripeBoostError()
+}
+
+public sealed class CreateStripeBoostOut {
+  public data class Success(
+    public val _0: String,
+  ) : CreateStripeBoostOut()
+
+  public data class Failure(
+    public val _0: org.signal.libsignal.internal.CreateStripeBoostError,
+  ) : CreateStripeBoostOut()
+}
+
 public sealed class DeleteBackupMediaOut {
   public data class Item(
     public val _0: org.signal.libsignal.net.DeleteBackupMediaItem,
@@ -1315,6 +1339,72 @@ public object CreateLoginReceiptCredentialOut_ExplicitError_ReturnConverter {
     )
 }
 
+public object CreateStripeBoostArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    currency: Any?,
+    amount: Any?,
+    level: Any?,
+    payment_method: Any?,
+    donation_permit: Any?,
+  ): Any? =
+    CreateStripeBoostArgs(
+      currency =
+        identity(currency as String),
+      amount =
+        identity(amount as Long),
+      level =
+        downcastFromObject<org.signal.libsignal.net.OneTimeBoostLevel>(level as Object),
+      paymentMethod =
+        downcastFromObject<org.signal.libsignal.net.StripePaymentMethod>(payment_method as Object),
+      donationPermit =
+        (
+          { x: ByteArray ->
+            org.signal.libsignal.zkgroup.donation
+              .DonationPermit(x)
+          }
+        )(donation_permit as ByteArray),
+    )
+}
+
+public object CreateStripeBoostError_InvalidSelection_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CreateStripeBoostError.InvalidSelection
+}
+
+public object CreateStripeBoostError_InvalidDonationPermit_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CreateStripeBoostError.InvalidDonationPermit
+}
+
+public object CreateStripeBoostOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CreateStripeBoostOut.Success(
+      _0 =
+        identity(_0 as String),
+    )
+}
+
+public object CreateStripeBoostOut_Failure_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CreateStripeBoostOut.Failure(
+      _0 =
+        downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostError>(_0 as Object),
+    )
+}
+
 public object DeleteBackupMediaOut_Item_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2334,6 +2424,20 @@ public object MyTestStruct_ReturnConverter {
     )
 }
 
+public object OneTimeBoostLevel_OneTime_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.OneTimeBoostLevel.OneTime
+}
+
+public object OneTimeBoostLevel_GiftDonation_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.OneTimeBoostLevel.GiftDonation
+}
+
 public object ProfileKeyCredentialRequestError_AuthFailed_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2919,6 +3023,27 @@ public object StartWebAuthnRegistrationOut_TooManyMfaKeys_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = StartWebAuthnRegistrationOut.TooManyMfaKeys
+}
+
+public object StripePaymentMethod_Card_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.Card
+}
+
+public object StripePaymentMethod_SepaDebit_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.SepaDebit
+}
+
+public object StripePaymentMethod_Ideal_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.Ideal
 }
 
 public object TestStreamChunk_ReturnConverter {
@@ -3623,6 +3748,16 @@ public object NativeTestingNice {
       .resultConverter<Object, Object, org.signal.libsignal.internal.CreateLoginReceiptCredentialArgs, org.signal.libsignal.internal.CreateLoginReceiptCredentialOut>({
         downcastFromObject<org.signal.libsignal.internal.CreateLoginReceiptCredentialArgs>(it)
       }, { downcastFromObject<org.signal.libsignal.internal.CreateLoginReceiptCredentialOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_CreateStripeBoostTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.CreateStripeBoostArgs, org.signal.libsignal.internal.CreateStripeBoostOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_CreateStripeBoostTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.CreateStripeBoostArgs, org.signal.libsignal.internal.CreateStripeBoostOut>({
+        downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostOut>(it) })(ffiOut)
   }
 
   public fun TESTING_DeleteAccountTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, Void?>> {

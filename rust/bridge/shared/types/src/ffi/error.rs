@@ -23,6 +23,7 @@ use libsignal_net_chat::api::purchase::ChargeFailure;
 use libsignal_net_chat::api::registration::{RegistrationLock, VerificationCodeNotDeliverable};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
 use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -183,6 +184,9 @@ pub enum SignalErrorCode {
     SetProfilePaymentsForbiddenInRegion,
 
     ProfileCantBeDecoded,
+
+    InvalidDonationSelection,
+    InvalidDonationPermit,
 
     PhoneNumberMismatch,
 }
@@ -1505,6 +1509,16 @@ impl IntoFfiError for libsignal_net_chat::grpc::accounts::StartWebAuthnRegistrat
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         let code = match self {
             Self::TooManyMfaKeys => SignalErrorCode::TooManyMfaKeys,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for CreateStripeBoostError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            CreateStripeBoostError::InvalidSelection => SignalErrorCode::InvalidDonationSelection,
+            CreateStripeBoostError::InvalidDonationPermit => SignalErrorCode::InvalidDonationPermit,
         };
         SimpleError::new(code, self.to_string())
     }

@@ -3608,6 +3608,17 @@ internal object Native {
   ): CompletableFuture<ByteArray>
 
   @JvmStatic
+  public external fun UnauthenticatedChatConnection_create_stripe_boost(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    currency: String,
+    amount: Long,
+    level: Object,
+    paymentMethod: Object,
+    donationPermit: ByteArray,
+  ): CompletableFuture<String>
+
+  @JvmStatic
   public external fun UnauthenticatedChatConnection_delete_avatar(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,

@@ -1267,6 +1267,25 @@ internal enum CreateLoginReceiptCredentialOut {
     case explicitError(ReceiptCredentialError)
 }
 
+internal struct CreateStripeBoostArgs {
+    var currency: String
+    var amount: Int64
+    var level: OneTimeBoostLevel
+    var paymentMethod: StripePaymentMethod
+    var donationPermit: DonationPermit
+
+}
+
+internal enum CreateStripeBoostError {
+    case invalidSelection
+    case invalidDonationPermit
+}
+
+internal enum CreateStripeBoostOut {
+    case success(String)
+    case failure(CreateStripeBoostError)
+}
+
 internal enum DeleteBackupMediaOut {
     case item(BridgeDeleteBackupMediaItem)
     case invalidDataInStream
@@ -2388,6 +2407,82 @@ internal enum DerivedReturnConverterCreateLoginReceiptCredentialOut: NiceReturnC
             return CreateLoginReceiptCredentialOut.explicitError(try _0.get())
         default:
             throw SignalError.internalError("Unexpected enum tag for CreateLoginReceiptCredentialOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterCreateStripeBoostArgs: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostArgs
+    typealias FfiReturn = SignalCreateStripeBoostArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let currency = Result { try StringConverter.convertReturn(consuming: ffiValue.currency) }
+        let amount = Result { try IdentityResultConverter<Int64>.convertReturn(consuming: ffiValue.amount) }
+        let level = Result { try DerivedReturnConverterOneTimeBoostLevel.convertReturn(consuming: ffiValue.level) }
+        let payment_method = Result {
+            try DerivedReturnConverterStripePaymentMethod.convertReturn(consuming: ffiValue.payment_method)
+        }
+        let donation_permit = Result {
+            try ByteArrayConverter<DonationPermit>.convertReturn(consuming: ffiValue.donation_permit)
+        }
+
+        return CreateStripeBoostArgs(
+            currency: try currency.get(),
+            amount: try amount.get(),
+            level: try level.get(),
+            paymentMethod: try payment_method.get(),
+            donationPermit: try donation_permit.get()
+        )
+    }
+}
+
+internal enum DerivedReturnConverterCreateStripeBoostError: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostError
+    typealias FfiReturn = SignalCreateStripeBoostErrorFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostErrorFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalCreateStripeBoostErrorFfiResultInvalidSelection:
+            return CreateStripeBoostError.invalidSelection
+        case SignalCreateStripeBoostErrorFfiResultInvalidDonationPermit:
+            return CreateStripeBoostError.invalidDonationPermit
+        default:
+            throw SignalError.internalError("Unexpected enum tag for CreateStripeBoostError: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterCreateStripeBoostOut: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostOut
+    typealias FfiReturn = SignalCreateStripeBoostOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalCreateStripeBoostOutFfiResultSuccess:
+            let _0 = Result {
+                try StringConverter.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return CreateStripeBoostOut.success(try _0.get())
+        case SignalCreateStripeBoostOutFfiResultFailure:
+            let _0 = Result {
+                try DerivedReturnConverterCreateStripeBoostError.convertReturn(
+                    consuming: ffiValue.failure._0
+                )
+            }
+            return CreateStripeBoostOut.failure(try _0.get())
+        default:
+            throw SignalError.internalError("Unexpected enum tag for CreateStripeBoostOut: \(ffiTag)")
         }
     }
 }
@@ -3546,6 +3641,25 @@ internal enum DerivedReturnConverterMyTestStruct: NiceReturnConverter {
     }
 }
 
+internal enum DerivedReturnConverterOneTimeBoostLevel: NiceReturnConverter {
+    typealias NiceReturn = OneTimeBoostLevel
+    typealias FfiReturn = SignalOneTimeBoostLevelFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalOneTimeBoostLevelFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalOneTimeBoostLevelFfiResultOneTime:
+            return OneTimeBoostLevel.oneTime
+        case SignalOneTimeBoostLevelFfiResultGiftDonation:
+            return OneTimeBoostLevel.giftDonation
+        default:
+            throw SignalError.internalError("Unexpected enum tag for OneTimeBoostLevel: \(ffiTag)")
+        }
+    }
+}
+
 internal enum DerivedReturnConverterProfileKeyCredentialRequestError: NiceReturnConverter {
     typealias NiceReturn = ProfileKeyCredentialRequestError
     typealias FfiReturn = SignalProfileKeyCredentialRequestErrorFfiResult
@@ -4189,6 +4303,27 @@ internal enum DerivedReturnConverterStartWebAuthnRegistrationOut: NiceReturnConv
             return StartWebAuthnRegistrationOut.tooManyMfaKeys
         default:
             throw SignalError.internalError("Unexpected enum tag for StartWebAuthnRegistrationOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterStripePaymentMethod: NiceReturnConverter {
+    typealias NiceReturn = StripePaymentMethod
+    typealias FfiReturn = SignalStripePaymentMethodFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalStripePaymentMethodFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalStripePaymentMethodFfiResultCard:
+            return StripePaymentMethod.card
+        case SignalStripePaymentMethodFfiResultSepaDebit:
+            return StripePaymentMethod.sepaDebit
+        case SignalStripePaymentMethodFfiResultIdeal:
+            return StripePaymentMethod.ideal
+        default:
+            throw SignalError.internalError("Unexpected enum tag for StripePaymentMethod: \(ffiTag)")
         }
     }
 }
@@ -5552,6 +5687,22 @@ internal enum NativeTestingNice {
         return try GrpcTestCaseVecConverter<
             DerivedReturnConverterCreateLoginReceiptCredentialArgs,
             DerivedReturnConverterCreateLoginReceiptCredentialOut
+        >.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_CreateStripeBoostTests() throws -> [GrpcTestCase<
+        CreateStripeBoostArgs, CreateStripeBoostOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterCreateStripeBoostArgs, DerivedReturnConverterCreateStripeBoostOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_create_stripe_boost_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterCreateStripeBoostArgs, DerivedReturnConverterCreateStripeBoostOut
         >.convertReturn(consuming: rawOutput)
 
     }

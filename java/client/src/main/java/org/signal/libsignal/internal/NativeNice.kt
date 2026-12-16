@@ -510,6 +510,17 @@ public sealed class LoginReceiptLevel {
 */
 
 /*
+// org.signal.libsignal.net.OneTimeBoostLevel
+
+public sealed class OneTimeBoostLevel {
+  public data object OneTime : OneTimeBoostLevel()
+
+  public data object GiftDonation : OneTimeBoostLevel()
+}
+
+*/
+
+/*
 // org.signal.libsignal.net.PaymentMethod
 
 public sealed class PaymentMethodInternal {
@@ -638,6 +649,19 @@ public data class StartMfaVerificationResponse(
   public val hasTotp: Boolean,
   public val webauthnParams: org.signal.libsignal.net.WebAuthnAuthenticationParameters?,
 )
+
+*/
+
+/*
+// org.signal.libsignal.net.StripePaymentMethod
+
+public sealed class StripePaymentMethod {
+  public data object Card : StripePaymentMethod()
+
+  public data object SepaDebit : StripePaymentMethod()
+
+  public data object Ideal : StripePaymentMethod()
+}
 
 */
 
@@ -2313,6 +2337,28 @@ public fun org.signal.libsignal.net.LoginReceiptLevel.toFfiArgTypeObject(): Obje
     },
   )
 
+public sealed class OneTimeBoostLevel_FfiArgType
+
+@CalledFromNative
+public object OneTimeBoostLevel_OneTime_FfiArgType : OneTimeBoostLevel_FfiArgType()
+
+public fun org.signal.libsignal.net.OneTimeBoostLevel.OneTime.toFfiArgType(): OneTimeBoostLevel_OneTime_FfiArgType =
+  OneTimeBoostLevel_OneTime_FfiArgType
+
+@CalledFromNative
+public object OneTimeBoostLevel_GiftDonation_FfiArgType : OneTimeBoostLevel_FfiArgType()
+
+public fun org.signal.libsignal.net.OneTimeBoostLevel.GiftDonation.toFfiArgType(): OneTimeBoostLevel_GiftDonation_FfiArgType =
+  OneTimeBoostLevel_GiftDonation_FfiArgType
+
+public fun org.signal.libsignal.net.OneTimeBoostLevel.toFfiArgTypeObject(): Object =
+  convertToObject(
+    when (this) {
+      is org.signal.libsignal.net.OneTimeBoostLevel.OneTime -> this.toFfiArgType()
+      is org.signal.libsignal.net.OneTimeBoostLevel.GiftDonation -> this.toFfiArgType()
+    },
+  )
+
 public sealed class PaymentProviderInternal_FfiArgType
 
 @CalledFromNative
@@ -2412,6 +2458,35 @@ public fun org.signal.libsignal.net.Profile.toFfiArgType(): Profile_FfiArgType =
   )
 
 public fun org.signal.libsignal.net.Profile.toFfiArgTypeObject(): Object = convertToObject(this.toFfiArgType())
+
+public sealed class StripePaymentMethod_FfiArgType
+
+@CalledFromNative
+public object StripePaymentMethod_Card_FfiArgType : StripePaymentMethod_FfiArgType()
+
+public fun org.signal.libsignal.net.StripePaymentMethod.Card.toFfiArgType(): StripePaymentMethod_Card_FfiArgType =
+  StripePaymentMethod_Card_FfiArgType
+
+@CalledFromNative
+public object StripePaymentMethod_SepaDebit_FfiArgType : StripePaymentMethod_FfiArgType()
+
+public fun org.signal.libsignal.net.StripePaymentMethod.SepaDebit.toFfiArgType(): StripePaymentMethod_SepaDebit_FfiArgType =
+  StripePaymentMethod_SepaDebit_FfiArgType
+
+@CalledFromNative
+public object StripePaymentMethod_Ideal_FfiArgType : StripePaymentMethod_FfiArgType()
+
+public fun org.signal.libsignal.net.StripePaymentMethod.Ideal.toFfiArgType(): StripePaymentMethod_Ideal_FfiArgType =
+  StripePaymentMethod_Ideal_FfiArgType
+
+public fun org.signal.libsignal.net.StripePaymentMethod.toFfiArgTypeObject(): Object =
+  convertToObject(
+    when (this) {
+      is org.signal.libsignal.net.StripePaymentMethod.Card -> this.toFfiArgType()
+      is org.signal.libsignal.net.StripePaymentMethod.SepaDebit -> this.toFfiArgType()
+      is org.signal.libsignal.net.StripePaymentMethod.Ideal -> this.toFfiArgType()
+    },
+  )
 
 public sealed class UnauthProfileAuthorization_FfiArgType
 
@@ -4317,6 +4392,38 @@ public object NativeNice {
           }
         )(it)
       }
+  }
+
+  public fun UnauthenticatedChatConnection_create_stripe_boost(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    currency: String,
+    amount: Long,
+    level: org.signal.libsignal.net.OneTimeBoostLevel,
+    paymentMethod: org.signal.libsignal.net.StripePaymentMethod,
+    donationPermit: org.signal.libsignal.zkgroup.donation.DonationPermit,
+  ): CompletableFuture<String> {
+    val ffi_chat = identity(chat)
+    val ffi_currency = identity(currency)
+    val ffi_amount = identity(amount)
+    val ffi_level = (org.signal.libsignal.net.OneTimeBoostLevel::toFfiArgTypeObject)(level)
+    val ffi_payment_method = (org.signal.libsignal.net.StripePaymentMethod::toFfiArgTypeObject)(paymentMethod)
+    val ffi_donation_permit =
+      (org.signal.libsignal.zkgroup.donation.DonationPermit::getInternalContentsForJNI)(donationPermit)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.UnauthenticatedChatConnection_create_stripe_boost(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_currency,
+          ffi_amount,
+          ffi_level,
+          ffi_payment_method,
+          ffi_donation_permit,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
   }
 
   public fun UnauthenticatedChatConnection_delete_avatar(

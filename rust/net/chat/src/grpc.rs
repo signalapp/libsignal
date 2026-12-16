@@ -16,6 +16,7 @@ pub mod keys;
 pub mod keytrans;
 pub mod login_purchase;
 pub mod messages;
+pub mod one_time_donations;
 pub mod payments;
 pub mod profiles;
 pub mod remote_configuration;
