@@ -359,7 +359,7 @@ fn bridge_callback_item(item: &TraitItem, wrapper_name: &Ident) -> Result<Callba
     //             object,
     //             "operation",
     //             JniArgs {
-    //                 sig: concat!("(", jni::jni_signature_for::<u32>(), ")V"),
+    //                 sig: jni_method_signature!((u32::JNI_SIGNATURE.expect("present")) => jni_sig!(void)),
     //                 args: [JValue::from(&java_foo)],
     //                 _return: PhantomData
     //             },
@@ -401,7 +401,7 @@ fn bridge_callback_item(item: &TraitItem, wrapper_name: &Ident) -> Result<Callba
         FnArg::Receiver(_) => None,
         FnArg::Typed(arg) => {
             let ty = &arg.ty;
-            Some(quote!(jni::jni_signature_for::<#ty>()))
+            Some(quote!(<#ty as jni::ResultTypeInfo>::JNI_SIGNATURE.expect("has JNI_SIGNATURE")))
         }
     });
     let implementation = if result_info.failable {
@@ -417,15 +417,17 @@ fn bridge_callback_item(item: &TraitItem, wrapper_name: &Ident) -> Result<Callba
                 ));
                 self.0.attach(#java_operation_name, move |env, __object| {
                     #(#arg_conversions;)*
-                    let __signature = ::jni::signature::RuntimeMethodSignature::from_str(
-                        const_str::concat!("(", #(#arg_signatures,)* ")", jni::jni_signature_for_result::<#result_ty>()),
-                    ).expect("valid jni signature");
+                    let __signature = const {
+                        jni_method_signature!((#(#arg_signatures,)*) => <
+                            <#result_ty as ResultLike>::Success as jni::CallbackResultTypeInfo<'static>
+                        >::JNI_RESULT_SIGNATURE.expect("has JNI_RESULT_SIGNATURE"))
+                    };
                     let __result = jni::call_method_checked(
                         env,
                         __object,
                         #java_operation_name,
                         jni::JniArgs {
-                            sig: __signature.method_signature(),
+                            sig: __signature,
                             args: [#(jni::JValue::from(&#converted_args)),*],
                             _return: std::marker::PhantomData::<
                                 // Some result types have 'local in them, so we have to provide that lifetime here.
@@ -450,15 +452,15 @@ fn bridge_callback_item(item: &TraitItem, wrapper_name: &Ident) -> Result<Callba
                 // We can handle those some if we need them.
                 self.0.attach_and_log_on_error(#java_operation_name, move |env, __object| {
                     #(#arg_conversions;)*
-                    let __signature = ::jni::signature::RuntimeMethodSignature::from_str(
-                        const_str::concat!("(", #(#arg_signatures,)* ")V"),
-                    ).expect("valid jni signature");
+                    let __signature = const {
+                        jni_method_signature!((#(#arg_signatures,)*) => ::jni::jni_sig!(void))
+                    };
                     jni::call_method_checked(
                         env,
                         __object,
                         #java_operation_name,
                         jni::JniArgs {
-                            sig: __signature.method_signature(),
+                            sig: __signature,
                             args: [#(jni::JValue::from(&#converted_args)),*],
                             _return: std::marker::PhantomData::<fn(&())>,
                         }

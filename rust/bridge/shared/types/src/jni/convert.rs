@@ -12,8 +12,9 @@ use std::sync::Arc;
 use itertools::Itertools as _;
 use jni::objects::{JByteBuffer, JIntArray, JObjectArray};
 use jni::refs::{Auto, IntoAuto as _, Reference};
+use jni::signature::FieldSignature;
 use jni::sys::{JNI_FALSE, JNI_TRUE, jbyte, jfloat};
-use jni::{jni_sig, jni_sig_str, jni_str};
+use jni::{jni_sig, jni_str};
 use libsignal_account_keys::{AccountEntropyPool, InvalidAccountEntropyPool};
 use libsignal_core::try_scoped;
 use libsignal_net::cdsi::LookupResponseEntry;
@@ -316,7 +317,7 @@ where
 /// `CallbackResultTypeInfo` instead.
 pub trait CallbackResultTypeInfo<'a>: Sized {
     type ResultType;
-    const JNI_RESULT_SIGNATURE: &'static str;
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>>;
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
         foreign: Self::ResultType,
@@ -342,7 +343,8 @@ pub trait CallbackResultTypeDeclInfo<'a>: Sized {
 
 impl<'a, T: SimpleArgTypeInfo<'a> + ResultTypeInfo<'a>> CallbackResultTypeInfo<'a> for T {
     type ResultType = <T as SimpleArgTypeInfo<'a>>::ArgType;
-    const JNI_RESULT_SIGNATURE: &'static str = <T as ResultTypeInfo<'a>>::JNI_SIGNATURE;
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        <T as ResultTypeInfo<'a>>::JNI_SIGNATURE;
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -377,13 +379,12 @@ pub trait ResultTypeInfo<'a>: Sized {
 
     /// The JNI signature of the result type.
     ///
-    /// Use [`jni_sig_str`] to fill this in properly. In particular, for class types this should
-    /// be a *specific* class, not just "Object".
+    /// Use [`jni_sig`] to fill this in properly. In particular, for class types this should be a
+    /// *specific* class, not just "Object".
     ///
-    /// Defaulted to empty because most types aren't used in a context where the signature is
-    /// needed. To be sure a type is providing a signature, use [`jni_signature_for`] instead of
-    /// referencing this constant directly.
-    const JNI_SIGNATURE: &'static str = "";
+    /// Defaulted to `None` because most types aren't used in a context where the signature is
+    /// needed.
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = None;
 
     /// Converts the data in `self` to the JNI type, similar to `try_into()`.
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError>;
@@ -1416,8 +1417,8 @@ bridge_trait!(
 
 impl<'a> CallbackResultTypeInfo<'a> for PublicKey {
     type ResultType = JObject<'a>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1430,8 +1431,8 @@ impl<'a> CallbackResultTypeInfo<'a> for PublicKey {
 
 impl<'a> CallbackResultTypeInfo<'a> for Option<PublicKey> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1454,8 +1455,8 @@ impl<'a> CallbackResultTypeInfo<'a> for Option<PublicKey> {
 
 impl<'a> CallbackResultTypeInfo<'a> for PrivateKey {
     type ResultType = JObject<'a>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1478,8 +1479,8 @@ impl<'a> CallbackResultTypeInfo<'a> for PrivateKey {
 
 impl<'a> CallbackResultTypeInfo<'a> for Option<PreKeyRecord> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1503,8 +1504,8 @@ impl<'a> CallbackResultTypeInfo<'a> for Option<PreKeyRecord> {
 
 impl<'a> CallbackResultTypeInfo<'a> for Option<SignedPreKeyRecord> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1528,8 +1529,8 @@ impl<'a> CallbackResultTypeInfo<'a> for Option<SignedPreKeyRecord> {
 
 impl<'a> CallbackResultTypeInfo<'a> for Option<KyberPreKeyRecord> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1553,8 +1554,8 @@ impl<'a> CallbackResultTypeInfo<'a> for Option<KyberPreKeyRecord> {
 
 impl<'a> CallbackResultTypeInfo<'a> for Option<SessionRecord> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1577,8 +1578,8 @@ impl<'a> CallbackResultTypeInfo<'a> for Option<SessionRecord> {
 }
 impl<'a> CallbackResultTypeInfo<'a> for Option<SenderKeyRecord> {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_RESULT_SIGNATURE: &'static str =
-        jni_sig_str!(org.signal.libsignal.internal.NativeHandleGuard::Owner);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> =
+        Some(jni_sig!(org.signal.libsignal.internal.NativeHandleGuard::Owner));
 
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
@@ -1752,7 +1753,7 @@ impl<'a> ResultTypeInfo<'a> for crate::cds2::Cds2Metrics {
 
 impl ResultTypeInfo<'_> for () {
     type ResultType = ();
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(void);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(void));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         Ok(self)
     }
@@ -1761,7 +1762,7 @@ nice_identity_result_converter!((), "Void?");
 
 impl CallbackResultTypeInfo<'_> for () {
     type ResultType = ();
-    const JNI_RESULT_SIGNATURE: &'static str = jni_sig_str!(void);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(void));
 
     fn convert_from_callback(
         _env: &mut jni::Env<'_>,
@@ -1773,7 +1774,7 @@ impl CallbackResultTypeInfo<'_> for () {
 
 impl ResultTypeInfo<'_> for bool {
     type ResultType = jboolean;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(boolean);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(boolean));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         Ok(if self { JNI_TRUE } else { JNI_FALSE })
     }
@@ -1784,7 +1785,7 @@ nice_identity_arg_converter!(bool, "Boolean");
 /// Supports all valid byte values `0..=255`.
 impl ResultTypeInfo<'_> for u8 {
     type ResultType = jint;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(int);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(int));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         Ok(self as jint)
     }
@@ -1805,7 +1806,7 @@ nice_identity_result_converter!(u16, "Int");
 /// Note that this is different from the implementation of [`ArgTypeInfo`] for `u32`.
 impl ResultTypeInfo<'_> for u32 {
     type ResultType = jint;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(int);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(int));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         // Note that we don't check bounds here.
         Ok(self as jint)
@@ -1834,7 +1835,7 @@ impl ResultTypeInfo<'_> for u64 {
 
 impl ResultTypeInfo<'_> for U31 {
     type ResultType = jint;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(int);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(int));
     fn convert_into(self, env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         // Note that we don't check bounds here.
         i32::from(self).convert_into(env)
@@ -1844,7 +1845,7 @@ nice_identity_result_converter!(U31, "Int");
 
 impl ResultTypeInfo<'_> for U53 {
     type ResultType = jlong;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(long));
     fn convert_into(self, env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         // Note that we don't check bounds here.
         i64::from(self).convert_into(env)
@@ -1854,7 +1855,7 @@ nice_identity_result_converter!(U53, "Long");
 
 impl ResultTypeInfo<'_> for U63 {
     type ResultType = jlong;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(long));
     fn convert_into(self, env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         // Note that we don't check bounds here.
         i64::from(self).convert_into(env)
@@ -1885,7 +1886,7 @@ impl NiceResultConverter for Option<U31> {
 /// Note that this is different from the implementation of [`ArgTypeInfo`] for `Timestamp`.
 impl ResultTypeInfo<'_> for crate::protocol::Timestamp {
     type ResultType = jlong;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(long));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         // Note that we don't check bounds here.
         Ok(self.epoch_millis() as jlong)
@@ -1929,7 +1930,8 @@ macro_rules! impl_result_type_info_for_option {
         impl<'a> ResultTypeInfo<'a> for Option<$typ> {
             type ResultType = Nullable<$result_ty>;
             // Nullability is not reflected in the JNI signature.
-            const JNI_SIGNATURE: &'static str = <$typ as ResultTypeInfo<'a>>::JNI_SIGNATURE;
+            const JNI_SIGNATURE: Option<FieldSignature<'static>> =
+                <$typ as ResultTypeInfo<'a>>::JNI_SIGNATURE;
             fn convert_into(
                 self,
                 env: &mut jni::Env<'a>,
@@ -1948,7 +1950,7 @@ macro_rules! impl_result_type_info_for_option {
 
 impl<'a> ResultTypeInfo<'a> for String {
     type ResultType = JString<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(java.lang.String);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(java.lang.String));
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         new_jstring_from_owned_utf8(env, self)
     }
@@ -1975,7 +1977,7 @@ nice_identity_result_converter!(DeviceId, "org.signal.libsignal.protocol.DeviceI
 
 impl<'a> ResultTypeInfo<'a> for &[u8] {
     type ResultType = JByteArray<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!([byte]);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!([byte]));
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         env.byte_array_from_slice(self)
             .check_exceptions(env, "<&[u8]>::convert_into")
@@ -1985,7 +1987,7 @@ impl_result_type_info_for_option!(&[u8], JByteArray<'a>);
 
 impl<'a> ResultTypeInfo<'a> for Vec<u8> {
     type ResultType = JByteArray<'a>;
-    const JNI_SIGNATURE: &'static str = <&'static [u8]>::JNI_SIGNATURE;
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = <&'static [u8]>::JNI_SIGNATURE;
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         self.deref().convert_into(env)
     }
@@ -1995,7 +1997,7 @@ impl_result_type_info_for_option!(Vec<u8>);
 
 impl<'a> ResultTypeInfo<'a> for Vec<i64> {
     type ResultType = JLongArray<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!([long]);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!([long]));
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         JLongArray::new(env, self.len())
             .and_then(|array| {
@@ -2009,7 +2011,7 @@ nice_identity_result_converter!(Vec<i64>, "LongArray");
 
 impl<'a> ResultTypeInfo<'a> for Vec<U53> {
     type ResultType = JLongArray<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!([long]);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!([long]));
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         // Vecs are good at reusing storage.
         self.into_iter()
@@ -2022,7 +2024,7 @@ nice_identity_result_converter!(Vec<U53>, "LongArray");
 
 impl<'a> ResultTypeInfo<'a> for bytes::Bytes {
     type ResultType = JByteArray<'a>;
-    const JNI_SIGNATURE: &'static str = <&'static [u8]>::JNI_SIGNATURE;
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = <&'static [u8]>::JNI_SIGNATURE;
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         self.deref().convert_into(env)
     }
@@ -2179,7 +2181,7 @@ impl<const LEN: usize> NiceResultConverter for [u8; LEN] {
 }
 
 impl<'a> ResultTypeInfo<'a> for uuid::Uuid {
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(java.util.UUID);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(java.util.UUID));
     type ResultType = JavaUUID<'a>;
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         let uuid_bytes: [u8; 16] = *self.as_bytes();
@@ -2454,7 +2456,7 @@ impl<'storage, 'param: 'storage, 'context: 'param> ArgTypeInfo<'storage, 'param,
 
 impl<T: BridgeHandle> ResultTypeInfo<'_> for T {
     type ResultType = ObjectHandle;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(long));
     fn convert_into(self, _env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         Ok(T::encode_as_handle(Arc::new(self)))
     }
@@ -2462,7 +2464,7 @@ impl<T: BridgeHandle> ResultTypeInfo<'_> for T {
 
 impl<T: BridgeHandle> ResultTypeInfo<'_> for Option<T> {
     type ResultType = Nullable<ObjectHandle>;
-    const JNI_SIGNATURE: &'static str = T::JNI_SIGNATURE;
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = T::JNI_SIGNATURE;
     fn convert_into(self, env: &mut jni::Env) -> Result<Self::ResultType, BridgeLayerError> {
         match self {
             Some(obj) => obj.convert_into(env).map(Nullable),
@@ -2774,7 +2776,7 @@ where
     B::ResultType: From<JObject<'a>>,
 {
     type ResultType = JavaPair<'a, A::ResultType, B::ResultType>;
-    const JNI_RESULT_SIGNATURE: &'static str = jni_sig_str!(kotlin.Pair);
+    const JNI_RESULT_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(kotlin.Pair));
     fn convert_from_callback(
         env: &mut jni::Env<'a>,
         foreign: Self::ResultType,
@@ -2987,7 +2989,7 @@ where
     P: TryFrom<T, Error: Display> + ResultTypeInfo<'a>,
 {
     type ResultType = P::ResultType;
-    const JNI_SIGNATURE: &'static str = P::JNI_SIGNATURE;
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = P::JNI_SIGNATURE;
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         P::try_from(self.into_inner())
             .unwrap_or_else(|e| {
@@ -3709,7 +3711,7 @@ impl<'a> ResultTypeInfo<'a>
 
 impl<'a, T: JniError + Send + 'static> ResultTypeInfo<'a> for crate::support::BridgedError<T> {
     type ResultType = JThrowable<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(java.lang.Throwable);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(java.lang.Throwable));
 
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         Some(self).convert_into(env).map(|Nullable(value)| value)
@@ -3730,7 +3732,7 @@ impl<'a, T: JniError + Send + 'static> ResultTypeInfo<'a>
     for Option<crate::support::BridgedError<T>>
 {
     type ResultType = Nullable<JThrowable<'a>>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(java.lang.Throwable);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(java.lang.Throwable));
 
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         match self {
@@ -3746,7 +3748,7 @@ impl<'a, T: JniError + Send + 'static> ResultTypeInfo<'a>
     for Option<BulkPolledStreamTerminationReason<T>>
 {
     type ResultType = Nullable<JObject<'a>>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(java.lang.Object);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(java.lang.Object));
 
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         match self {
@@ -3800,7 +3802,7 @@ fn test_map_failed_matches() {
 /// (which wouldn't work anyway) or convert it to a reference.
 impl<'a> ResultTypeInfo<'a> for libsignal_net_chat::grpc::keys::IdentityKeyOutcome {
     type ResultType = i64;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!(long);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!(long));
 
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         match self {
@@ -3969,7 +3971,7 @@ impl<T: NiceResultConverter> NiceResultConverter for BridgeVec<T> {
 
 impl<'a> ResultTypeInfo<'a> for Box<[String]> {
     type ResultType = JObjectArray<'a>;
-    const JNI_SIGNATURE: &'static str = jni_sig_str!([java.lang.String]);
+    const JNI_SIGNATURE: Option<FieldSignature<'static>> = Some(jni_sig!([java.lang.String]));
     fn convert_into(self, env: &mut jni::Env<'a>) -> Result<Self::ResultType, BridgeLayerError> {
         let element_class = find_class(env, ClassName("java.lang.String"))
             .check_exceptions(env, "Box<[String]>::convert_into")?;
