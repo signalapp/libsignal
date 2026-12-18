@@ -1925,6 +1925,9 @@ internal object Native {
   public external fun KyberKeyPair_Generate(): ObjectHandle
 
   @JvmStatic
+  public external fun KyberKeyPair_GenerateMlKem1024(): ObjectHandle
+
+  @JvmStatic
   public external fun KyberKeyPair_GetPublicKey(keyPair: ObjectHandle): ObjectHandle
 
   @JvmStatic

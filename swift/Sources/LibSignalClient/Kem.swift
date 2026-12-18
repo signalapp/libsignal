@@ -15,6 +15,15 @@ public class KEMKeyPair: ClonableHandleOwner<SignalMutPointerKyberKeyPair>, @unc
         }
     }
 
+    /// Generates a FIPS 203 prekey for peers that support the ML-KEM-1024 PQXDH key schedule.
+    public static func generateMLKEM1024() -> KEMKeyPair {
+        return failOnError {
+            try invokeFnReturningNativeHandle {
+                signal_kyber_key_pair_generate_ml_kem1024($0)
+            }
+        }
+    }
+
     override internal class func cloneNativeHandle(
         _ newHandle: inout SignalMutPointerKyberKeyPair,
         currentHandle: SignalConstPointerKyberKeyPair

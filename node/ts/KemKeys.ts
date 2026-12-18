@@ -62,6 +62,11 @@ export class KEMKeyPair {
     return new KEMKeyPair(Native.KyberKeyPair_Generate());
   }
 
+  /** Generate a FIPS 203 prekey for peers that support the ML-KEM-1024 PQXDH key schedule. */
+  static generateMlKem1024(): KEMKeyPair {
+    return new KEMKeyPair(Native.KyberKeyPair_GenerateMlKem1024());
+  }
+
   getPublicKey(): KEMPublicKey {
     return KEMPublicKey._fromNativeHandle(
       Native.KyberKeyPair_GetPublicKey(this)

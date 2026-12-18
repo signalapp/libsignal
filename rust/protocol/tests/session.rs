@@ -28,19 +28,20 @@ fn init_logger() {
 
 #[test]
 fn test_basic_prekey() -> TestResult {
-    run(
-        |builder| {
+    for (kem, expected_tag) in [
+        (kem::KeyType::Kyber1024, 0x08),
+        #[cfg(feature = "mlkem1024")]
+        (kem::KeyType::MLKEM1024, 0x0a),
+    ] {
+        run(kem, expected_tag)?;
+    }
+
+    fn run(kem: kem::KeyType, expected_tag: u8) -> TestResult {
+        let bob_add_keys = |builder: &mut TestStoreBuilder| {
             builder.add_pre_key(IdChoice::Next);
             builder.add_signed_pre_key(IdChoice::Next);
-            builder.add_kyber_pre_key(IdChoice::Next);
-        },
-        KYBER_AWARE_MESSAGE_VERSION,
-    )?;
-
-    fn run<F>(bob_add_keys: F, expected_session_version: u32) -> TestResult
-    where
-        F: Fn(&mut TestStoreBuilder),
-    {
+            builder.add_kem_pre_key(IdChoice::Next, kem);
+        };
         async {
             let established_session_requirements = SessionUsabilityRequirements::all();
 
@@ -63,7 +64,7 @@ fn test_basic_prekey() -> TestResult {
             assert!(alice_store.load_session(&bob_address).await?.is_some());
             assert_eq!(
                 alice_store.session_version(&bob_address)?,
-                expected_session_version
+                KYBER_AWARE_MESSAGE_VERSION
             );
 
             let original_message = "L'homme est condamné à être libre";
@@ -75,9 +76,12 @@ fn test_basic_prekey() -> TestResult {
                 CiphertextMessageType::PreKey
             );
 
-            let incoming_message = CiphertextMessage::PreKeySignalMessage(
-                PreKeySignalMessage::try_from(outgoing_message.serialize())?,
+            let incoming = PreKeySignalMessage::try_from(outgoing_message.serialize())?;
+            assert_eq!(
+                incoming.kyber_ciphertext().expect("PQXDH ciphertext")[0],
+                expected_tag
             );
+            let incoming_message = CiphertextMessage::PreKeySignalMessage(incoming);
 
             let ptext = decrypt(
                 &mut bob_store_builder.store,
@@ -113,7 +117,7 @@ fn test_basic_prekey() -> TestResult {
             );
             assert_eq!(
                 bobs_session_with_alice.session_version()?,
-                expected_session_version
+                KYBER_AWARE_MESSAGE_VERSION
             );
             assert_eq!(bobs_session_with_alice.alice_base_key()?.len(), 32 + 1);
 
@@ -214,6 +218,34 @@ fn test_basic_prekey() -> TestResult {
         .expect("sync")
     }
     Ok(())
+}
+
+#[cfg(feature = "mlkem1024")]
+#[test]
+fn kem_prekey_signature_covers_the_algorithm_tag() -> TestResult {
+    async {
+        let device = DeviceId::new(1).unwrap();
+        let alice = ProtocolAddress::new("alice".into(), device);
+        let bob = ProtocolAddress::new("bob".into(), device);
+        let mut alice_store = TestStoreBuilder::new().store;
+        let mut bob_store = TestStoreBuilder::new().with_signed_pre_key(IdChoice::Next);
+        bob_store.add_kem_pre_key(IdChoice::Next, kem::KeyType::MLKEM1024);
+        let bundle = bob_store.make_bundle_with_latest_keys(device);
+
+        let mut public = bundle.kyber_pre_key_public()?.serialize();
+        public[0] = 0x08;
+        let retagged = kem::PublicKey::deserialize(&public)?;
+        let bundle = bundle.modify(|content| content.kyber_pre_key_public = Some(retagged))?;
+
+        assert_matches!(
+            initiate(&mut alice_store, &bob, &alice, &bundle).await,
+            Err(SignalProtocolError::SignatureValidationFailed)
+        );
+        assert!(alice_store.load_session(&bob).await?.is_none());
+        Ok(())
+    }
+    .now_or_never()
+    .expect("sync")
 }
 
 #[test]

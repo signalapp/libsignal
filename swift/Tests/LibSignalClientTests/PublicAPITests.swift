@@ -484,6 +484,17 @@ class PublicAPITests: TestCaseBase {
         }
     }
 
+    func testGeneratedKEMKeyTypes() {
+        let cases: [(KEMKeyPair, UInt8)] = [
+            (.generate(), 0x08),
+            (.generateMLKEM1024(), 0x0a),
+        ]
+        for (pair, tag) in cases {
+            XCTAssertEqual(pair.publicKey.serialize().first, tag)
+            XCTAssertEqual(pair.secretKey.serialize().first, tag)
+        }
+    }
+
     func testSignAlternateIdentity() {
         let primary = IdentityKeyPair.generate()
         let secondary = IdentityKeyPair.generate()

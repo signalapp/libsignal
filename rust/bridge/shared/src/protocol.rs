@@ -19,8 +19,6 @@ use uuid::Uuid;
 use crate::support::*;
 use crate::*;
 
-const KYBER_KEY_TYPE: kem::KeyType = kem::KeyType::Kyber1024;
-
 pub type KyberKeyPair = kem::KeyPair;
 pub type KyberPublicKey = kem::PublicKey;
 pub type KyberSecretKey = kem::SecretKey;
@@ -253,7 +251,13 @@ fn KyberPublicKey_Equals(lhs: &KyberPublicKey, rhs: &KyberPublicKey) -> bool {
 #[bridge_fn]
 fn KyberKeyPair_Generate() -> KyberKeyPair {
     let mut rng = rand::rngs::OsRng.unwrap_err();
-    KyberKeyPair::generate(KYBER_KEY_TYPE, &mut rng)
+    KyberKeyPair::generate(kem::KeyType::Kyber1024, &mut rng)
+}
+
+#[bridge_fn]
+fn KyberKeyPair_GenerateMlKem1024() -> KyberKeyPair {
+    let mut rng = rand::rngs::OsRng.unwrap_err();
+    KyberKeyPair::generate(kem::KeyType::MLKEM1024, &mut rng)
 }
 
 #[bridge_fn]
