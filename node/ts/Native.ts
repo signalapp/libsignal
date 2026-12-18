@@ -326,9 +326,19 @@ export type ReturnFfiBridgeCopyBackupMediaResult =
       __type: 3;
     };
 
+export type ReturnFfiBridgeDecryptedProvisionEnvelope = {
+  provision_message: Bytes;
+  linking_secrets_blob: Bytes;
+};
+
 export type ReturnFfiBridgeDeleteBackupMediaItem = {
   media_id: Bytes;
   cdn: number;
+};
+
+export type ReturnFfiBridgeEncryptedProvisionMessage = {
+  envelope: Bytes;
+  linking_secrets_blob: Bytes;
 };
 
 export type ReturnFfiBridgeMediaBackupInfo = {
@@ -848,6 +858,22 @@ export type ReturnFfiGetProfileOut =
       _0: ReturnFfiAuthGetProfileError;
     };
 
+export type ReturnFfiGetProvisioningPublicKeyOut =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    }
+  | {
+      __type: 3;
+      _0: string;
+    };
+
 export type ReturnFfiGetSenderCertificatesArgs = {
   aci: Bytes;
   device_id: number;
@@ -1156,6 +1182,12 @@ export type ReturnFfiProfileValidationErrorInternal =
       __type: 1;
     };
 
+export type ReturnFfiProvisioningQrCodeContents = {
+  address: Bytes;
+  public_key_hash: Bytes;
+  psk: Bytes;
+};
+
 export type ReturnFfiPurchaseProductConfiguration = {
   currencies: StringMapFfiContents<ReturnFfiCurrencyConfiguration>;
   badge_levels: BigIntMapFfiContents<ReturnFfiBadgeLevelConfiguration>;
@@ -1257,6 +1289,18 @@ export type ReturnFfiS3UploadFormInternal = {
   policy: string;
   signature: string;
 };
+
+export type ReturnFfiSendProvisioningMessageOut =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+      _0: string;
+    };
 
 export type ReturnFfiSenderCertificatesInternal = {
   with_e164: SenderCertificate | null;
@@ -1980,6 +2024,12 @@ type NativeFunctions = {
     etag: Bytes | null,
     avatar_cdn_config: Wrapper<AvatarCdnUrlValidationConfig>
   ) => CancellablePromise<ReturnFfiFetchedProfile | null>;
+  AuthenticatedChatConnection_get_provisioning_public_key: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    address: Bytes,
+    expected_public_key_hash: Bytes
+  ) => CancellablePromise<ProvisioningPublicKeyV2>;
   AuthenticatedChatConnection_get_sender_certificates: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>,
@@ -2064,6 +2114,12 @@ type NativeFunctions = {
     contents: Array<Wrapper<CiphertextMessage>>,
     online_only: boolean,
     is_urgent: boolean
+  ) => CancellablePromise<void>;
+  AuthenticatedChatConnection_send_provisioning_message: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    address: Bytes,
+    envelope: Bytes
   ) => CancellablePromise<void>;
   AuthenticatedChatConnection_send_sync_message: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
@@ -3048,6 +3104,22 @@ type NativeFunctions = {
   ProvisioningPublicKey_Serialize: (
     key: Wrapper<ProvisioningPublicKey>
   ) => Bytes;
+  ProvisioningSession_close: (session: Wrapper<ProvisioningSession>) => void;
+  ProvisioningSession_provision_message: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    session: Wrapper<ProvisioningSession>
+  ) => CancellablePromise<ReturnFfiBridgeDecryptedProvisionEnvelope>;
+  ProvisioningSession_qr_code_contents: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    session: Wrapper<ProvisioningSession>
+  ) => CancellablePromise<ReturnFfiProvisioningQrCodeContents>;
+  ProvisioningV2_EncryptProvisionMessage: (
+    secondary_public_key: Wrapper<ProvisioningPublicKeyV2>,
+    psk: Bytes,
+    provision_message: Bytes,
+    provisioning_type: number,
+    linking_secrets_blob: Bytes | null
+  ) => ReturnFfiBridgeEncryptedProvisionMessage;
   Provisioning_EncryptProvisionMessage: (
     secondary_public_key: Wrapper<ProvisioningPublicKey>,
     provision_message: Bytes
@@ -4057,6 +4129,9 @@ type NativeFunctions = {
   TESTING_GetProfileTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiGetProfileArgs, ReturnFfiGetProfileOut>
   >;
+  TESTING_GetProvisioningPublicKeyTests: () => Array<
+    GrpcTestCaseFfi<[Bytes, Bytes], ReturnFfiGetProvisioningPublicKeyOut>
+  >;
   TESTING_GetSenderCertificatesTests: () => Array<
     GrpcTestCaseFfi<
       ReturnFfiGetSenderCertificatesArgs,
@@ -4227,6 +4302,9 @@ type NativeFunctions = {
   TESTING_RoundTripU32: (input: number) => number;
   TESTING_RoundTripU64: (input: bigint) => bigint;
   TESTING_RoundTripU8: (input: number) => number;
+  TESTING_SendProvisioningMessageTests: () => Array<
+    GrpcTestCaseFfi<[Bytes, Bytes], ReturnFfiSendProvisioningMessageOut>
+  >;
   TESTING_ServerMessageAck_Create: () => ServerMessageAck;
   TESTING_SetCapabilitiesTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiSetCapabilitiesArgs, void>
@@ -4715,6 +4793,10 @@ type NativeFunctions = {
     uuid: Uuid,
     entropy: Bytes
   ) => CancellablePromise<[string, Bytes] | null>;
+  UnauthenticatedChatConnection_open_provisioning_session: (
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    provisioning_type: number
+  ) => ProvisioningSession;
   UnauthenticatedChatConnection_send: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4862,6 +4944,7 @@ const {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_provisioning_public_key,
   AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -4877,6 +4960,7 @@ const {
   AuthenticatedChatConnection_reserve_username_hash,
   AuthenticatedChatConnection_send,
   AuthenticatedChatConnection_send_message,
+  AuthenticatedChatConnection_send_provisioning_message,
   AuthenticatedChatConnection_send_sync_message,
   AuthenticatedChatConnection_set_capabilities,
   AuthenticatedChatConnection_set_device_name,
@@ -5183,6 +5267,10 @@ const {
   ProvisioningChatConnection_init_listener,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
+  ProvisioningSession_close,
+  ProvisioningSession_provision_message,
+  ProvisioningSession_qr_code_contents,
+  ProvisioningV2_EncryptProvisionMessage,
   Provisioning_EncryptProvisionMessage,
   PublicKey_Deserialize,
   PublicKey_Equals,
@@ -5474,6 +5562,7 @@ const {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetProvisioningPublicKeyTests,
   TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
@@ -5544,6 +5633,7 @@ const {
   TESTING_RoundTripU32,
   TESTING_RoundTripU64,
   TESTING_RoundTripU8,
+  TESTING_SendProvisioningMessageTests,
   TESTING_ServerMessageAck_Create,
   TESTING_SetCapabilitiesTests,
   TESTING_SetDeviceNameTests,
@@ -5682,6 +5772,7 @@ const {
   UnauthenticatedChatConnection_init_listener,
   UnauthenticatedChatConnection_look_up_username_hash,
   UnauthenticatedChatConnection_look_up_username_link,
+  UnauthenticatedChatConnection_open_provisioning_session,
   UnauthenticatedChatConnection_send,
   UnauthenticatedChatConnection_send_message,
   UnauthenticatedChatConnection_send_multi_recipient_message,
@@ -5759,6 +5850,7 @@ export {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_provisioning_public_key,
   AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
@@ -5774,6 +5866,7 @@ export {
   AuthenticatedChatConnection_reserve_username_hash,
   AuthenticatedChatConnection_send,
   AuthenticatedChatConnection_send_message,
+  AuthenticatedChatConnection_send_provisioning_message,
   AuthenticatedChatConnection_send_sync_message,
   AuthenticatedChatConnection_set_capabilities,
   AuthenticatedChatConnection_set_device_name,
@@ -6080,6 +6173,10 @@ export {
   ProvisioningChatConnection_init_listener,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
+  ProvisioningSession_close,
+  ProvisioningSession_provision_message,
+  ProvisioningSession_qr_code_contents,
+  ProvisioningV2_EncryptProvisionMessage,
   Provisioning_EncryptProvisionMessage,
   PublicKey_Deserialize,
   PublicKey_Equals,
@@ -6371,6 +6468,7 @@ export {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetProvisioningPublicKeyTests,
   TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
@@ -6441,6 +6539,7 @@ export {
   TESTING_RoundTripU32,
   TESTING_RoundTripU64,
   TESTING_RoundTripU8,
+  TESTING_SendProvisioningMessageTests,
   TESTING_ServerMessageAck_Create,
   TESTING_SetCapabilitiesTests,
   TESTING_SetDeviceNameTests,
@@ -6579,6 +6678,7 @@ export {
   UnauthenticatedChatConnection_init_listener,
   UnauthenticatedChatConnection_look_up_username_hash,
   UnauthenticatedChatConnection_look_up_username_link,
+  UnauthenticatedChatConnection_open_provisioning_session,
   UnauthenticatedChatConnection_send,
   UnauthenticatedChatConnection_send_message,
   UnauthenticatedChatConnection_send_multi_recipient_message,
@@ -6856,6 +6956,12 @@ export interface ProvisioningChatConnection {
   readonly __type: unique symbol;
 }
 export interface ProvisioningPublicKey {
+  readonly __type: unique symbol;
+}
+export interface ProvisioningPublicKeyV2 {
+  readonly __type: unique symbol;
+}
+export interface ProvisioningSession {
   readonly __type: unique symbol;
 }
 export interface PublicKey {

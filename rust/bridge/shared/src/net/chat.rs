@@ -29,6 +29,9 @@ use libsignal_bridge_types::net::chat::remote_derives::{
 use libsignal_bridge_types::net::chat::*;
 use libsignal_bridge_types::net::{ConnectionManager, TokioAsyncContext};
 use libsignal_bridge_types::protocol::StrictPreKeyId;
+use libsignal_bridge_types::provisioning::{
+    BridgeDecryptedProvisionEnvelope, ProvisioningPublicKeyV2,
+};
 use libsignal_bridge_types::support::AsType;
 use libsignal_core::curve::{PrivateKey, PublicKey};
 use libsignal_core::{Aci, DeviceId, ServiceId, ServiceIdKind};
@@ -70,6 +73,10 @@ use libsignal_net_chat::grpc::one_time_donations::{OneTimeBoostLevel, StripePaym
 use libsignal_net_chat::grpc::profiles::{
     AvatarCdnUrlValidationConfig, CdnUrl, ProfileDataHash, ProfileEtag,
 };
+use libsignal_net_chat::grpc::provisioning::{
+    GetProvisioningPublicKeyError, PROVISIONING_ADDRESS_LEN, ProvisioningQrCodeContents,
+    ProvisioningSessionExpired, ReceiveProvisionMessageError, SendProvisioningMessageError,
+};
 use libsignal_net_chat::grpc::usernames::{ConfirmUsernameError, UsernameNotAvailable};
 use libsignal_net_chat::grpc::{login_purchase, subscriptions};
 use libsignal_net_chat::stream_util::{BulkPolledStreamChunk, BulkPolledStreamTerminationReason};
@@ -77,6 +84,7 @@ use libsignal_net_chat::ws::OverWs;
 use libsignal_protocol::{
     CiphertextMessage, KyberPreKeyId, PreKeyId, SignedPreKeyId, Timestamp, kem,
 };
+use rand::TryRngCore as _;
 use uuid::Uuid;
 
 use crate::support::*;
@@ -89,6 +97,7 @@ bridge_handle_fns!(ProvisioningChatConnection, clone = false);
 bridge_handle_fns!(CopyBackupMediaStream, clone = false);
 bridge_handle_fns!(DeleteBackupMediaStream, clone = false);
 bridge_handle_fns!(CheckIdentityKeysStream, clone = false);
+bridge_handle_fns!(ProvisioningSession, clone = false);
 bridge_handle_fns!(AvatarCdnUrlValidationConfig, clone = false);
 
 #[bridge_fn(ffi = false)]
@@ -1944,4 +1953,63 @@ fn ProfilesV2_compute_etag(
         unrestricted_unidentified_access,
         &badge_ids.0,
     )
+}
+
+// Node has no `nice` converter for returning an owned handle
+#[bridge_fn(nice = true, nice_node = false)]
+fn UnauthenticatedChatConnection_open_provisioning_session(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    provisioning_type: AsType<libsignal_provisioning::ProvisioningType, u8>,
+) -> ProvisioningSession {
+    let mut rng = rand::rngs::OsRng.unwrap_err();
+    ProvisioningSession::new(
+        chat.blocking_require_grpc()
+            .open_provisioning_session(&mut rng, provisioning_type.into_inner()),
+    )
+}
+
+#[bridge_fn]
+fn ProvisioningSession_close(session: BridgeHandleRef<'_, ProvisioningSession>) {
+    session.close();
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn ProvisioningSession_qr_code_contents(
+    session: BridgeHandleRef<'_, ProvisioningSession>,
+) -> Result<ProvisioningQrCodeContents, RequestOrArgumentError<ProvisioningSessionExpired>> {
+    session.qr_code_contents().await
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn ProvisioningSession_provision_message(
+    session: BridgeHandleRef<'_, ProvisioningSession>,
+) -> Result<BridgeDecryptedProvisionEnvelope, RequestOrArgumentError<ReceiveProvisionMessageError>>
+{
+    session.provision_message().await.map(Into::into)
+}
+
+// Node has no `nice` converter for returning an owned handle
+#[bridge_io(TokioAsyncContext, nice = true, nice_node = false)]
+async fn AuthenticatedChatConnection_get_provisioning_public_key(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    address: [u8; PROVISIONING_ADDRESS_LEN],
+    expected_public_key_hash: [u8; 32],
+) -> Result<ProvisioningPublicKeyV2, RequestError<GetProvisioningPublicKeyError>> {
+    chat.require_grpc()
+        .await
+        .get_provisioning_public_key(&address, &expected_public_key_hash)
+        .await
+        .map(ProvisioningPublicKeyV2)
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_send_provisioning_message(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    address: [u8; PROVISIONING_ADDRESS_LEN],
+    envelope: Vec<u8>,
+) -> Result<(), RequestError<SendProvisioningMessageError>> {
+    chat.require_grpc()
+        .await
+        .send_provisioning_message(&address, &envelope)
+        .await
 }

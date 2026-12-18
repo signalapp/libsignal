@@ -142,6 +142,10 @@ export enum ErrorCode {
   InvalidDonationPermit,
 
   PhoneNumberMismatch,
+
+  ProvisioningAddressNotFound,
+  ProvisioningSessionExpired,
+  ProvisioningPublicKeyMismatch,
 }
 
 /** Called out as a separate type so it's not confused with a normal ServiceIdBinary. */
@@ -674,6 +678,28 @@ export type ProfileNotFound = LibSignalErrorCommon & {
 export type ProfileCantBeDecoded = LibSignalErrorCommon & {
   code: ErrorCode.ProfileCantBeDecoded;
 };
+
+/**
+ * No provisioning session is open at the given address, either because it never existed or
+ * because it has already closed.
+ */
+export type ProvisioningAddressNotFound = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningAddressNotFound;
+};
+
+/**
+ * The provisioning session closed before the primary sent a provisioning message.
+ */
+export type ProvisioningSessionExpired = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningSessionExpired;
+};
+/**
+ * The provisioning public key the server returned doesn't match the hash from the secondary's QR
+ * code, so it isn't the key the secondary generated.
+ */
+export type ProvisioningPublicKeyMismatch = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningPublicKeyMismatch;
+};
 /**
  * A receipt was already redeemed for a badge.
  *
@@ -834,4 +860,7 @@ export type LibSignalError =
   | SetProfilePaymentsForbiddenInRegion
   | InvalidDonationPermit
   | InvalidDonationSelection
-  | PhoneNumberMismatch;
+  | PhoneNumberMismatch
+  | ProvisioningAddressNotFound
+  | ProvisioningSessionExpired
+  | ProvisioningPublicKeyMismatch;

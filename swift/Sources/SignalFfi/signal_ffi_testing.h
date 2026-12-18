@@ -819,6 +819,9 @@ static_assert_64bit(alignof(SignalType_MutPointer_SignalBridgeCopyBackupMediaIte
 typedef SignalChargeFailureFfiResult* SignalType_MutPointer_SignalChargeFailureFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalChargeFailureFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalChargeFailureFfiResult) == 8);
+typedef uint8_t SignalType_FixedArray1665_uint8_t[1665];
+static_assert_64bit(sizeof(SignalType_FixedArray1665_uint8_t) == 1665);
+static_assert_64bit(alignof(SignalType_FixedArray1665_uint8_t) == 1);
 typedef SignalPairOfOwnedBufferi64 MaybeUninitOfPairOfOwnedBufferi64;
 static_assert_64bit(sizeof(MaybeUninitOfPairOfOwnedBufferi64) == 24);
 static_assert_64bit(alignof(MaybeUninitOfPairOfOwnedBufferi64) == 8);
@@ -1419,6 +1422,27 @@ typedef struct {
 } SignalGetProfileOutFfiResult;
 static_assert_64bit(sizeof(SignalGetProfileOutFfiResult) == 208);
 static_assert_64bit(alignof(SignalGetProfileOutFfiResult) == 8);
+typedef enum {
+  SignalGetProvisioningPublicKeyOutFfiResultSuccess,
+  SignalGetProvisioningPublicKeyOutFfiResultAddressNotFound,
+  SignalGetProvisioningPublicKeyOutFfiResultPublicKeyMismatch,
+  SignalGetProvisioningPublicKeyOutFfiResultUnexpected,
+} SignalGetProvisioningPublicKeyOutFfiResult_Tag;
+typedef struct {
+  SignalType_FixedArray1665_uint8_t _0;
+} SignalGetProvisioningPublicKeyOutFfiResultSignalSuccess_Body;
+typedef struct {
+  const int8_t* _0;
+} SignalGetProvisioningPublicKeyOutFfiResultSignalUnexpected_Body;
+typedef struct {
+  SignalGetProvisioningPublicKeyOutFfiResult_Tag tag;
+  union {
+    SignalGetProvisioningPublicKeyOutFfiResultSignalSuccess_Body success;
+    SignalGetProvisioningPublicKeyOutFfiResultSignalUnexpected_Body unexpected;
+  };
+} SignalGetProvisioningPublicKeyOutFfiResult;
+static_assert_64bit(sizeof(SignalGetProvisioningPublicKeyOutFfiResult) == 1680);
+static_assert_64bit(alignof(SignalGetProvisioningPublicKeyOutFfiResult) == 8);
 typedef struct {
   SignalType_FixedArray17_uint8_t aci;
   uint8_t device_id;
@@ -1687,6 +1711,22 @@ typedef struct {
 } SignalReserveUsernameHashOutFfiResult;
 static_assert_64bit(sizeof(SignalReserveUsernameHashOutFfiResult) == 36);
 static_assert_64bit(alignof(SignalReserveUsernameHashOutFfiResult) == 4);
+typedef enum {
+  SignalSendProvisioningMessageOutFfiResultSuccess,
+  SignalSendProvisioningMessageOutFfiResultAddressNotFound,
+  SignalSendProvisioningMessageOutFfiResultUnexpected,
+} SignalSendProvisioningMessageOutFfiResult_Tag;
+typedef struct {
+  const int8_t* _0;
+} SignalSendProvisioningMessageOutFfiResultSignalUnexpected_Body;
+typedef struct {
+  SignalSendProvisioningMessageOutFfiResult_Tag tag;
+  union {
+    SignalSendProvisioningMessageOutFfiResultSignalUnexpected_Body unexpected;
+  };
+} SignalSendProvisioningMessageOutFfiResult;
+static_assert_64bit(sizeof(SignalSendProvisioningMessageOutFfiResult) == 16);
+static_assert_64bit(alignof(SignalSendProvisioningMessageOutFfiResult) == 8);
 typedef struct {
   SignalOwnedBufferOfMaxAlignedDeviceCapabilityInternalFfiResult capabilities;
 } SignalSetCapabilitiesArgsFfiResult;
@@ -2333,6 +2373,22 @@ static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaI
 static_assert_64bit(offsetof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaItemFfiResult, size_bytes) == 16);
 static_assert_64bit(sizeof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaItemFfiResult) == 24);
 static_assert_64bit(alignof(SignalOwnedBufferOfMaxAlignedBridgeCopyBackupMediaItemFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray16_uint8_t first;
+  SignalType_FixedArray32_uint8_t second;
+} SignalPairOfc_uchar16c_uchar32;
+static_assert_64bit(offsetof(SignalPairOfc_uchar16c_uchar32, first) == 0);
+static_assert_64bit(offsetof(SignalPairOfc_uchar16c_uchar32, second) == 16);
+static_assert_64bit(sizeof(SignalPairOfc_uchar16c_uchar32) == 48);
+static_assert_64bit(alignof(SignalPairOfc_uchar16c_uchar32) == 1);
+typedef struct {
+  SignalType_FixedArray16_uint8_t first;
+  SignalOwnedBuffer second;
+} SignalPairOfc_uchar16OwnedBuffer;
+static_assert_64bit(offsetof(SignalPairOfc_uchar16OwnedBuffer, first) == 0);
+static_assert_64bit(offsetof(SignalPairOfc_uchar16OwnedBuffer, second) == 16);
+static_assert_64bit(sizeof(SignalPairOfc_uchar16OwnedBuffer) == 32);
+static_assert_64bit(alignof(SignalPairOfc_uchar16OwnedBuffer) == 8);
 typedef enum {
   SignalBridgeMfaVerificationCredentialFfiResultTotp,
   SignalBridgeMfaVerificationCredentialFfiResultWebAuthn,
@@ -3012,6 +3068,9 @@ SignalFfiError* signal_testing_get_profile_key_credential_tests(
 SignalFfiError* signal_testing_get_profile_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
+SignalFfiError* signal_testing_get_provisioning_public_key_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
+);
 SignalFfiError* signal_testing_get_sender_certificates_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
@@ -3253,6 +3312,9 @@ SignalFfiError* signal_testing_semaphore_destroy(
 SignalFfiError* signal_testing_semaphore_new(
   SignalMutPointerTestingSemaphore* out,
   uint32_t initial
+);
+SignalFfiError* signal_testing_send_provisioning_message_tests(
+  SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out
 );
 SignalFfiError* signal_testing_set_capabilities_tests(
   SignalOwnedBufferOfGrpcTestCaseBridgedFfi* out

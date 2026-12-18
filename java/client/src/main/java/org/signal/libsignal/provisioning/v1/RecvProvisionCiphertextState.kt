@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-package org.signal.libsignal.provisioning
+package org.signal.libsignal.provisioning.v1
 
 import org.signal.libsignal.internal.Native
 import org.signal.libsignal.internal.NativeHandleGuard

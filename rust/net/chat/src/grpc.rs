@@ -19,6 +19,7 @@ pub mod messages;
 pub mod one_time_donations;
 pub mod payments;
 pub mod profiles;
+pub mod provisioning;
 pub mod remote_configuration;
 pub mod stickers;
 pub mod subscriptions;

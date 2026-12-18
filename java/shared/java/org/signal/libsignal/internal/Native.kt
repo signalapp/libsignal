@@ -476,6 +476,14 @@ internal object Native {
   ): CompletableFuture<Object?>
 
   @JvmStatic
+  public external fun AuthenticatedChatConnection_get_provisioning_public_key(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    address: ByteArray,
+    expectedPublicKeyHash: ByteArray,
+  ): CompletableFuture<ObjectHandle>
+
+  @JvmStatic
   public external fun AuthenticatedChatConnection_get_sender_certificates(
     asyncRuntime: ObjectHandle,
     chat: SimpleOwner,
@@ -586,6 +594,14 @@ internal object Native {
     contents: Array<Object>,
     onlineOnly: Boolean,
     isUrgent: Boolean,
+  ): CompletableFuture<Void?>
+
+  @JvmStatic
+  public external fun AuthenticatedChatConnection_send_provisioning_message(
+    asyncRuntime: ObjectHandle,
+    chat: SimpleOwner,
+    address: ByteArray,
+    envelope: ByteArray,
   ): CompletableFuture<Void?>
 
   @JvmStatic
@@ -2419,6 +2435,9 @@ internal object Native {
   ): Unit
 
   @JvmStatic
+  public external fun ProvisioningPublicKeyV2_Destroy(handle: ObjectHandle): Unit
+
+  @JvmStatic
   public external fun ProvisioningPublicKey_Deserialize(pubkeyBytes: ByteArray): ObjectHandle
 
   @JvmStatic
@@ -2426,6 +2445,34 @@ internal object Native {
 
   @JvmStatic
   public external fun ProvisioningPublicKey_Serialize(key: SimpleOwner): ByteArray
+
+  @JvmStatic
+  public external fun ProvisioningSession_Destroy(handle: ObjectHandle): Unit
+
+  @JvmStatic
+  public external fun ProvisioningSession_close(session: SimpleOwner): Unit
+
+  @JvmStatic
+  public external fun ProvisioningSession_provision_message(
+    asyncRuntime: ObjectHandle,
+    session: SimpleOwner,
+  ): CompletableFuture<Object>
+
+  @JvmStatic
+  public external fun ProvisioningSession_qr_code_contents(
+    asyncRuntime: ObjectHandle,
+    session: SimpleOwner,
+  ): CompletableFuture<Object>
+
+  @JvmStatic
+  @Throws(Exception::class)
+  public external fun ProvisioningV2_EncryptProvisionMessage(
+    secondaryPublicKey: SimpleOwner,
+    psk: ByteArray,
+    provisionMessage: ByteArray,
+    provisioningType: Int,
+    linkingSecretsBlob: ByteArray?,
+  ): Object
 
   @JvmStatic
   @Throws(Exception::class)
@@ -3737,6 +3784,12 @@ internal object Native {
     uuid: UUID,
     entropy: ByteArray,
   ): CompletableFuture<Pair<String, ByteArray>?>
+
+  @JvmStatic
+  public external fun UnauthenticatedChatConnection_open_provisioning_session(
+    chat: SimpleOwner,
+    provisioningType: Int,
+  ): ObjectHandle
 
   @JvmStatic
   public external fun UnauthenticatedChatConnection_send(

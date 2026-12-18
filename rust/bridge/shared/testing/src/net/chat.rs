@@ -1023,6 +1023,31 @@ mod remote_derives {
         CredentialRejectedWithoutAppropriateServerInfo,
     }
 
+    // Test-only; boxing the key would just add noise.
+    #[expect(clippy::large_enum_variant)]
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::provisioning::test_cases::GetProvisioningPublicKeyOut
+    )]
+    #[bridge(arg = false)]
+    pub(super) enum GetProvisioningPublicKeyOut {
+        Success([u8; libsignal_provisioning::v2::PUBKEY_SIZE]),
+        AddressNotFound,
+        PublicKeyMismatch,
+        Unexpected(String),
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::provisioning::test_cases::SendProvisioningMessageOut
+    )]
+    #[bridge(arg = false)]
+    pub(super) enum SendProvisioningMessageOut {
+        Success,
+        AddressNotFound,
+        Unexpected(String),
+    }
+
     #[derive(BridgedAsValue, StructuralFrom)]
     #[structural_from(libsignal_net_chat::grpc::backups::test_cases::GetMessageBackupInfoOut)]
     #[bridge(arg = false)]
@@ -1890,6 +1915,30 @@ fn TESTING_DeleteBackupMediaTests() -> GrpcTestCases<
             .into_iter()
             .map(|case| case.map_request_grpc(|req| prost::Message::encode_to_vec(&req))),
     )
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_GetProvisioningPublicKeyTests() -> GrpcTestCases<
+    (
+        [u8; libsignal_net_chat::grpc::provisioning::PROVISIONING_ADDRESS_LEN],
+        [u8; 32],
+    ),
+    remote_derives::GetProvisioningPublicKeyOut,
+> {
+    libsignal_net_chat::grpc::provisioning::test_cases::get_provisioning_public_key_test_cases()
+        .into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_SendProvisioningMessageTests() -> GrpcTestCases<
+    (
+        [u8; libsignal_net_chat::grpc::provisioning::PROVISIONING_ADDRESS_LEN],
+        Vec<u8>,
+    ),
+    remote_derives::SendProvisioningMessageOut,
+> {
+    libsignal_net_chat::grpc::provisioning::test_cases::send_provisioning_message_test_cases()
+        .into()
 }
 
 #[bridge_fn(nice = true)]

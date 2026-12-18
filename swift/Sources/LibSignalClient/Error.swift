@@ -107,6 +107,9 @@ public enum SignalError: Error {
     case invalidDonationSelection(String)
     case invalidDonationPermit(String)
     case phoneNumberMismatch(String)
+    case provisioningAddressNotFound(String)
+    case provisioningSessionExpired(String)
+    case provisioningPublicKeyMismatch(String)
 
     case unknown(UInt32, String)
 
@@ -454,6 +457,12 @@ internal func checkError(_ error: SignalFfiErrorRef?) throws {
         throw SignalError.invalidDonationPermit(errStr)
     case SignalErrorCodePhoneNumberMismatch:
         throw SignalError.phoneNumberMismatch(errStr)
+    case SignalErrorCodeProvisioningAddressNotFound:
+        throw SignalError.provisioningAddressNotFound(errStr)
+    case SignalErrorCodeProvisioningSessionExpired:
+        throw SignalError.provisioningSessionExpired(errStr)
+    case SignalErrorCodeProvisioningPublicKeyMismatch:
+        throw SignalError.provisioningPublicKeyMismatch(errStr)
     default:
         throw SignalError.unknown(errType, errStr)
     }

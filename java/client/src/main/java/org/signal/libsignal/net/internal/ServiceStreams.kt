@@ -38,3 +38,11 @@ public class CheckIdentityKeysStream(
     Native.CheckIdentityKeysStream_Destroy(nativeHandle)
   }
 }
+
+public class ProvisioningSessionHandle(
+  handle: ObjectHandle,
+) : NativeHandleGuard.SimpleOwner(handle) {
+  override fun release(nativeHandle: ObjectHandle) {
+    Native.ProvisioningSession_Destroy(nativeHandle)
+  }
+}

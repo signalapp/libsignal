@@ -2990,6 +2990,19 @@ impl<const LABEL: u128> NiceArgConverter for AsType<ServiceIdKind, u8, LABEL> {
     }
 }
 
+#[cfg(feature = "metadata")]
+impl<const LABEL: u128> NiceArgConverter
+    for AsType<libsignal_provisioning::ProvisioningType, u8, LABEL>
+{
+    fn register_ts_arg_converter(_ctx: &mut TsMetadataContext) -> TsArgConverter {
+        TsArgConverter {
+            nice_type: "ProvisioningType".to_owned(),
+            ffi_type: "number".to_owned(),
+            converter_function: "provisioningTypeArgConverter".to_owned(),
+        }
+    }
+}
+
 impl<'a, T, P, const LABEL: u128> ResultTypeInfo<'a> for AsType<T, P, LABEL>
 where
     P: TryFrom<T, Error: Display> + ResultTypeInfo<'a>,

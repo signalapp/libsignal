@@ -1,4 +1,4 @@
-syntax = "proto2";
+syntax = "proto3";
 
 //
 // Copyright 2026 Signal Messenger, LLC.
@@ -8,6 +8,7 @@ syntax = "proto2";
 package signal.proto.provisioning;
 
 message ProvisionEnvelope {
-  optional bytes publicKey = 1;
-  optional bytes body      = 2; // Encrypted ProvisionMessage or RegistrationProvisionMessage
+  bytes publicKey = 1; // Deprecated: X25519 public keys are only used in provisioning v1
+  bytes body      = 2; // Encrypted ProvisionMessage or RegistrationProvisionMessage
+  bytes encapped_key_v2 = 3;
 }

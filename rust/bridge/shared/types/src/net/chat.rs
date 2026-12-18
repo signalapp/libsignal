@@ -58,7 +58,10 @@ use static_assertions::assert_impl_all;
 
 use crate::net::ConnectionManager;
 use crate::net::remote_config::RemoteConfigKey;
-use crate::support::{AsType, AsyncMutex, BridgeVec, BridgedError, LimitedLifetimeRef, str_as_int};
+use crate::support::{
+    AsType, AsyncMutex, BridgeVec, BridgedError, IllegalArgumentError, LimitedLifetimeRef,
+    RequestOrArgumentError, str_as_int,
+};
 use crate::*;
 
 pub type ChatConnectionInfo = ConnectionInfo;
@@ -1301,6 +1304,104 @@ bridge_as_handle!(
     jni_class = "org.signal.libsignal.net.internal.CheckIdentityKeysStream"
 );
 
+/// A provisioning session opened by the secondary. See
+/// [`libsignal_net_chat::grpc::provisioning::ProvisioningSession`].
+///
+/// The session is taken out once its provisioning message is requested, which erases its secrets
+/// even if that request is cancelled. [`Self::close`] drops it early, which also closes the stream.
+/// Any call after either fails.
+pub struct ProvisioningSession {
+    session: AsyncMutex<Option<libsignal_net_chat::grpc::provisioning::ProvisioningSession>>,
+    closed: tokio::sync::watch::Sender<bool>,
+}
+
+impl ProvisioningSession {
+    pub fn new(session: libsignal_net_chat::grpc::provisioning::ProvisioningSession) -> Self {
+        Self {
+            session: AsyncMutex::from(Some(session)),
+            closed: Default::default(),
+        }
+    }
+
+    pub async fn qr_code_contents(
+        &self,
+    ) -> Result<
+        libsignal_net_chat::grpc::provisioning::ProvisioningQrCodeContents,
+        RequestOrArgumentError<libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired>,
+    > {
+        self.unless_closed(async {
+            let mut session = self.session.lock().await;
+            let session = session.as_mut().ok_or_else(Self::already_finished)?;
+            Ok(session.qr_code_contents().await?)
+        })
+        .await
+    }
+
+    pub async fn provision_message(
+        &self,
+    ) -> Result<
+        libsignal_provisioning::v2::DecryptedProvisionEnvelope,
+        RequestOrArgumentError<
+            libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError,
+        >,
+    > {
+        self.unless_closed(async {
+            let session = {
+                let mut session = self.session.lock().await;
+                // Check before taking the session, so calling this too early doesn't end it.
+                if !session
+                    .as_ref()
+                    .ok_or_else(Self::already_finished)?
+                    .has_qr_code_contents()
+                {
+                    return Err(IllegalArgumentError::new(
+                        "provision_message called before qr_code_contents",
+                    )
+                    .into());
+                }
+                session.take().expect("checked above")
+            };
+            Ok(session.provision_message().await?)
+        })
+        .await
+    }
+
+    /// Drops the session, which closes its stream and erases its secrets. Any pending call returns
+    /// an error.
+    pub fn close(&self) {
+        // First tell any pending calls to stop, which releases the lock if one holds it.
+        _ = self.closed.send_replace(true);
+        // Then drop the session, if a pending provision_message call hasn't already taken it.
+        _ = self.session.blocking_lock().take();
+    }
+
+    /// Runs `operation`, unless the session is closed first.
+    async fn unless_closed<T, E>(
+        &self,
+        operation: impl Future<Output = Result<T, RequestOrArgumentError<E>>>,
+    ) -> Result<T, RequestOrArgumentError<E>> {
+        let mut closed = self.closed.subscribe();
+        // The "biased" isn't necessary for correctness, but it's simpler to reason about.
+        tokio::select! { biased;
+            // Closing isn't a bug in the client or server, so report it like a deadline that
+            // passed right away.
+            _ = closed.wait_for(|closed| *closed) => Err(RequestError::Timeout.into()),
+            result = operation => result,
+        }
+    }
+
+    /// The error for a call made after the session's provisioning message was already requested.
+    fn already_finished<E>() -> RequestOrArgumentError<E> {
+        IllegalArgumentError::new("provisioning session already finished").into()
+    }
+}
+
+bridge_as_handle!(
+    ProvisioningSession,
+    swift_type = "ProvisioningSessionHandle",
+    jni_class = "org.signal.libsignal.net.internal.ProvisioningSessionHandle",
+);
+
 #[derive(PartialEq, Eq, derive_more::Deref, derive_more::From, derive_more::Into)]
 pub struct ReceiptLevelHashMap<T>(HashMap<::zkgroup::ReceiptLevel, T>);
 
@@ -1330,6 +1431,20 @@ pub mod remote_derives {
 
     use super::*;
     use crate::support::{U31, U53};
+
+    #[derive(BridgedAsValue)]
+    #[bridge(
+        arg = false,
+        remote = libsignal_net_chat::grpc::provisioning::ProvisioningQrCodeContents,
+        ffi_nice_type = "ProvisioningV2.ProvisioningQrCodeContents",
+        jni_nice_type = "org.signal.libsignal.provisioning.v2.ProvisioningQrCodeContents",
+    )]
+    #[allow(unused)]
+    struct ProvisioningQrCodeContents {
+        address: [u8; libsignal_net_chat::grpc::provisioning::PROVISIONING_ADDRESS_LEN],
+        public_key_hash: [u8; 32],
+        psk: [u8; 32],
+    }
 
     #[derive(BridgedAsValue)]
     #[bridge(
@@ -2349,6 +2464,153 @@ mod test {
             kind: MfaKeyKind::Unknown,
         });
         assert_eq!(bridged.kind, BridgeMfaKeyKind::Unknown);
+    }
+
+    /// A gRPC service that reports when a request arrives, never responds, and reports when the
+    /// pending response is dropped.
+    #[derive(Clone)]
+    struct NeverRespondingService {
+        requested: tokio::sync::mpsc::UnboundedSender<()>,
+        dropped: tokio::sync::mpsc::UnboundedSender<()>,
+    }
+
+    struct SendOnDrop(tokio::sync::mpsc::UnboundedSender<()>);
+
+    impl Drop for SendOnDrop {
+        fn drop(&mut self) {
+            _ = self.0.send(());
+        }
+    }
+
+    impl tower_service::Service<http::Request<tonic::body::Body>> for NeverRespondingService {
+        type Response = http::Response<http_body_util::Empty<bytes::Bytes>>;
+        type Error = std::convert::Infallible;
+        type Future = std::pin::Pin<
+            Box<dyn Future<Output = Result<Self::Response, Self::Error>> + Send + 'static>,
+        >;
+
+        fn poll_ready(
+            &mut self,
+            _cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<Result<(), Self::Error>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+
+        fn call(&mut self, _request: http::Request<tonic::body::Body>) -> Self::Future {
+            _ = self.requested.send(());
+            let dropped = SendOnDrop(self.dropped.clone());
+            Box::pin(async move {
+                let _dropped = dropped;
+                std::future::pending().await
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn provisioning_session_close_with_call_in_flight() {
+        let (requested_tx, mut requested_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (dropped_tx, mut dropped_rx) = tokio::sync::mpsc::unbounded_channel();
+        let session = Arc::new(ProvisioningSession::new(
+            libsignal_net_chat::api::Unauth(NeverRespondingService {
+                requested: requested_tx,
+                dropped: dropped_tx,
+            })
+            .open_provisioning_session(
+                &mut rand::rng(),
+                libsignal_provisioning::ProvisioningType::Link,
+            ),
+        ));
+
+        let qr_code_contents_task = tokio::task::spawn({
+            let session = session.clone();
+            async move { session.qr_code_contents().await }
+        });
+        // Wait until the session has sent its request, so the call holds the lock.
+        requested_rx.recv().await.expect("request sent");
+
+        // Close from an "app" thread, the way a bridge_fn would be called.
+        let (close_done_tx, close_done_rx) = tokio::sync::oneshot::channel();
+        std::thread::spawn({
+            let session = session.clone();
+            move || {
+                session.close();
+                _ = close_done_tx.send(());
+            }
+        });
+        () = tokio::time::timeout(Duration::from_secs(1), close_done_rx)
+            .await
+            .expect("close() should return promptly even with a call in flight")
+            .expect("should have been explicitly signalled");
+
+        let result = tokio::time::timeout(Duration::from_secs(1), qr_code_contents_task)
+            .await
+            .expect("in-flight call should resolve once closed")
+            .expect("should not have panicked");
+        assert_matches!(
+            result,
+            Err(RequestOrArgumentError::Request(RequestError::Timeout))
+        );
+
+        // Closing dropped the session, and with it the server stream.
+        () = tokio::time::timeout(Duration::from_secs(1), dropped_rx.recv())
+            .await
+            .expect("stream should be dropped promptly")
+            .expect("should have been explicitly signalled");
+
+        // Later calls fail too.
+        assert_matches!(
+            session.qr_code_contents().await,
+            Err(RequestOrArgumentError::Request(RequestError::Timeout))
+        );
+        assert_matches!(
+            session.provision_message().await,
+            Err(RequestOrArgumentError::Request(RequestError::Timeout))
+        );
+    }
+
+    /// A session that never receives anything from the server.
+    fn never_responding_provisioning_session() -> ProvisioningSession {
+        let (requested_tx, _) = tokio::sync::mpsc::unbounded_channel();
+        let (dropped_tx, _) = tokio::sync::mpsc::unbounded_channel();
+        ProvisioningSession::new(
+            libsignal_net_chat::api::Unauth(NeverRespondingService {
+                requested: requested_tx,
+                dropped: dropped_tx,
+            })
+            .open_provisioning_session(
+                &mut rand::rng(),
+                libsignal_provisioning::ProvisioningType::Link,
+            ),
+        )
+    }
+
+    #[tokio::test]
+    async fn provisioning_session_provision_message_before_qr_code_contents() {
+        let session = never_responding_provisioning_session();
+        assert_matches!(
+            session.provision_message().await,
+            Err(RequestOrArgumentError::Argument(IllegalArgumentError(message)))
+                if message == "provision_message called before qr_code_contents"
+        );
+        // Calling too early doesn't end the session.
+        assert!(session.session.lock().await.is_some());
+    }
+
+    #[tokio::test]
+    async fn provisioning_session_already_finished() {
+        let session = never_responding_provisioning_session();
+        // As if provision_message had already taken the session.
+        *session.session.lock().await = None;
+        assert_matches!(
+            session.qr_code_contents().await,
+            Err(RequestOrArgumentError::Argument(IllegalArgumentError(message)))
+                if message == "provisioning session already finished"
+        );
+        assert_matches!(
+            session.provision_message().await,
+            Err(RequestOrArgumentError::Argument(IllegalArgumentError(message)))
+                if message == "provisioning session already finished"
+        );
     }
 
     #[tokio::test]

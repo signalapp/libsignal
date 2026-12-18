@@ -2984,6 +2984,21 @@ impl<const LABEL: u128> NiceArgConverter for AsType<ServiceIdKind, u8, LABEL> {
     }
 }
 
+#[cfg(feature = "metadata")]
+impl<const LABEL: u128> NiceArgConverter
+    for AsType<libsignal_provisioning::ProvisioningType, u8, LABEL>
+{
+    fn register_kt_arg_converter(_ctx: &mut KtMetadataContext) -> KtArgConverter {
+        KtArgConverter {
+            nice_type: "org.signal.libsignal.provisioning.ProvisioningType".to_owned(),
+            ffi_type: "Int".to_owned(),
+            ffi_field_type_erased: ffi_field_type_erased::<Self>(),
+            converter_function: "(org.signal.libsignal.provisioning.ProvisioningType::ordinal)"
+                .to_owned(),
+        }
+    }
+}
+
 impl<'a, T, P, const LABEL: u128> ResultTypeInfo<'a> for AsType<T, P, LABEL>
 where
     P: TryFrom<T, Error: Display> + ResultTypeInfo<'a>,

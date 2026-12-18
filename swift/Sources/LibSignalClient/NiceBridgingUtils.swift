@@ -863,6 +863,23 @@ internal enum ServiceIdKindConverter: NiceArgConverter {
     }
 }
 
+internal enum ProvisioningTypeConverter: NiceArgConverter {
+    typealias NiceArg = ProvisioningType
+    typealias FfiArg = UInt8
+    typealias KeepAlive = Never
+
+    static func convertArg(_ arg: ProvisioningType) -> (UInt8, Never?) {
+        (arg.rawValue, nil)
+    }
+
+    static func convertArgBorrowed<Result>(
+        _ arg: ProvisioningType,
+        _ thunk: (UInt8) throws -> Result
+    ) rethrows -> Result {
+        try thunk(arg.rawValue)
+    }
+}
+
 internal enum DeviceSpecifierConverter: NiceArgConverter {
     typealias NiceArg = DeviceSpecifier
     typealias FfiArg = Int32

@@ -57,7 +57,9 @@ import type {
   ReturnFfiBridgeCopyBackupMediaItem,
   ReturnFfiBridgeCopyBackupMediaOutcome,
   ReturnFfiBridgeCopyBackupMediaResult,
+  ReturnFfiBridgeDecryptedProvisionEnvelope,
   ReturnFfiBridgeDeleteBackupMediaItem,
+  ReturnFfiBridgeEncryptedProvisionMessage,
   ReturnFfiBridgeMediaBackupInfo,
   ReturnFfiBridgeMessageBackupInfo,
   ReturnFfiBridgeMfaKeyKind,
@@ -114,6 +116,7 @@ import type {
   ReturnFfiGetProfileKeyCredentialArgs,
   ReturnFfiGetProfileKeyCredentialOut,
   ReturnFfiGetProfileOut,
+  ReturnFfiGetProvisioningPublicKeyOut,
   ReturnFfiGetSenderCertificatesArgs,
   ReturnFfiGetSenderCertificatesOut,
   ReturnFfiGetStickerUploadFormsOut,
@@ -145,6 +148,7 @@ import type {
   ReturnFfiProfileFieldWithMaxLength,
   ReturnFfiProfileKeyCredentialRequestError,
   ReturnFfiProfileValidationErrorInternal,
+  ReturnFfiProvisioningQrCodeContents,
   ReturnFfiPurchaseProductConfiguration,
   ReturnFfiReceiptCredentialError,
   ReturnFfiRedeemBackupReceiptOut,
@@ -158,6 +162,7 @@ import type {
   ReturnFfiReserveUsernameHashArgs,
   ReturnFfiReserveUsernameHashOut,
   ReturnFfiS3UploadFormInternal,
+  ReturnFfiSendProvisioningMessageOut,
   ReturnFfiSenderCertificatesInternal,
   ReturnFfiServerPublicParamsSerialized,
   ReturnFfiSetCapabilitiesArgs,
@@ -204,6 +209,7 @@ import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
 import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
+import type { ProvisioningType } from './ProvisioningV2.js';
 import {
   DeviceId,
   Timestamp,
@@ -215,6 +221,7 @@ import {
   identity,
   identityKeyOutcomeConverter,
   preKeysReturnConverter,
+  provisioningTypeArgConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
   liftNull,
@@ -356,9 +363,19 @@ export type BridgeCopyBackupMediaResult =
   | 'wrongSourceLength'
   | 'outOfSpace';
 
+export type BridgeDecryptedProvisionEnvelope = {
+  provisionMessage: Bytes;
+  linkingSecretsBlob: Bytes;
+};
+
 export type BridgeDeleteBackupMediaItem = {
   mediaId: Bytes;
   cdn: number;
+};
+
+export type BridgeEncryptedProvisionMessage = {
+  envelope: Bytes;
+  linkingSecretsBlob: Bytes;
 };
 
 export type BridgeMediaBackupInfo = {
@@ -750,6 +767,16 @@ export type GetProfileOut =
       failure: AuthGetProfileError;
     };
 
+export type GetProvisioningPublicKeyOut =
+  | {
+      success: Bytes;
+    }
+  | 'addressNotFound'
+  | 'publicKeyMismatch'
+  | {
+      unexpected: string;
+    };
+
 export type GetSenderCertificatesArgs = {
   aci: Aci;
   deviceId: DeviceId;
@@ -961,6 +988,12 @@ export type ProfileValidationErrorInternal =
     }
   | 'avatarUrlInvalid';
 
+export type ProvisioningQrCodeContents = {
+  address: Bytes;
+  publicKeyHash: Bytes;
+  psk: Bytes;
+};
+
 export type PurchaseProductConfiguration = {
   currencies: Map<string, CurrencyConfiguration>;
   badgeLevels: Map<bigint, BadgeLevelConfiguration>;
@@ -1033,6 +1066,13 @@ export type S3UploadFormInternal = {
   policy: string;
   signature: string;
 };
+
+export type SendProvisioningMessageOut =
+  | 'success'
+  | 'addressNotFound'
+  | {
+      unexpected: string;
+    };
 
 export type SenderCertificatesInternal = {
   withE164: ProtocolTypes.SenderCertificate | null;
@@ -1520,12 +1560,30 @@ export function returnConverterBridgeCopyBackupMediaResult(
   }
 }
 
+export function returnConverterBridgeDecryptedProvisionEnvelope(
+  ffiInput: Native.ReturnFfiBridgeDecryptedProvisionEnvelope
+): BridgeDecryptedProvisionEnvelope {
+  return {
+    provisionMessage: identity(ffiInput.provision_message),
+    linkingSecretsBlob: identity(ffiInput.linking_secrets_blob),
+  };
+}
+
 export function returnConverterBridgeDeleteBackupMediaItem(
   ffiInput: Native.ReturnFfiBridgeDeleteBackupMediaItem
 ): BridgeDeleteBackupMediaItem {
   return {
     mediaId: identity(ffiInput.media_id),
     cdn: identity(ffiInput.cdn),
+  };
+}
+
+export function returnConverterBridgeEncryptedProvisionMessage(
+  ffiInput: Native.ReturnFfiBridgeEncryptedProvisionMessage
+): BridgeEncryptedProvisionMessage {
+  return {
+    envelope: identity(ffiInput.envelope),
+    linkingSecretsBlob: identity(ffiInput.linking_secrets_blob),
   };
 }
 
@@ -2465,6 +2523,30 @@ export function returnConverterGetProfileOut(
   }
 }
 
+export function returnConverterGetProvisioningPublicKeyOut(
+  ffiInput: Native.ReturnFfiGetProvisioningPublicKeyOut
+): GetProvisioningPublicKeyOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: identity(ffiInput._0),
+      };
+    case 1:
+      return 'addressNotFound';
+    case 2:
+      return 'publicKeyMismatch';
+    case 3:
+      return {
+        unexpected: identity(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetProvisioningPublicKeyOut'
+      );
+  }
+}
+
 export function returnConverterGetSenderCertificatesArgs(
   ffiInput: Native.ReturnFfiGetSenderCertificatesArgs
 ): GetSenderCertificatesArgs {
@@ -2972,6 +3054,16 @@ export function returnConverterProfileValidationErrorInternal(
   }
 }
 
+export function returnConverterProvisioningQrCodeContents(
+  ffiInput: Native.ReturnFfiProvisioningQrCodeContents
+): ProvisioningQrCodeContents {
+  return {
+    address: identity(ffiInput.address),
+    publicKeyHash: identity(ffiInput.public_key_hash),
+    psk: identity(ffiInput.psk),
+  };
+}
+
 export function returnConverterPurchaseProductConfiguration(
   ffiInput: Native.ReturnFfiPurchaseProductConfiguration
 ): PurchaseProductConfiguration {
@@ -3161,6 +3253,26 @@ export function returnConverterS3UploadFormInternal(
     policy: identity(ffiInput.policy),
     signature: identity(ffiInput.signature),
   };
+}
+
+export function returnConverterSendProvisioningMessageOut(
+  ffiInput: Native.ReturnFfiSendProvisioningMessageOut
+): SendProvisioningMessageOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'success';
+    case 1:
+      return 'addressNotFound';
+    case 2:
+      return {
+        unexpected: identity(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for SendProvisioningMessageOut'
+      );
+  }
 }
 
 export function returnConverterSenderCertificatesInternal(
@@ -4939,6 +5051,31 @@ export async function AuthenticatedChatConnection_reserve_username_hash({
     )
   );
 }
+export async function AuthenticatedChatConnection_send_provisioning_message({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  address: address,
+  envelope: envelope,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  address: Bytes;
+  envelope: Bytes;
+}): Promise<void> {
+  return identity(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_send_provisioning_message(
+        asyncContext,
+        identity(chat),
+        identity(address),
+        identity(envelope)
+      )
+    )
+  );
+}
 export async function AuthenticatedChatConnection_set_capabilities({
   asyncContext,
   abortSignal,
@@ -5439,6 +5576,68 @@ export function ProvisioningPublicKey_Serialize({
 }): Bytes {
   return identity(Native.ProvisioningPublicKey_Serialize(identity(key)));
 }
+export async function ProvisioningSession_provision_message({
+  asyncContext,
+  abortSignal,
+  session: session,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  session: Native.Wrapper<Native.ProvisioningSession>;
+}): Promise<BridgeDecryptedProvisionEnvelope> {
+  return returnConverterBridgeDecryptedProvisionEnvelope(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.ProvisioningSession_provision_message(
+        asyncContext,
+        identity(session)
+      )
+    )
+  );
+}
+export async function ProvisioningSession_qr_code_contents({
+  asyncContext,
+  abortSignal,
+  session: session,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  session: Native.Wrapper<Native.ProvisioningSession>;
+}): Promise<ProvisioningQrCodeContents> {
+  return returnConverterProvisioningQrCodeContents(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.ProvisioningSession_qr_code_contents(
+        asyncContext,
+        identity(session)
+      )
+    )
+  );
+}
+
+export function ProvisioningV2_EncryptProvisionMessage({
+  secondaryPublicKey: secondary_public_key,
+  psk: psk,
+  provisionMessage: provision_message,
+  provisioningType: provisioning_type,
+  linkingSecretsBlob: linking_secrets_blob,
+}: {
+  secondaryPublicKey: Native.Wrapper<Native.ProvisioningPublicKeyV2>;
+  psk: Bytes;
+  provisionMessage: Bytes;
+  provisioningType: ProvisioningType;
+  linkingSecretsBlob: Bytes | null;
+}): BridgeEncryptedProvisionMessage {
+  return returnConverterBridgeEncryptedProvisionMessage(
+    Native.ProvisioningV2_EncryptProvisionMessage(
+      identity(secondary_public_key),
+      identity(psk),
+      identity(provision_message),
+      provisioningTypeArgConverter(provisioning_type),
+      liftNull(identity)(linking_secrets_blob)
+    )
+  );
+}
 
 export function Provisioning_EncryptProvisionMessage({
   secondaryPublicKey: secondary_public_key,
@@ -5911,6 +6110,15 @@ export function TESTING_GetProfileTests(): Array<
   )(Native.TESTING_GetProfileTests());
 }
 
+export function TESTING_GetProvisioningPublicKeyTests(): Array<
+  GrpcTestCase<[Bytes, Bytes], GetProvisioningPublicKeyOut>
+> {
+  return grpcTestCaseConverter(
+    ([a, b]: [Bytes, Bytes]): [Bytes, Bytes] => [identity(a), identity(b)],
+    returnConverterGetProvisioningPublicKeyOut
+  )(Native.TESTING_GetProvisioningPublicKeyTests());
+}
+
 export function TESTING_GetSenderCertificatesTests(): Array<
   GrpcTestCase<GetSenderCertificatesArgs, GetSenderCertificatesOut>
 > {
@@ -6267,6 +6475,15 @@ export function TESTING_ReturnSomeIoError({
   return liftNull(identity)(
     Native.TESTING_ReturnSomeIoError(identity(present))
   );
+}
+
+export function TESTING_SendProvisioningMessageTests(): Array<
+  GrpcTestCase<[Bytes, Bytes], SendProvisioningMessageOut>
+> {
+  return grpcTestCaseConverter(
+    ([a, b]: [Bytes, Bytes]): [Bytes, Bytes] => [identity(a), identity(b)],
+    returnConverterSendProvisioningMessageOut
+  )(Native.TESTING_SendProvisioningMessageTests());
 }
 
 export function TESTING_SetCapabilitiesTests(): Array<

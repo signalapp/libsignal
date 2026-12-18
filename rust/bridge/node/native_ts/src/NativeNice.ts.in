@@ -31,6 +31,7 @@ import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
 import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
+import type { ProvisioningType } from './ProvisioningV2.js';
 import {
   DeviceId,
   Timestamp,
@@ -42,6 +43,7 @@ import {
   identity,
   identityKeyOutcomeConverter,
   preKeysReturnConverter,
+  provisioningTypeArgConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
   liftNull,

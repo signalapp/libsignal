@@ -364,6 +364,20 @@ public sealed class GetProfileOut {
   ) : GetProfileOut()
 }
 
+public sealed class GetProvisioningPublicKeyOut {
+  public data class Success(
+    public val _0: ByteArray,
+  ) : GetProvisioningPublicKeyOut()
+
+  public data object AddressNotFound : GetProvisioningPublicKeyOut()
+
+  public data object PublicKeyMismatch : GetProvisioningPublicKeyOut()
+
+  public data class Unexpected(
+    public val _0: String,
+  ) : GetProvisioningPublicKeyOut()
+}
+
 public data class GetSenderCertificatesArgs(
   public val aci: org.signal.libsignal.protocol.ServiceId.Aci,
   public val deviceId: org.signal.libsignal.protocol.DeviceId,
@@ -616,6 +630,16 @@ public sealed class ReserveUsernameHashOut {
   ) : ReserveUsernameHashOut()
 
   public data object UsernameNotAvailable : ReserveUsernameHashOut()
+}
+
+public sealed class SendProvisioningMessageOut {
+  public data object Success : SendProvisioningMessageOut()
+
+  public data object AddressNotFound : SendProvisioningMessageOut()
+
+  public data class Unexpected(
+    public val _0: String,
+  ) : SendProvisioningMessageOut()
 }
 
 public data class ServerPublicParamsSerialized(
@@ -1966,6 +1990,42 @@ public object GetProfileOut_Failure_ReturnConverter {
     )
 }
 
+public object GetProvisioningPublicKeyOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetProvisioningPublicKeyOut.Success(
+      _0 =
+        identity(_0 as ByteArray),
+    )
+}
+
+public object GetProvisioningPublicKeyOut_AddressNotFound_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetProvisioningPublicKeyOut.AddressNotFound
+}
+
+public object GetProvisioningPublicKeyOut_PublicKeyMismatch_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetProvisioningPublicKeyOut.PublicKeyMismatch
+}
+
+public object GetProvisioningPublicKeyOut_Unexpected_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetProvisioningPublicKeyOut.Unexpected(
+      _0 =
+        identity(_0 as String),
+    )
+}
+
 public object GetSenderCertificatesArgs_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2646,6 +2706,31 @@ public object ReserveUsernameHashOut_UsernameNotAvailable_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = ReserveUsernameHashOut.UsernameNotAvailable
+}
+
+public object SendProvisioningMessageOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = SendProvisioningMessageOut.Success
+}
+
+public object SendProvisioningMessageOut_AddressNotFound_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = SendProvisioningMessageOut.AddressNotFound
+}
+
+public object SendProvisioningMessageOut_Unexpected_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    SendProvisioningMessageOut.Unexpected(
+      _0 =
+        identity(_0 as String),
+    )
 }
 
 public object ServerPublicParamsSerialized_ReturnConverter {
@@ -4072,6 +4157,20 @@ public object NativeTestingNice {
       }, { downcastFromObject<org.signal.libsignal.internal.GetProfileOut>(it) })(ffiOut)
   }
 
+  public fun TESTING_GetProvisioningPublicKeyTests(): List<org.signal.libsignal.net.GrpcTestCase<Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.GetProvisioningPublicKeyOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetProvisioningPublicKeyTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Pair<ByteArray, ByteArray>, Object, Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.GetProvisioningPublicKeyOut>({
+        mapPair<ByteArray, ByteArray, ByteArray, ByteArray>({
+          identity(it)
+        }, {
+          identity(it)
+        })(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetProvisioningPublicKeyOut>(it) })(ffiOut)
+  }
+
   public fun TESTING_GetSenderCertificatesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.GetSenderCertificatesArgs, org.signal.libsignal.internal.GetSenderCertificatesOut>> {
     val ffiOut =
       NativeTesting.TESTING_GetSenderCertificatesTests()
@@ -4394,6 +4493,20 @@ public object NativeTestingNice {
       )
 
     return ({ x: Throwable? -> x?.let { identity(it) } })(ffiOut)
+  }
+
+  public fun TESTING_SendProvisioningMessageTests(): List<org.signal.libsignal.net.GrpcTestCase<Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.SendProvisioningMessageOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_SendProvisioningMessageTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Pair<ByteArray, ByteArray>, Object, Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.SendProvisioningMessageOut>({
+        mapPair<ByteArray, ByteArray, ByteArray, ByteArray>({
+          identity(it)
+        }, {
+          identity(it)
+        })(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.SendProvisioningMessageOut>(it) })(ffiOut)
   }
 
   public fun TESTING_SetCapabilitiesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.SetCapabilitiesArgs, Void?>> {

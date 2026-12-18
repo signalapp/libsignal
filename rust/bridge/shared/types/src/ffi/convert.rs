@@ -1912,6 +1912,18 @@ impl<const LABEL: u128> NiceArgConverter for AsType<ServiceIdKind, u8, LABEL> {
     }
 }
 
+#[cfg(feature = "metadata")]
+impl<const LABEL: u128> NiceArgConverter
+    for AsType<libsignal_provisioning::ProvisioningType, u8, LABEL>
+{
+    fn register_swift_arg_converter(_ctx: &mut SwiftMetadataContext) -> SwiftArgConverter {
+        SwiftArgConverter {
+            nice_type: "ProvisioningType".to_owned(),
+            converter_type: "ProvisioningTypeConverter".to_owned(),
+        }
+    }
+}
+
 impl<T, P, const LABEL: u128> ResultTypeInfo for AsType<T, P, LABEL>
 where
     P: TryFrom<T, Error: Display> + ResultTypeInfo,

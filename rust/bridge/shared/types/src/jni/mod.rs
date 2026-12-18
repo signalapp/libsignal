@@ -728,7 +728,19 @@ impl MessageOnlyExceptionJniError for SignalCryptoError {
 
 impl MessageOnlyExceptionJniError for libsignal_provisioning::ProvisioningError {
     fn exception_class(&self) -> ClassName<'static> {
-        ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+        match self {
+            Self::InvalidProtobuf
+            | Self::MalformedPubkey
+            | Self::MalformedBody
+            | Self::InvalidBodyVer(_)
+            | Self::NonContributoryKey
+            | Self::InvalidPubkeyVer(_)
+            | Self::InvalidMac
+            | Self::InvalidPadding
+            | Self::InvalidHpkeSealedMessage => {
+                ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+            }
+        }
     }
 }
 
@@ -1406,6 +1418,56 @@ impl JniError for libsignal_net_chat::api::messages::MultiRecipientSendFailure {
 impl MessageOnlyExceptionJniError for DeviceIdNotFoundInAccount {
     fn exception_class(&self) -> ClassName<'static> {
         ClassName("org.signal.libsignal.net.DeviceIdNotFoundException")
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::GetProvisioningPublicKeyError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::AddressNotFound => {
+                ClassName("org.signal.libsignal.net.ProvisioningAddressNotFoundException")
+            }
+            Self::PublicKeyMismatch => {
+                ClassName("org.signal.libsignal.net.ProvisioningPublicKeyMismatchException")
+            }
+        }
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::SendProvisioningMessageError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::AddressNotFound => {
+                ClassName("org.signal.libsignal.net.ProvisioningAddressNotFoundException")
+            }
+        }
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.ProvisioningSessionExpiredException")
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::SessionExpired => {
+                ClassName("org.signal.libsignal.net.ProvisioningSessionExpiredException")
+            }
+            Self::InvalidEnvelope => {
+                ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+            }
+        }
     }
 }
 

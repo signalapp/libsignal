@@ -43,6 +43,7 @@ export * from './net/chat/AuthKeysService.js';
 export * from './net/chat/AuthMessagesService.js';
 export * from './net/chat/AuthPaymentsService.js';
 export * from './net/chat/AuthProfilesService.js';
+export * from './net/chat/AuthProvisioningService.js';
 export * from './net/chat/AuthRemoteConfigurationService.js';
 export * from './net/chat/AuthStickersService.js';
 export * from './net/chat/AuthUsernamesService.js';
@@ -56,6 +57,7 @@ export * from './net/chat/UnauthLoginPurchaseService.js';
 export * from './net/chat/UnauthMessagesService.js';
 export * from './net/chat/UnauthOneTimeDonationsService.js';
 export * from './net/chat/UnauthProfilesService.js';
+export * from './net/chat/UnauthProvisioningService.js';
 export * from './net/chat/UnauthSubscriptionsService.js';
 export * from './net/chat/UnauthUsernamesService.js';
 

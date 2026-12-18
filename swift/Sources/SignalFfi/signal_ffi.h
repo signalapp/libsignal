@@ -461,6 +461,19 @@ static_assert_64bit(alignof(SignalMutPointerRegistrationService) == 8);
 typedef const SignalMutPointerRegistrationService* SignalType_ConstPointer_SignalMutPointerRegistrationService;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalMutPointerRegistrationService) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalMutPointerRegistrationService) == 8);
+typedef struct SignalProvisioningPublicKeyV2 SignalProvisioningPublicKeyV2;
+typedef SignalProvisioningPublicKeyV2* SignalType_MutPointer_SignalProvisioningPublicKeyV2;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalProvisioningPublicKeyV2) == 8);
+typedef struct {
+  SignalProvisioningPublicKeyV2* raw;
+} SignalMutPointerProvisioningPublicKeyV2;
+static_assert_64bit(offsetof(SignalMutPointerProvisioningPublicKeyV2, raw) == 0);
+static_assert_64bit(sizeof(SignalMutPointerProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalMutPointerProvisioningPublicKeyV2) == 8);
+typedef const SignalMutPointerProvisioningPublicKeyV2* SignalType_ConstPointer_SignalMutPointerProvisioningPublicKeyV2;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalMutPointerProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalMutPointerProvisioningPublicKeyV2) == 8);
 typedef struct SignalBackupRestoreResponse SignalBackupRestoreResponse;
 typedef SignalBackupRestoreResponse* SignalType_MutPointer_SignalBackupRestoreResponse;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalBackupRestoreResponse) == 8);
@@ -1413,6 +1426,10 @@ static_assert_64bit(alignof(SignalType_ConstPointer_SignalHttpRequest) == 8);
 typedef const SignalProvisioningChatConnection* SignalType_ConstPointer_SignalProvisioningChatConnection;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningChatConnection) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningChatConnection) == 8);
+typedef struct SignalProvisioningSession SignalProvisioningSession;
+typedef const SignalProvisioningSession* SignalType_ConstPointer_SignalProvisioningSession;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningSession) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningSession) == 8);
 typedef const SignalServerMessageAck* SignalType_ConstPointer_SignalServerMessageAck;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalServerMessageAck) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalServerMessageAck) == 8);
@@ -1635,6 +1652,19 @@ static_assert_64bit(alignof(SignalListMediaResponseFfiResult) == 8);
 typedef const SignalListMediaResponseFfiResult* SignalType_ConstPointer_SignalListMediaResponseFfiResult;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalListMediaResponseFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalListMediaResponseFfiResult) == 8);
+typedef struct {
+  SignalType_FixedArray16_uint8_t address;
+  SignalType_FixedArray32_uint8_t public_key_hash;
+  SignalType_FixedArray32_uint8_t psk;
+} SignalProvisioningQrCodeContentsFfiResult;
+static_assert_64bit(offsetof(SignalProvisioningQrCodeContentsFfiResult, address) == 0);
+static_assert_64bit(offsetof(SignalProvisioningQrCodeContentsFfiResult, public_key_hash) == 16);
+static_assert_64bit(offsetof(SignalProvisioningQrCodeContentsFfiResult, psk) == 48);
+static_assert_64bit(sizeof(SignalProvisioningQrCodeContentsFfiResult) == 80);
+static_assert_64bit(alignof(SignalProvisioningQrCodeContentsFfiResult) == 1);
+typedef const SignalProvisioningQrCodeContentsFfiResult* SignalType_ConstPointer_SignalProvisioningQrCodeContentsFfiResult;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningQrCodeContentsFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningQrCodeContentsFfiResult) == 8);
 typedef uint64_t* SignalType_MutPointer_uint64_t;
 static_assert_64bit(sizeof(SignalType_MutPointer_uint64_t) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_uint64_t) == 8);
@@ -2181,10 +2211,24 @@ static_assert_64bit(alignof(SignalFfiSignedPreKeyStoreStruct) == 8);
 typedef const SignalFfiSignedPreKeyStoreStruct* SignalType_ConstPointer_SignalFfiSignedPreKeyStoreStruct;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalFfiSignedPreKeyStoreStruct) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalFfiSignedPreKeyStoreStruct) == 8);
+typedef struct {
+  SignalOwnedBuffer provision_message;
+  SignalOwnedBuffer linking_secrets_blob;
+} SignalBridgeDecryptedProvisionEnvelopeFfiResult;
+static_assert_64bit(offsetof(SignalBridgeDecryptedProvisionEnvelopeFfiResult, provision_message) == 0);
+static_assert_64bit(offsetof(SignalBridgeDecryptedProvisionEnvelopeFfiResult, linking_secrets_blob) == 16);
+static_assert_64bit(sizeof(SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 32);
+static_assert_64bit(alignof(SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
+typedef const SignalBridgeDecryptedProvisionEnvelopeFfiResult* SignalType_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
 typedef struct SignalProvisioningPublicKey SignalProvisioningPublicKey;
 typedef const SignalProvisioningPublicKey* SignalType_ConstPointer_SignalProvisioningPublicKey;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningPublicKey) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningPublicKey) == 8);
+typedef const SignalProvisioningPublicKeyV2* SignalType_ConstPointer_SignalProvisioningPublicKeyV2;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningPublicKeyV2) == 8);
 typedef struct SignalSgxClientState SignalSgxClientState;
 typedef const SignalSgxClientState* SignalType_ConstPointer_SignalSgxClientState;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalSgxClientState) == 8);
@@ -2593,6 +2637,18 @@ static_assert_64bit(alignof(SignalMutPointerHttpRequest) == 8);
 typedef SignalMutPointerHttpRequest* SignalType_MutPointer_SignalMutPointerHttpRequest;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerHttpRequest) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerHttpRequest) == 8);
+typedef SignalProvisioningSession* SignalType_MutPointer_SignalProvisioningSession;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalProvisioningSession) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalProvisioningSession) == 8);
+typedef struct {
+  SignalProvisioningSession* raw;
+} SignalMutPointerProvisioningSession;
+static_assert_64bit(offsetof(SignalMutPointerProvisioningSession, raw) == 0);
+static_assert_64bit(sizeof(SignalMutPointerProvisioningSession) == 8);
+static_assert_64bit(alignof(SignalMutPointerProvisioningSession) == 8);
+typedef SignalMutPointerProvisioningSession* SignalType_MutPointer_SignalMutPointerProvisioningSession;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerProvisioningSession) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerProvisioningSession) == 8);
 typedef SignalRegistrationAccountAttributes* SignalType_MutPointer_SignalRegistrationAccountAttributes;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalRegistrationAccountAttributes) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalRegistrationAccountAttributes) == 8);
@@ -3306,6 +3362,22 @@ static_assert_64bit(alignof(SignalCPromiseMutPointerRegistrationService) == 8);
 typedef SignalCPromiseMutPointerRegistrationService* SignalType_MutPointer_SignalCPromiseMutPointerRegistrationService;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseMutPointerRegistrationService) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseMutPointerRegistrationService) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalMutPointerProvisioningPublicKeyV2, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseMutPointerProvisioningPublicKeyV2;
+static_assert_64bit(offsetof(SignalCPromiseMutPointerProvisioningPublicKeyV2, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseMutPointerProvisioningPublicKeyV2, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseMutPointerProvisioningPublicKeyV2, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseMutPointerProvisioningPublicKeyV2) == 24);
+static_assert_64bit(alignof(SignalCPromiseMutPointerProvisioningPublicKeyV2) == 8);
+typedef SignalCPromiseMutPointerProvisioningPublicKeyV2* SignalType_MutPointer_SignalCPromiseMutPointerProvisioningPublicKeyV2;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseMutPointerProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseMutPointerProvisioningPublicKeyV2) == 8);
 typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerBackupRestoreResponse_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalMutPointerBackupRestoreResponse, SignalType_ConstPointer_void);
 static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerBackupRestoreResponse_ConstPointer_void) == 8);
 static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerBackupRestoreResponse_ConstPointer_void) == 8);
@@ -3834,6 +3906,22 @@ static_assert_64bit(alignof(SignalCPromiseListMediaResponseFfiResult) == 8);
 typedef SignalCPromiseListMediaResponseFfiResult* SignalType_MutPointer_SignalCPromiseListMediaResponseFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseListMediaResponseFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseListMediaResponseFfiResult) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalProvisioningQrCodeContentsFfiResult, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseProvisioningQrCodeContentsFfiResult;
+static_assert_64bit(offsetof(SignalCPromiseProvisioningQrCodeContentsFfiResult, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseProvisioningQrCodeContentsFfiResult, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseProvisioningQrCodeContentsFfiResult, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseProvisioningQrCodeContentsFfiResult) == 24);
+static_assert_64bit(alignof(SignalCPromiseProvisioningQrCodeContentsFfiResult) == 8);
+typedef SignalCPromiseProvisioningQrCodeContentsFfiResult* SignalType_MutPointer_SignalCPromiseProvisioningQrCodeContentsFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseProvisioningQrCodeContentsFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseProvisioningQrCodeContentsFfiResult) == 8);
 typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalPurchaseProductConfigurationFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalPurchaseProductConfigurationFfiResult, SignalType_ConstPointer_void);
 static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalPurchaseProductConfigurationFfiResult_ConstPointer_void) == 8);
 static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalPurchaseProductConfigurationFfiResult_ConstPointer_void) == 8);
@@ -3898,6 +3986,22 @@ static_assert_64bit(alignof(SignalCPromiseStartMfaVerificationResponseFfiResult)
 typedef SignalCPromiseStartMfaVerificationResponseFfiResult* SignalType_MutPointer_SignalCPromiseStartMfaVerificationResponseFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseStartMfaVerificationResponseFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseStartMfaVerificationResponseFfiResult) == 8);
+typedef void (*SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void)(SignalType_MutPointer_SignalFfiError, SignalType_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult, SignalType_ConstPointer_void);
+static_assert_64bit(sizeof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void) == 8);
+static_assert_64bit(alignof(SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void) == 8);
+typedef struct {
+  SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void complete;
+  const void* context;
+  uint64_t cancellation_id;
+} SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult;
+static_assert_64bit(offsetof(SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult, complete) == 0);
+static_assert_64bit(offsetof(SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult, context) == 8);
+static_assert_64bit(offsetof(SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult, cancellation_id) == 16);
+static_assert_64bit(sizeof(SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult) == 24);
+static_assert_64bit(alignof(SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
+typedef SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult* SignalType_MutPointer_SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
 typedef enum {
   SignalProfileFieldWithMaxLengthFfiResultGivenName,
   SignalProfileFieldWithMaxLengthFfiResultFamilyName,
@@ -3934,6 +4038,17 @@ static_assert_64bit(alignof(SignalProfileValidationErrorInternalFfiResult) == 4)
 typedef SignalProfileValidationErrorInternalFfiResult* SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult) == 8);
+typedef struct {
+  SignalOwnedBuffer envelope;
+  SignalOwnedBuffer linking_secrets_blob;
+} SignalBridgeEncryptedProvisionMessageFfiResult;
+static_assert_64bit(offsetof(SignalBridgeEncryptedProvisionMessageFfiResult, envelope) == 0);
+static_assert_64bit(offsetof(SignalBridgeEncryptedProvisionMessageFfiResult, linking_secrets_blob) == 16);
+static_assert_64bit(sizeof(SignalBridgeEncryptedProvisionMessageFfiResult) == 32);
+static_assert_64bit(alignof(SignalBridgeEncryptedProvisionMessageFfiResult) == 8);
+typedef SignalBridgeEncryptedProvisionMessageFfiResult* SignalType_MutPointer_SignalBridgeEncryptedProvisionMessageFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalBridgeEncryptedProvisionMessageFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalBridgeEncryptedProvisionMessageFfiResult) == 8);
 typedef uint16_t* SignalType_MutPointer_uint16_t;
 static_assert_64bit(sizeof(SignalType_MutPointer_uint16_t) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_uint16_t) == 8);
@@ -4200,6 +4315,12 @@ static_assert_64bit(offsetof(SignalConstPointerProvisioningChatConnection, raw) 
 static_assert_64bit(sizeof(SignalConstPointerProvisioningChatConnection) == 8);
 static_assert_64bit(alignof(SignalConstPointerProvisioningChatConnection) == 8);
 typedef struct {
+  const SignalProvisioningSession* raw;
+} SignalConstPointerProvisioningSession;
+static_assert_64bit(offsetof(SignalConstPointerProvisioningSession, raw) == 0);
+static_assert_64bit(sizeof(SignalConstPointerProvisioningSession) == 8);
+static_assert_64bit(alignof(SignalConstPointerProvisioningSession) == 8);
+typedef struct {
   const SignalServerMessageAck* raw;
 } SignalConstPointerServerMessageAck;
 static_assert_64bit(offsetof(SignalConstPointerServerMessageAck, raw) == 0);
@@ -4277,6 +4398,12 @@ typedef struct {
 static_assert_64bit(offsetof(SignalConstPointerProvisioningPublicKey, raw) == 0);
 static_assert_64bit(sizeof(SignalConstPointerProvisioningPublicKey) == 8);
 static_assert_64bit(alignof(SignalConstPointerProvisioningPublicKey) == 8);
+typedef struct {
+  const SignalProvisioningPublicKeyV2* raw;
+} SignalConstPointerProvisioningPublicKeyV2;
+static_assert_64bit(offsetof(SignalConstPointerProvisioningPublicKeyV2, raw) == 0);
+static_assert_64bit(sizeof(SignalConstPointerProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalConstPointerProvisioningPublicKeyV2) == 8);
 typedef struct {
   const SignalSgxClientState* raw;
 } SignalConstPointerSgxClientState;
@@ -4647,6 +4774,9 @@ typedef enum {
   SignalErrorCodeInvalidDonationSelection = 112,
   SignalErrorCodeInvalidDonationPermit = 113,
   SignalErrorCodePhoneNumberMismatch = 114,
+  SignalErrorCodeProvisioningAddressNotFound = 115,
+  SignalErrorCodeProvisioningSessionExpired = 116,
+  SignalErrorCodeProvisioningPublicKeyMismatch = 117,
 } SignalErrorCode;
 static_assert(SignalErrorCodeUnknownError == 1, "mismatched enum value");
 static_assert(SignalErrorCodeInvalidState == 2, "mismatched enum value");
@@ -4762,6 +4892,9 @@ static_assert(SignalErrorCodeProfileCantBeDecoded == 111, "mismatched enum value
 static_assert(SignalErrorCodeInvalidDonationSelection == 112, "mismatched enum value");
 static_assert(SignalErrorCodeInvalidDonationPermit == 113, "mismatched enum value");
 static_assert(SignalErrorCodePhoneNumberMismatch == 114, "mismatched enum value");
+static_assert(SignalErrorCodeProvisioningAddressNotFound == 115, "mismatched enum value");
+static_assert(SignalErrorCodeProvisioningSessionExpired == 116, "mismatched enum value");
+static_assert(SignalErrorCodeProvisioningPublicKeyMismatch == 117, "mismatched enum value");
 static_assert_64bit(sizeof(SignalErrorCode) == 4);
 static_assert_64bit(alignof(SignalErrorCode) == 4);
 typedef enum {
@@ -5334,6 +5467,13 @@ SignalFfiError* signal_authenticated_chat_connection_get_profile(
   const SignalType_FixedArray10_uint8_t* etag,
   SignalConstPointerAvatarCdnUrlValidationConfig avatar_cdn_config
 );
+SignalFfiError* signal_authenticated_chat_connection_get_provisioning_public_key(
+  SignalCPromiseMutPointerProvisioningPublicKeyV2* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const SignalType_FixedArray16_uint8_t* address,
+  const SignalType_FixedArray32_uint8_t* expected_public_key_hash
+);
 SignalFfiError* signal_authenticated_chat_connection_get_sender_certificates(
   SignalCPromiseSenderCertificatesInternalFfiResult* promise,
   SignalConstPointerTokioAsyncContext async_runtime,
@@ -5432,6 +5572,13 @@ SignalFfiError* signal_authenticated_chat_connection_send_message(
   SignalBorrowedSliceOfConstPointerCiphertextMessage contents,
   bool online_only,
   bool is_urgent
+);
+SignalFfiError* signal_authenticated_chat_connection_send_provisioning_message(
+  SignalCPromisebool* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerAuthenticatedChatConnection chat,
+  const SignalType_FixedArray16_uint8_t* address,
+  SignalBorrowedBuffer envelope
 );
 SignalFfiError* signal_authenticated_chat_connection_send_sync_message(
   SignalCPromisebool* promise,
@@ -7234,6 +7381,33 @@ SignalFfiError* signal_provisioning_public_key_serialize(
   SignalOwnedBuffer* out,
   SignalConstPointerProvisioningPublicKey key
 );
+SignalFfiError* signal_provisioning_public_key_v2_destroy(
+  SignalMutPointerProvisioningPublicKeyV2 p
+);
+SignalFfiError* signal_provisioning_session_close(
+  SignalConstPointerProvisioningSession session
+);
+SignalFfiError* signal_provisioning_session_destroy(
+  SignalMutPointerProvisioningSession p
+);
+SignalFfiError* signal_provisioning_session_provision_message(
+  SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerProvisioningSession session
+);
+SignalFfiError* signal_provisioning_session_qr_code_contents(
+  SignalCPromiseProvisioningQrCodeContentsFfiResult* promise,
+  SignalConstPointerTokioAsyncContext async_runtime,
+  SignalConstPointerProvisioningSession session
+);
+SignalFfiError* signal_provisioning_v2_encrypt_provision_message(
+  SignalBridgeEncryptedProvisionMessageFfiResult* out,
+  SignalConstPointerProvisioningPublicKeyV2 secondary_public_key,
+  const SignalType_FixedArray32_uint8_t* psk,
+  SignalBorrowedBuffer provision_message,
+  uint8_t provisioning_type,
+  SignalOptionalOfBorrowedBuffer linking_secrets_blob
+);
 SignalFfiError* signal_publickey_clone(
   SignalMutPointerPublicKey* new_obj,
   SignalConstPointerPublicKey obj
@@ -8384,6 +8558,11 @@ SignalFfiError* signal_unauthenticated_chat_connection_look_up_username_link(
   SignalConstPointerUnauthenticatedChatConnection chat,
   SignalUuid uuid,
   SignalBorrowedBuffer entropy
+);
+SignalFfiError* signal_unauthenticated_chat_connection_open_provisioning_session(
+  SignalMutPointerProvisioningSession* out,
+  SignalConstPointerUnauthenticatedChatConnection chat,
+  uint8_t provisioning_type
 );
 SignalFfiError* signal_unauthenticated_chat_connection_send(
   SignalCPromiseFfiChatResponse* promise,

@@ -189,6 +189,10 @@ pub enum SignalErrorCode {
     InvalidDonationPermit,
 
     PhoneNumberMismatch,
+
+    ProvisioningAddressNotFound,
+    ProvisioningSessionExpired,
+    ProvisioningPublicKeyMismatch,
 }
 
 pub trait UpcastAsAny {
@@ -586,10 +590,18 @@ impl IntoFfiError for PinError {
 
 impl IntoFfiError for libsignal_provisioning::ProvisioningError {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
-        SimpleError::new(
-            SignalErrorCode::InvalidMessage,
-            format!("Provisioning failed: {self}"),
-        )
+        let code = match self {
+            Self::InvalidProtobuf
+            | Self::MalformedPubkey
+            | Self::MalformedBody
+            | Self::InvalidBodyVer(_)
+            | Self::NonContributoryKey
+            | Self::InvalidPubkeyVer(_)
+            | Self::InvalidMac
+            | Self::InvalidPadding
+            | Self::InvalidHpkeSealedMessage => SignalErrorCode::InvalidMessage,
+        };
+        SimpleError::new(code, format!("Provisioning failed: {self}"))
     }
 }
 
@@ -927,6 +939,44 @@ impl IntoFfiError for PreKeysNotFound {
 impl IntoFfiError for DeviceIdNotFoundInAccount {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(SignalErrorCode::DeviceIdNotFound, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::GetProvisioningPublicKeyError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::AddressNotFound => SignalErrorCode::ProvisioningAddressNotFound,
+            Self::PublicKeyMismatch => SignalErrorCode::ProvisioningPublicKeyMismatch,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::SendProvisioningMessageError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::AddressNotFound => SignalErrorCode::ProvisioningAddressNotFound,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(
+            SignalErrorCode::ProvisioningSessionExpired,
+            self.to_string(),
+        )
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::SessionExpired => SignalErrorCode::ProvisioningSessionExpired,
+            Self::InvalidEnvelope => SignalErrorCode::InvalidMessage,
+        };
+        SimpleError::new(code, self.to_string())
     }
 }
 

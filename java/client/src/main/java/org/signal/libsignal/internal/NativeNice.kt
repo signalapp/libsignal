@@ -223,6 +223,11 @@ public sealed class BridgeCopyBackupMediaResult {
   public data object OutOfSpace : BridgeCopyBackupMediaResult()
 }
 
+public data class BridgeDecryptedProvisionEnvelope(
+  public val provisionMessage: ByteArray,
+  public val linkingSecretsBlob: ByteArray,
+)
+
 /*
 // org.signal.libsignal.net.DeleteBackupMediaItem
 
@@ -232,6 +237,11 @@ public data class BridgeDeleteBackupMediaItem(
 )
 
 */
+
+public data class BridgeEncryptedProvisionMessage(
+  public val envelope: ByteArray,
+  public val linkingSecretsBlob: ByteArray,
+)
 
 /*
 // org.signal.libsignal.net.MediaBackupInfo
@@ -601,6 +611,17 @@ public sealed class ProfileValidationErrorInternal {
 
   public data object AvatarUrlInvalid : ProfileValidationErrorInternal()
 }
+
+*/
+
+/*
+// org.signal.libsignal.provisioning.v2.ProvisioningQrCodeContents
+
+public data class ProvisioningQrCodeContents(
+  public val address: ByteArray,
+  public val publicKeyHash: ByteArray,
+  public val psk: ByteArray,
+)
 
 */
 
@@ -1030,6 +1051,22 @@ public object BridgeCopyBackupMediaResult_OutOfSpace_ReturnConverter {
   internal fun fromNative(): Any? = BridgeCopyBackupMediaResult.OutOfSpace
 }
 
+public object BridgeDecryptedProvisionEnvelope_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    provision_message: Any?,
+    linking_secrets_blob: Any?,
+  ): Any? =
+    BridgeDecryptedProvisionEnvelope(
+      provisionMessage =
+        identity(provision_message as ByteArray),
+      linkingSecretsBlob =
+        identity(linking_secrets_blob as ByteArray),
+    )
+}
+
 public object BridgeDeleteBackupMediaItem_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -1043,6 +1080,22 @@ public object BridgeDeleteBackupMediaItem_ReturnConverter {
         identity(media_id as ByteArray),
       cdn =
         identity(cdn as Int),
+    )
+}
+
+public object BridgeEncryptedProvisionMessage_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    envelope: Any?,
+    linking_secrets_blob: Any?,
+  ): Any? =
+    BridgeEncryptedProvisionMessage(
+      envelope =
+        identity(envelope as ByteArray),
+      linkingSecretsBlob =
+        identity(linking_secrets_blob as ByteArray),
     )
 }
 
@@ -1747,6 +1800,25 @@ public object ProfileValidationErrorInternal_AvatarUrlInvalid_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = org.signal.libsignal.net.ProfileValidationError.AvatarUrlInvalid
+}
+
+public object ProvisioningQrCodeContents_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    address: Any?,
+    public_key_hash: Any?,
+    psk: Any?,
+  ): Any? =
+    org.signal.libsignal.provisioning.v2.ProvisioningQrCodeContents(
+      address =
+        identity(address as ByteArray),
+      publicKeyHash =
+        identity(public_key_hash as ByteArray),
+      psk =
+        identity(psk as ByteArray),
+    )
 }
 
 public object PurchaseProductConfiguration_ReturnConverter {
@@ -3153,6 +3225,32 @@ public object NativeNice {
       }
   }
 
+  public fun AuthenticatedChatConnection_get_provisioning_public_key(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    address: ByteArray,
+    expectedPublicKeyHash: ByteArray,
+  ): CompletableFuture<org.signal.libsignal.provisioning.v2.ProvisioningPublicKey> {
+    val ffi_chat = identity(chat)
+    val ffi_address = identity(address)
+    val ffi_expected_public_key_hash = identity(expectedPublicKeyHash)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_get_provisioning_public_key(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_address,
+          ffi_expected_public_key_hash,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply {
+        org.signal.libsignal.provisioning.v2
+          .ProvisioningPublicKey(it)
+      }
+  }
+
   public fun AuthenticatedChatConnection_get_sender_certificates(
     asyncCtx: TokioAsyncContext,
     chat: org.signal.libsignal.net.AuthenticatedChatConnection,
@@ -3351,6 +3449,28 @@ public object NativeNice {
           asyncCtxHandle.nativeHandle(),
           ffi_chat,
           ffi_username_hashes,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+  }
+
+  public fun AuthenticatedChatConnection_send_provisioning_message(
+    asyncCtx: TokioAsyncContext,
+    chat: org.signal.libsignal.net.AuthenticatedChatConnection,
+    address: ByteArray,
+    envelope: ByteArray,
+  ): CompletableFuture<Void?> {
+    val ffi_chat = identity(chat)
+    val ffi_address = identity(address)
+    val ffi_envelope = identity(envelope)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.AuthenticatedChatConnection_send_provisioning_message(
+          asyncCtxHandle.nativeHandle(),
+          ffi_chat,
+          ffi_address,
+          ffi_envelope,
         )
       }
     return ffiOut
@@ -3838,7 +3958,9 @@ public object NativeNice {
       .thenApply { downcastFromObject<org.signal.libsignal.internal.DeleteBackupMediaNextChunk>(it) }
   }
 
-  public fun ProvisioningPublicKey_Serialize(key: org.signal.libsignal.provisioning.ProvisioningPublicKey): ByteArray {
+  public fun ProvisioningPublicKey_Serialize(
+    key: org.signal.libsignal.provisioning.v1.ProvisioningPublicKey,
+  ): ByteArray {
     val ffi_key = identity(key)
     val ffiOut =
       Native.ProvisioningPublicKey_Serialize(
@@ -3848,8 +3970,66 @@ public object NativeNice {
     return identity(ffiOut)
   }
 
+  public fun ProvisioningSession_provision_message(
+    asyncCtx: TokioAsyncContext,
+    session: org.signal.libsignal.net.internal.ProvisioningSessionHandle,
+  ): CompletableFuture<org.signal.libsignal.internal.BridgeDecryptedProvisionEnvelope> {
+    val ffi_session = identity(session)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.ProvisioningSession_provision_message(
+          asyncCtxHandle.nativeHandle(),
+          ffi_session,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.internal.BridgeDecryptedProvisionEnvelope>(it) }
+  }
+
+  public fun ProvisioningSession_qr_code_contents(
+    asyncCtx: TokioAsyncContext,
+    session: org.signal.libsignal.net.internal.ProvisioningSessionHandle,
+  ): CompletableFuture<org.signal.libsignal.provisioning.v2.ProvisioningQrCodeContents> {
+    val ffi_session = identity(session)
+    val ffiOut =
+      NativeHandleGuard(asyncCtx).use { asyncCtxHandle ->
+        Native.ProvisioningSession_qr_code_contents(
+          asyncCtxHandle.nativeHandle(),
+          ffi_session,
+        )
+      }
+    return ffiOut
+      .makeCancelable(asyncCtx)
+      .thenApply { downcastFromObject<org.signal.libsignal.provisioning.v2.ProvisioningQrCodeContents>(it) }
+  }
+
+  public fun ProvisioningV2_EncryptProvisionMessage(
+    secondaryPublicKey: org.signal.libsignal.provisioning.v2.ProvisioningPublicKey,
+    psk: ByteArray,
+    provisionMessage: ByteArray,
+    provisioningType: org.signal.libsignal.provisioning.ProvisioningType,
+    linkingSecretsBlob: ByteArray?,
+  ): org.signal.libsignal.internal.BridgeEncryptedProvisionMessage {
+    val ffi_secondary_public_key = identity(secondaryPublicKey)
+    val ffi_psk = identity(psk)
+    val ffi_provision_message = identity(provisionMessage)
+    val ffi_provisioning_type = (org.signal.libsignal.provisioning.ProvisioningType::ordinal)(provisioningType)
+    val ffi_linking_secrets_blob = identity(linkingSecretsBlob)
+    val ffiOut =
+      Native.ProvisioningV2_EncryptProvisionMessage(
+        ffi_secondary_public_key,
+        ffi_psk,
+        ffi_provision_message,
+        ffi_provisioning_type,
+        ffi_linking_secrets_blob,
+      )
+
+    return downcastFromObject<org.signal.libsignal.internal.BridgeEncryptedProvisionMessage>(ffiOut)
+  }
+
   public fun Provisioning_EncryptProvisionMessage(
-    secondaryPublicKey: org.signal.libsignal.provisioning.ProvisioningPublicKey,
+    secondaryPublicKey: org.signal.libsignal.provisioning.v1.ProvisioningPublicKey,
     provisionMessage: ByteArray,
   ): ByteArray {
     val ffi_secondary_public_key = identity(secondaryPublicKey)
@@ -3864,7 +4044,7 @@ public object NativeNice {
   }
 
   public fun RecvProvisionCiphertextState_DecryptEnvelope(
-    state: org.signal.libsignal.provisioning.RecvProvisionCiphertextState,
+    state: org.signal.libsignal.provisioning.v1.RecvProvisionCiphertextState,
     envelope: ByteArray,
   ): ByteArray {
     val ffi_state = identity(state)
@@ -3878,24 +4058,24 @@ public object NativeNice {
     return identity(ffiOut)
   }
 
-  public fun RecvProvisionCiphertextState_Generate(): org.signal.libsignal.provisioning.RecvProvisionCiphertextState {
+  public fun RecvProvisionCiphertextState_Generate(): org.signal.libsignal.provisioning.v1.RecvProvisionCiphertextState {
     val ffiOut =
       Native.RecvProvisionCiphertextState_Generate()
 
-    return org.signal.libsignal.provisioning
+    return org.signal.libsignal.provisioning.v1
       .RecvProvisionCiphertextState(ffiOut)
   }
 
   public fun RecvProvisionCiphertextState_GetPublicKey(
-    state: org.signal.libsignal.provisioning.RecvProvisionCiphertextState,
-  ): org.signal.libsignal.provisioning.ProvisioningPublicKey {
+    state: org.signal.libsignal.provisioning.v1.RecvProvisionCiphertextState,
+  ): org.signal.libsignal.provisioning.v1.ProvisioningPublicKey {
     val ffi_state = identity(state)
     val ffiOut =
       Native.RecvProvisionCiphertextState_GetPublicKey(
         ffi_state,
       )
 
-    return org.signal.libsignal.provisioning
+    return org.signal.libsignal.provisioning.v1
       .ProvisioningPublicKey(ffiOut)
   }
 
@@ -4716,6 +4896,22 @@ public object NativeNice {
           }
         )(it)
       }
+  }
+
+  public fun UnauthenticatedChatConnection_open_provisioning_session(
+    chat: org.signal.libsignal.net.UnauthenticatedChatConnection,
+    provisioningType: org.signal.libsignal.provisioning.ProvisioningType,
+  ): org.signal.libsignal.net.internal.ProvisioningSessionHandle {
+    val ffi_chat = identity(chat)
+    val ffi_provisioning_type = (org.signal.libsignal.provisioning.ProvisioningType::ordinal)(provisioningType)
+    val ffiOut =
+      Native.UnauthenticatedChatConnection_open_provisioning_session(
+        ffi_chat,
+        ffi_provisioning_type,
+      )
+
+    return org.signal.libsignal.net.internal
+      .ProvisioningSessionHandle(ffiOut)
   }
 
   public fun UnauthenticatedChatConnection_submit_call_quality_survey(

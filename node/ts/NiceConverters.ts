@@ -11,6 +11,7 @@ import type { CdnCredentials } from './net/chat/CdnCredentials.js';
 import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
 import * as Native from './Native.js';
 import { PreKeyBundle } from './ProtocolTypes.js';
+import type { ProvisioningType } from './ProvisioningV2.js';
 import { newNativeHandle, wrapStream } from './internal.js';
 import type { TokioAsyncContext } from './net.js';
 
@@ -54,6 +55,21 @@ export function preKeysReturnConverter({
     unidentifiedAccessKeyFingerprint,
     unrestrictedUnidentifiedAccess,
   };
+}
+
+export function provisioningTypeArgConverter(
+  provisioningType: ProvisioningType
+): number {
+  // These values are passed across the bridge and must match the Rust enum.
+  switch (provisioningType) {
+    case 'link':
+      return 0;
+    case 'rereg':
+      return 1;
+    default:
+      provisioningType satisfies never;
+      throw new Error('Cannot match on ProvisioningType argument');
+  }
 }
 
 export function copyBackupMediaStreamConverter(

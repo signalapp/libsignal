@@ -79,10 +79,13 @@ simd_cesu8 = { workspace = true, optional = true }
 libsignal-net-grpc = { workspace = true }
 
 hex = { workspace = true }
+http-body-util = { workspace = true }
 libc = { workspace = true }
 nonzero_ext = { workspace = true }
 test-case = { workspace = true }
 tokio = { workspace = true, features = ["test-util", "time", "macros"] }
+tonic = { workspace = true }
+tower-service = { workspace = true }
 
 [features]
 ffi = []
