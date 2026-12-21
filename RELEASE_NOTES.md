@@ -18,3 +18,6 @@ v0.110.0
     - As implemented currently, the primary's `linkingSecretsBlob` will grow indefinitely (64 B per new linked device). Future changes will describe how to delete unecessary entries.
   - The server closes a session after 90 sec. Secondaries may want to keep at least 2 sessions open at any given time, rolling over the displayed QR code after 45 sec, and keeping the old one open for a few more seconds.
 - Java: the existing provisioning classes moved to `org.signal.libsignal.provisioning.v1`. The old names remain as deprecated aliases.
+- Provisioning v2 can now be used without a provisioning session, for apps that carry provisioning messages between devices themselves:
+  - New device (secondary): `RecvProvisionCiphertextState.generate(provisioningType)` (in `org.signal.libsignal.provisioning.v2` / `ProvisioningV2`). Make its `publicKey` available to the primary, show the primary its `publicKeyHash` and `psk` out of band, and decrypt the primary's envelope with `decryptEnvelope`. The state can decrypt only once; it erases its secrets whether or not decryption succeeds.
+  - Existing device (primary): check the relayed public key against the hash with the new `ProvisioningPublicKey` constructor (`ProvisioningPublicKey.verified` in TypeScript), then encrypt as before and send `envelope.serialize()`.

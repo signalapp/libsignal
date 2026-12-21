@@ -36,6 +36,8 @@ pub enum ProvisioningError {
     InvalidPadding,
     /// invalid HPKE encapsulated key or ciphertext
     InvalidHpkeSealedMessage,
+    /// public key does not match the expected hash
+    PublicKeyHashMismatch,
 }
 
 /// The type of provisioning operation happening

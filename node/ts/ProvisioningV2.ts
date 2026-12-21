@@ -13,9 +13,14 @@
 
 import type { Bytes } from '@signalapp/types';
 
-import type { InvalidProvisioningMessageError } from './Errors.js';
+import type {
+  InvalidProvisioningMessageError,
+  LibSignalErrorBase,
+  ProvisioningPublicKeyMismatch,
+} from './Errors.js';
 import * as Native from './Native.js';
 import * as NativeNice from './NativeNice.js';
+import { provisioningTypeArgConverter } from './NiceConverters.js';
 import type {
   AuthProvisioningService,
   ProvisioningSession,
@@ -46,6 +51,15 @@ export class ProvisionEnvelope {
   static _fromSerialized(serialized: Bytes): ProvisionEnvelope {
     return new ProvisionEnvelope(serialized);
   }
+
+  /**
+   * The serialized envelope, for apps that deliver it themselves instead of with
+   * {@link AuthProvisioningService.sendProvisioningMessage}. The secondary decrypts it with
+   * {@link RecvProvisionCiphertextState.decryptEnvelope}.
+   */
+  serialize(): Bytes {
+    return Uint8Array.from(this._serialized);
+  }
 }
 
 /**
@@ -67,6 +81,113 @@ export class ProvisioningPublicKey {
     handle: Native.ProvisioningPublicKeyV2
   ): ProvisioningPublicKey {
     return new ProvisioningPublicKey(handle);
+  }
+
+  /**
+   * Wraps a serialized public key that the primary got from somewhere other than the secondary's
+   * QR code, such as a server relaying it, once the key is checked against the hash from the QR
+   * code.
+   *
+   * Use this when the secondary uses {@link RecvProvisionCiphertextState} instead of a
+   * {@link ProvisioningSession}. `publicKey` is {@link RecvProvisionCiphertextState.publicKey}, and
+   * `expectedPublicKeyHash` is the 32-byte {@link RecvProvisionCiphertextState.publicKeyHash} from
+   * the secondary's QR code.
+   *
+   * @throws {ProvisioningPublicKeyMismatch} if `publicKey` doesn't hash to
+   *   `expectedPublicKeyHash`, meaning whoever relayed it substituted a key the secondary didn't
+   *   generate
+   * @throws {InvalidProvisioningMessageError} if `publicKey` has the wrong length
+   */
+  static verified({
+    publicKey,
+    expectedPublicKeyHash,
+  }: {
+    publicKey: Bytes;
+    expectedPublicKeyHash: Bytes;
+  }): ProvisioningPublicKey {
+    return new ProvisioningPublicKey(
+      Native.ProvisioningPublicKeyV2_Deserialize(
+        publicKey,
+        expectedPublicKeyHash
+      )
+    );
+  }
+}
+
+/**
+ * A secondary device's keypair and preshared key, for apps that carry provisioning messages between
+ * devices themselves instead of with a {@link ProvisioningSession}.
+ *
+ * The secondary makes {@link RecvProvisionCiphertextState.publicKey} available to the primary through any channel, such as its
+ * own server, and shows the primary {@link RecvProvisionCiphertextState.publicKeyHash} and {@link RecvProvisionCiphertextState.psk} out of band, as a
+ * {@link ProvisioningSession} does in its QR code. The primary checks the key with
+ * {@link ProvisioningPublicKey.verified} and encrypts to it with {@link encryptProvisionMessage}.
+ *
+ * {@link RecvProvisionCiphertextState.decryptEnvelope} can only be called once. It erases the secrets whether or not it
+ * succeeds, so generate a new state for every attempt.
+ */
+export class RecvProvisionCiphertextState {
+  readonly _nativeHandle: Native.RecvProvisionCiphertextStateV2;
+
+  private constructor(handle: Native.RecvProvisionCiphertextStateV2) {
+    this._nativeHandle = handle;
+  }
+
+  /** Generates a new state with a fresh keypair and preshared key. */
+  static generate(
+    provisioningType: ProvisioningType
+  ): RecvProvisionCiphertextState {
+    return new RecvProvisionCiphertextState(
+      Native.RecvProvisionCiphertextStateV2_Generate(
+        provisioningTypeArgConverter(provisioningType)
+      )
+    );
+  }
+
+  /**
+   * The serialized public key the primary should encrypt to, which the secondary makes available
+   * to the primary. Too large for a QR code.
+   */
+  get publicKey(): Bytes {
+    return NativeNice.RecvProvisionCiphertextStateV2_GetPublicKey({
+      state: this,
+    });
+  }
+
+  /** The 32-byte hash of {@link RecvProvisionCiphertextState.publicKey}, which the secondary shows the primary out of band. */
+  get publicKeyHash(): Bytes {
+    return NativeNice.RecvProvisionCiphertextStateV2_GetPublicKeyHash({
+      state: this,
+    });
+  }
+
+  /**
+   * The 32-byte preshared key, which the secondary shows the primary out of band.
+   *
+   * @throws {LibSignalErrorBase} with the generic error code if {@link RecvProvisionCiphertextState.decryptEnvelope} has already
+   *   been called, which erases it
+   */
+  get psk(): Bytes {
+    return NativeNice.RecvProvisionCiphertextStateV2_GetPsk({ state: this });
+  }
+
+  /**
+   * Decrypts an envelope from the primary, returning the underlying serialized `ProvisionMessage`
+   * or `RegistrationProvisionMessage` and this device's linking secrets blob.
+   *
+   * This erases the state's secrets whether or not it succeeds, so it can only be called once.
+   *
+   * @throws {InvalidProvisioningMessageError} if the envelope is malformed, was not encrypted to
+   *   this state, or has been tampered with
+   * @throws {LibSignalErrorBase} with the generic error code if this has already been called
+   */
+  decryptEnvelope(envelope: Bytes): DecryptedProvisionEnvelope {
+    const { provisionMessage, linkingSecretsBlob } =
+      NativeNice.RecvProvisionCiphertextStateV2_DecryptEnvelope({
+        state: this,
+        envelope,
+      });
+    return { provisionMessage, linkingSecretsBlob };
   }
 }
 
@@ -98,7 +219,10 @@ export type ProvisioningQrCodeContents = Readonly<{
   psk: Bytes;
 }>;
 
-/** A decrypted provisioning message, from {@link ProvisioningSession.provisionMessage}. */
+/**
+ * A decrypted provisioning message, from {@link ProvisioningSession.provisionMessage} or
+ * {@link RecvProvisionCiphertextState.decryptEnvelope}.
+ */
 export type DecryptedProvisionEnvelope = Readonly<{
   /** The serialized `ProvisionMessage` or `RegistrationProvisionMessage` sent by the primary. */
   provisionMessage: Bytes;

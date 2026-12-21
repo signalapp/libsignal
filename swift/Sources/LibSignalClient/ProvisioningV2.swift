@@ -31,6 +31,13 @@ public enum ProvisioningV2 {
         internal init(_ serialized: Data) {
             self.serialized = serialized
         }
+
+        /// The serialized envelope, for apps that deliver it themselves instead of with
+        /// ``AuthProvisioningService/sendProvisioningMessage(address:envelope:)``. The secondary decrypts it with
+        /// ``RecvProvisionCiphertextState/decryptEnvelope(_:)``.
+        public func serialize() -> Data {
+            self.serialized
+        }
     }
 
     /// The public key a secondary device uses to receive a ``ProvisionEnvelope``.
@@ -41,6 +48,33 @@ public enum ProvisioningV2 {
     public class ProvisioningPublicKey: NativeHandleOwner<SignalMutPointerProvisioningPublicKeyV2>,
         @unchecked Sendable
     {
+        /// Wraps a serialized public key that the primary got from somewhere other than the secondary's QR code, such
+        /// as a server relaying it, once the key is checked against the hash from the QR code.
+        ///
+        /// Use this when the secondary uses ``RecvProvisionCiphertextState`` instead of a ``ProvisioningSession``.
+        ///
+        /// - Parameters:
+        ///   - publicKey: The serialized public key, i.e. ``RecvProvisionCiphertextState/publicKey``.
+        ///   - expectedPublicKeyHash: The public key hash from the secondary's QR code, i.e.
+        ///     ``RecvProvisionCiphertextState/publicKeyHash``. Must be 32 bytes.
+        /// - Throws:
+        ///   - ``SignalError/provisioningPublicKeyMismatch(_:)`` if `publicKey` doesn't hash to `expectedPublicKeyHash`,
+        ///     meaning whoever relayed it substituted a key the secondary didn't generate
+        ///   - ``SignalError/invalidMessage(_:)`` if `publicKey` has the wrong length
+        ///   - ``SignalError/invalidArgument(_:)`` if `expectedPublicKeyHash` is not 32 bytes
+        public convenience init<Bytes: ContiguousBytes>(_ publicKey: Bytes, expectedPublicKeyHash: Data) throws {
+            let expectedPublicKeyHash = try checkedByteCount(expectedPublicKeyHash, 32, "expectedPublicKeyHash")
+            let handle = try publicKey.withUnsafeBorrowedBuffer { publicKeyFfi in
+                try FixedByteArrayConverter<FixedByteArrayHelper32>.convertArgBorrowed(expectedPublicKeyHash) {
+                    expectedPublicKeyHashFfi in
+                    try invokeFnReturningValueByPointer(.init()) {
+                        signal_provisioning_public_key_v2_deserialize($0, publicKeyFfi, expectedPublicKeyHashFfi)
+                    }
+                }
+            }
+            self.init(owned: NonNull(handle)!)
+        }
+
         override internal class func destroyNativeHandle(
             _ handle: NonNull<SignalMutPointerProvisioningPublicKeyV2>
         ) -> SignalFfiErrorRef? {
@@ -83,7 +117,8 @@ public enum ProvisioningV2 {
         }
     }
 
-    /// A decrypted provisioning message, from ``ProvisioningSession/provisionMessage()``.
+    /// A decrypted provisioning message, from ``ProvisioningSession/provisionMessage()`` or
+    /// ``RecvProvisionCiphertextState/decryptEnvelope(_:)``.
     public struct DecryptedProvisionEnvelope: Sendable {
         /// The serialized `ProvisionMessage` or `RegistrationProvisionMessage` sent by the primary.
         public let provisionMessage: Data
@@ -94,6 +129,78 @@ public enum ProvisioningV2 {
         internal init(provisionMessage: Data, linkingSecretsBlob: Data) {
             self.provisionMessage = provisionMessage
             self.linkingSecretsBlob = linkingSecretsBlob
+        }
+    }
+
+    /// A secondary device's keypair and preshared key, for apps that carry provisioning messages between devices
+    /// themselves instead of with a ``ProvisioningSession``.
+    ///
+    /// The secondary makes ``publicKey`` available to the primary through any channel, such as its own server, and
+    /// shows the primary ``publicKeyHash`` and ``psk`` out of band, as a ``ProvisioningSession`` does in its QR code.
+    /// The primary checks the key with ``ProvisioningPublicKey/init(_:expectedPublicKeyHash:)`` and encrypts to it with
+    /// ``encryptProvisionMessage(secondaryPublicKey:psk:provisionMessage:provisioningType:linkingSecretsBlob:)``.
+    ///
+    /// ``decryptEnvelope(_:)`` can only be called once. It erases the secrets whether or not it succeeds, so generate a
+    /// new state for every attempt.
+    public class RecvProvisionCiphertextState: NativeHandleOwner<SignalMutPointerRecvProvisionCiphertextStateV2>,
+        @unchecked Sendable
+    {
+        /// Generates a new state with a fresh keypair and preshared key.
+        public static func generate(provisioningType: ProvisioningType) -> RecvProvisionCiphertextState {
+            failOnError {
+                try NativeNice.RecvProvisionCiphertextStateV2_Generate(provisioningType: provisioningType)
+            }
+        }
+
+        override internal class func destroyNativeHandle(
+            _ handle: NonNull<SignalMutPointerRecvProvisionCiphertextStateV2>
+        ) -> SignalFfiErrorRef? {
+            return signal_recv_provision_ciphertext_state_v2_destroy(handle.pointer)
+        }
+
+        /// The serialized public key the primary should encrypt to, which the secondary makes available to the
+        /// primary. Too large for a QR code.
+        public var publicKey: Data {
+            failOnError {
+                try NativeNice.RecvProvisionCiphertextStateV2_GetPublicKey(state: self)
+            }
+        }
+
+        /// The 32-byte hash of ``publicKey``, which the secondary shows the primary out of band.
+        public var publicKeyHash: Data {
+            failOnError {
+                try NativeNice.RecvProvisionCiphertextStateV2_GetPublicKeyHash(state: self)
+            }
+        }
+
+        /// The 32-byte preshared key, which the secondary shows the primary out of band.
+        ///
+        /// - Throws: ``SignalError/invalidArgument(_:)`` if ``decryptEnvelope(_:)`` has already been called, which
+        ///   erases it.
+        public var psk: Data {
+            get throws {
+                try NativeNice.RecvProvisionCiphertextStateV2_GetPsk(state: self)
+            }
+        }
+
+        /// Decrypts an envelope from the primary, returning the underlying serialized `ProvisionMessage` or
+        /// `RegistrationProvisionMessage` and this device's linking secrets blob.
+        ///
+        /// This erases the state's secrets whether or not it succeeds, so it can only be called once.
+        ///
+        /// - Throws:
+        ///   - ``SignalError/invalidMessage(_:)`` if the envelope is malformed, was not encrypted to this state, or
+        ///     has been tampered with
+        ///   - ``SignalError/invalidArgument(_:)`` if this has already been called
+        public func decryptEnvelope<Bytes: ContiguousBytes>(_ envelope: Bytes) throws -> DecryptedProvisionEnvelope {
+            let decrypted = try NativeNice.RecvProvisionCiphertextStateV2_DecryptEnvelope(
+                state: self,
+                envelope: envelope.withUnsafeBytes { Data($0) }
+            )
+            return DecryptedProvisionEnvelope(
+                provisionMessage: decrypted.provisionMessage,
+                linkingSecretsBlob: decrypted.linkingSecretsBlob
+            )
         }
     }
 
@@ -156,6 +263,28 @@ extension SignalMutPointerProvisioningPublicKeyV2: SignalMutPointer {
 }
 
 extension SignalConstPointerProvisioningPublicKeyV2: SignalConstPointer {
+    public func toOpaque() -> OpaquePointer? {
+        self.raw
+    }
+}
+
+extension SignalMutPointerRecvProvisionCiphertextStateV2: SignalMutPointer {
+    public typealias ConstPointer = SignalConstPointerRecvProvisionCiphertextStateV2
+
+    public init(untyped: OpaquePointer?) {
+        self.init(raw: untyped)
+    }
+
+    public func toOpaque() -> OpaquePointer? {
+        self.raw
+    }
+
+    public func const() -> Self.ConstPointer {
+        Self.ConstPointer(raw: self.raw)
+    }
+}
+
+extension SignalConstPointerRecvProvisionCiphertextStateV2: SignalConstPointer {
     public func toOpaque() -> OpaquePointer? {
         self.raw
     }
