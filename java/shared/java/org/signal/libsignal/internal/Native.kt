@@ -2435,6 +2435,13 @@ internal object Native {
   ): Unit
 
   @JvmStatic
+  @Throws(Exception::class)
+  public external fun ProvisioningPublicKeyV2_Deserialize(
+    publicKey: ByteArray,
+    expectedPublicKeyHash: ByteArray,
+  ): ObjectHandle
+
+  @JvmStatic
   public external fun ProvisioningPublicKeyV2_Destroy(handle: ObjectHandle): Unit
 
   @JvmStatic
@@ -2518,6 +2525,29 @@ internal object Native {
 
   @JvmStatic
   public external fun ReceiptCredential_GetReceiptLevel(receiptCredential: ByteArray): Long
+
+  @JvmStatic
+  @Throws(Exception::class)
+  public external fun RecvProvisionCiphertextStateV2_DecryptEnvelope(
+    state: SimpleOwner,
+    envelope: ByteArray,
+  ): Object
+
+  @JvmStatic
+  public external fun RecvProvisionCiphertextStateV2_Destroy(handle: ObjectHandle): Unit
+
+  @JvmStatic
+  public external fun RecvProvisionCiphertextStateV2_Generate(provisioningType: Int): ObjectHandle
+
+  @JvmStatic
+  @Throws(Exception::class)
+  public external fun RecvProvisionCiphertextStateV2_GetPsk(state: SimpleOwner): ByteArray
+
+  @JvmStatic
+  public external fun RecvProvisionCiphertextStateV2_GetPublicKey(state: SimpleOwner): ByteArray
+
+  @JvmStatic
+  public external fun RecvProvisionCiphertextStateV2_GetPublicKeyHash(state: SimpleOwner): ByteArray
 
   @JvmStatic
   @Throws(Exception::class)

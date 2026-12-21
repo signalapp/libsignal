@@ -238,6 +238,28 @@ pub fn public_key_hash_matches(public_key: &[u8; PUBKEY_SIZE], pkh: &[u8; 32]) -
     public_key_hash(public_key).ct_eq(pkh).into()
 }
 
+/// Checks that `public_key` is a serialized public key that hashes to `expected_hash`, the hash from the secondary's
+/// provisioning QR code, and returns it.
+///
+/// The primary must check any public key it didn't read from the QR code itself, such as one relayed by a server.
+/// This is what stops whoever relayed it from substituting a key of their own.
+///
+/// # Errors
+/// - [`ProvisioningError::MalformedPubkey`] if `public_key` is not [`PUBKEY_SIZE`] bytes long
+/// - [`ProvisioningError::PublicKeyHashMismatch`] if `public_key` does not hash to `expected_hash`
+pub fn verify_public_key(
+    public_key: &[u8],
+    expected_hash: &[u8; 32],
+) -> Result<[u8; PUBKEY_SIZE], ProvisioningError> {
+    let public_key: &[u8; PUBKEY_SIZE] = public_key
+        .try_into()
+        .map_err(|_| ProvisioningError::MalformedPubkey)?;
+    if !public_key_hash_matches(public_key, expected_hash) {
+        return Err(ProvisioningError::PublicKeyHashMismatch);
+    }
+    Ok(*public_key)
+}
+
 /// Encrypts the given message to the secondary's public key, returning the serialized `ProvisionEnvelope`, the
 /// provision-time secret, and the secondary's unique identifier
 ///
@@ -432,6 +454,34 @@ mod test {
             first.public_key(),
             &second.public_key_hash()
         ));
+    }
+
+    /// Checks that a public key is only accepted with the right length and hash
+    #[test]
+    fn verify_public_key_checks_length_and_hash() {
+        let secondary =
+            RecvProvisionCiphertextState::generate(&mut rand::rng(), ProvisioningType::Link);
+        let other =
+            RecvProvisionCiphertextState::generate(&mut rand::rng(), ProvisioningType::Link);
+        let public_key = secondary.public_key();
+
+        assert_eq!(
+            &verify_public_key(public_key, &secondary.public_key_hash()).expect("matching hash"),
+            public_key
+        );
+        assert_matches!(
+            verify_public_key(public_key, &other.public_key_hash()),
+            Err(ProvisioningError::PublicKeyHashMismatch)
+        );
+        for len in [0, PUBKEY_SIZE - 1, PUBKEY_SIZE + 1] {
+            let mut wrong_len = public_key.to_vec();
+            wrong_len.resize(len, 0);
+            assert_matches!(
+                verify_public_key(&wrong_len, &secondary.public_key_hash()),
+                Err(ProvisioningError::MalformedPubkey),
+                "length {len}"
+            );
+        }
     }
 
     /// Checks that encrypting the same message to the same secondary twice yields distinct provision-time secrets and

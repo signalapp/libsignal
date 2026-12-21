@@ -5,7 +5,8 @@
 
 use libsignal_bridge_macros::*;
 use libsignal_bridge_types::provisioning::{
-    BridgeEncryptedProvisionMessage, ProvisioningPublicKey, ProvisioningPublicKeyV2,
+    BridgeDecryptedProvisionEnvelope, BridgeEncryptedProvisionMessage, ProvisioningOrArgumentError,
+    ProvisioningPublicKey, ProvisioningPublicKeyV2, RecvProvisionCiphertextStateV2,
 };
 use libsignal_core::curve::KeyType;
 use libsignal_protocol::SignalProtocolError;
@@ -19,6 +20,7 @@ use crate::*;
 bridge_handle_fns!(ProvisioningPublicKey, clone = false);
 bridge_handle_fns!(ProvisioningPublicKeyV2, clone = false);
 bridge_handle_fns!(RecvProvisionCiphertextState, clone = false);
+bridge_handle_fns!(RecvProvisionCiphertextStateV2, clone = false);
 
 // No `nice`. The app-language constructors need the raw handle.
 #[bridge_fn]
@@ -78,7 +80,8 @@ fn Provisioning_EncryptProvisionMessage(
             | ProvisioningError::NonContributoryKey
             | ProvisioningError::InvalidMac
             | ProvisioningError::InvalidPadding
-            | ProvisioningError::InvalidHpkeSealedMessage => {
+            | ProvisioningError::InvalidHpkeSealedMessage
+            | ProvisioningError::PublicKeyHashMismatch => {
                 unreachable!("encryption of a 33-byte key only fails on its type byte, but got {e}")
             }
         },
@@ -105,4 +108,54 @@ fn ProvisioningV2_EncryptProvisionMessage(
         encrypted,
         linking_secrets_blob.as_deref(),
     ))
+}
+
+// No `nice`. The app-language constructors need the raw handle.
+#[bridge_fn]
+fn ProvisioningPublicKeyV2_Deserialize(
+    public_key: &[u8],
+    expected_public_key_hash: [u8; 32],
+) -> Result<ProvisioningPublicKeyV2, ProvisioningError> {
+    v2::verify_public_key(public_key, &expected_public_key_hash).map(ProvisioningPublicKeyV2)
+}
+
+// Node has no `nice` converter for returning an owned handle
+#[bridge_fn(nice = true, nice_node = false)]
+fn RecvProvisionCiphertextStateV2_Generate(
+    provisioning_type: AsType<ProvisioningType, u8>,
+) -> RecvProvisionCiphertextStateV2 {
+    let mut rng = rand::rngs::OsRng.unwrap_err();
+    RecvProvisionCiphertextStateV2::new(v2::RecvProvisionCiphertextState::generate(
+        &mut rng,
+        provisioning_type.into_inner(),
+    ))
+}
+
+#[bridge_fn(nice = true)]
+fn RecvProvisionCiphertextStateV2_GetPublicKey(
+    state: BridgeHandleRef<'_, RecvProvisionCiphertextStateV2>,
+) -> Vec<u8> {
+    state.public_key().to_vec()
+}
+
+#[bridge_fn(nice = true)]
+fn RecvProvisionCiphertextStateV2_GetPublicKeyHash(
+    state: BridgeHandleRef<'_, RecvProvisionCiphertextStateV2>,
+) -> [u8; 32] {
+    state.public_key_hash()
+}
+
+#[bridge_fn(nice = true)]
+fn RecvProvisionCiphertextStateV2_GetPsk(
+    state: BridgeHandleRef<'_, RecvProvisionCiphertextStateV2>,
+) -> Result<[u8; 32], IllegalArgumentError> {
+    state.psk()
+}
+
+#[bridge_fn(nice = true)]
+fn RecvProvisionCiphertextStateV2_DecryptEnvelope(
+    state: BridgeHandleRef<'_, RecvProvisionCiphertextStateV2>,
+    envelope: &[u8],
+) -> Result<BridgeDecryptedProvisionEnvelope, ProvisioningOrArgumentError> {
+    state.decrypt_envelope(envelope).map(Into::into)
 }

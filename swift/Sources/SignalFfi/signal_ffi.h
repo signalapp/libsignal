@@ -2229,6 +2229,10 @@ static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningPublicKey)
 typedef const SignalProvisioningPublicKeyV2* SignalType_ConstPointer_SignalProvisioningPublicKeyV2;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalProvisioningPublicKeyV2) == 8);
 static_assert_64bit(alignof(SignalType_ConstPointer_SignalProvisioningPublicKeyV2) == 8);
+typedef struct SignalRecvProvisionCiphertextStateV2 SignalRecvProvisionCiphertextStateV2;
+typedef const SignalRecvProvisionCiphertextStateV2* SignalType_ConstPointer_SignalRecvProvisionCiphertextStateV2;
+static_assert_64bit(sizeof(SignalType_ConstPointer_SignalRecvProvisionCiphertextStateV2) == 8);
+static_assert_64bit(alignof(SignalType_ConstPointer_SignalRecvProvisionCiphertextStateV2) == 8);
 typedef struct SignalSgxClientState SignalSgxClientState;
 typedef const SignalSgxClientState* SignalType_ConstPointer_SignalSgxClientState;
 static_assert_64bit(sizeof(SignalType_ConstPointer_SignalSgxClientState) == 8);
@@ -2697,6 +2701,21 @@ static_assert_64bit(alignof(SignalMutPointerProvisioningPublicKey) == 8);
 typedef SignalMutPointerProvisioningPublicKey* SignalType_MutPointer_SignalMutPointerProvisioningPublicKey;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerProvisioningPublicKey) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerProvisioningPublicKey) == 8);
+typedef SignalMutPointerProvisioningPublicKeyV2* SignalType_MutPointer_SignalMutPointerProvisioningPublicKeyV2;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerProvisioningPublicKeyV2) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerProvisioningPublicKeyV2) == 8);
+typedef SignalRecvProvisionCiphertextStateV2* SignalType_MutPointer_SignalRecvProvisionCiphertextStateV2;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalRecvProvisionCiphertextStateV2) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalRecvProvisionCiphertextStateV2) == 8);
+typedef struct {
+  SignalRecvProvisionCiphertextStateV2* raw;
+} SignalMutPointerRecvProvisionCiphertextStateV2;
+static_assert_64bit(offsetof(SignalMutPointerRecvProvisionCiphertextStateV2, raw) == 0);
+static_assert_64bit(sizeof(SignalMutPointerRecvProvisionCiphertextStateV2) == 8);
+static_assert_64bit(alignof(SignalMutPointerRecvProvisionCiphertextStateV2) == 8);
+typedef SignalMutPointerRecvProvisionCiphertextStateV2* SignalType_MutPointer_SignalMutPointerRecvProvisionCiphertextStateV2;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalMutPointerRecvProvisionCiphertextStateV2) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalMutPointerRecvProvisionCiphertextStateV2) == 8);
 typedef SignalSgxClientState* SignalType_MutPointer_SignalSgxClientState;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalSgxClientState) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalSgxClientState) == 8);
@@ -4038,6 +4057,9 @@ static_assert_64bit(alignof(SignalProfileValidationErrorInternalFfiResult) == 4)
 typedef SignalProfileValidationErrorInternalFfiResult* SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult;
 static_assert_64bit(sizeof(SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult) == 8);
 static_assert_64bit(alignof(SignalType_MutPointer_SignalProfileValidationErrorInternalFfiResult) == 8);
+typedef SignalBridgeDecryptedProvisionEnvelopeFfiResult* SignalType_MutPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult;
+static_assert_64bit(sizeof(SignalType_MutPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
+static_assert_64bit(alignof(SignalType_MutPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult) == 8);
 typedef struct {
   SignalOwnedBuffer envelope;
   SignalOwnedBuffer linking_secrets_blob;
@@ -4404,6 +4426,12 @@ typedef struct {
 static_assert_64bit(offsetof(SignalConstPointerProvisioningPublicKeyV2, raw) == 0);
 static_assert_64bit(sizeof(SignalConstPointerProvisioningPublicKeyV2) == 8);
 static_assert_64bit(alignof(SignalConstPointerProvisioningPublicKeyV2) == 8);
+typedef struct {
+  const SignalRecvProvisionCiphertextStateV2* raw;
+} SignalConstPointerRecvProvisionCiphertextStateV2;
+static_assert_64bit(offsetof(SignalConstPointerRecvProvisionCiphertextStateV2, raw) == 0);
+static_assert_64bit(sizeof(SignalConstPointerRecvProvisionCiphertextStateV2) == 8);
+static_assert_64bit(alignof(SignalConstPointerRecvProvisionCiphertextStateV2) == 8);
 typedef struct {
   const SignalSgxClientState* raw;
 } SignalConstPointerSgxClientState;
@@ -7381,6 +7409,11 @@ SignalFfiError* signal_provisioning_public_key_serialize(
   SignalOwnedBuffer* out,
   SignalConstPointerProvisioningPublicKey key
 );
+SignalFfiError* signal_provisioning_public_key_v2_deserialize(
+  SignalMutPointerProvisioningPublicKeyV2* out,
+  SignalBorrowedBuffer public_key,
+  const SignalType_FixedArray32_uint8_t* expected_public_key_hash
+);
 SignalFfiError* signal_provisioning_public_key_v2_destroy(
   SignalMutPointerProvisioningPublicKeyV2 p
 );
@@ -7498,6 +7531,30 @@ SignalFfiError* signal_recv_provision_ciphertext_state_generate(
 SignalFfiError* signal_recv_provision_ciphertext_state_get_public_key(
   SignalMutPointerProvisioningPublicKey* out,
   SignalConstPointerRecvProvisionCiphertextState state
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_decrypt_envelope(
+  SignalBridgeDecryptedProvisionEnvelopeFfiResult* out,
+  SignalConstPointerRecvProvisionCiphertextStateV2 state,
+  SignalBorrowedBuffer envelope
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_destroy(
+  SignalMutPointerRecvProvisionCiphertextStateV2 p
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_generate(
+  SignalMutPointerRecvProvisionCiphertextStateV2* out,
+  uint8_t provisioning_type
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_get_psk(
+  SignalType_FixedArray32_uint8_t* out,
+  SignalConstPointerRecvProvisionCiphertextStateV2 state
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_get_public_key(
+  SignalOwnedBuffer* out,
+  SignalConstPointerRecvProvisionCiphertextStateV2 state
+);
+SignalFfiError* signal_recv_provision_ciphertext_state_v2_get_public_key_hash(
+  SignalType_FixedArray32_uint8_t* out,
+  SignalConstPointerRecvProvisionCiphertextStateV2 state
 );
 SignalFfiError* signal_register_account_request_create(
   SignalMutPointerRegisterAccountRequest* out

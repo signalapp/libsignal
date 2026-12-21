@@ -4043,6 +4043,70 @@ public object NativeNice {
     return identity(ffiOut)
   }
 
+  public fun RecvProvisionCiphertextStateV2_DecryptEnvelope(
+    state: org.signal.libsignal.provisioning.v2.RecvProvisionCiphertextState,
+    envelope: ByteArray,
+  ): org.signal.libsignal.internal.BridgeDecryptedProvisionEnvelope {
+    val ffi_state = identity(state)
+    val ffi_envelope = identity(envelope)
+    val ffiOut =
+      Native.RecvProvisionCiphertextStateV2_DecryptEnvelope(
+        ffi_state,
+        ffi_envelope,
+      )
+
+    return downcastFromObject<org.signal.libsignal.internal.BridgeDecryptedProvisionEnvelope>(ffiOut)
+  }
+
+  public fun RecvProvisionCiphertextStateV2_Generate(
+    provisioningType: org.signal.libsignal.provisioning.ProvisioningType,
+  ): org.signal.libsignal.provisioning.v2.RecvProvisionCiphertextState {
+    val ffi_provisioning_type = (org.signal.libsignal.provisioning.ProvisioningType::ordinal)(provisioningType)
+    val ffiOut =
+      Native.RecvProvisionCiphertextStateV2_Generate(
+        ffi_provisioning_type,
+      )
+
+    return org.signal.libsignal.provisioning.v2
+      .RecvProvisionCiphertextState(ffiOut)
+  }
+
+  public fun RecvProvisionCiphertextStateV2_GetPsk(
+    state: org.signal.libsignal.provisioning.v2.RecvProvisionCiphertextState,
+  ): ByteArray {
+    val ffi_state = identity(state)
+    val ffiOut =
+      Native.RecvProvisionCiphertextStateV2_GetPsk(
+        ffi_state,
+      )
+
+    return identity(ffiOut)
+  }
+
+  public fun RecvProvisionCiphertextStateV2_GetPublicKey(
+    state: org.signal.libsignal.provisioning.v2.RecvProvisionCiphertextState,
+  ): ByteArray {
+    val ffi_state = identity(state)
+    val ffiOut =
+      Native.RecvProvisionCiphertextStateV2_GetPublicKey(
+        ffi_state,
+      )
+
+    return identity(ffiOut)
+  }
+
+  public fun RecvProvisionCiphertextStateV2_GetPublicKeyHash(
+    state: org.signal.libsignal.provisioning.v2.RecvProvisionCiphertextState,
+  ): ByteArray {
+    val ffi_state = identity(state)
+    val ffiOut =
+      Native.RecvProvisionCiphertextStateV2_GetPublicKeyHash(
+        ffi_state,
+      )
+
+    return identity(ffiOut)
+  }
+
   public fun RecvProvisionCiphertextState_DecryptEnvelope(
     state: org.signal.libsignal.provisioning.v1.RecvProvisionCiphertextState,
     envelope: ByteArray,

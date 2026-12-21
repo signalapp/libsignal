@@ -3098,6 +3098,10 @@ type NativeFunctions = {
     chat: Wrapper<ProvisioningChatConnection>,
     listener: ProvisioningListener
   ) => void;
+  ProvisioningPublicKeyV2_Deserialize: (
+    public_key: Bytes,
+    expected_public_key_hash: Bytes
+  ) => ProvisioningPublicKeyV2;
   ProvisioningPublicKey_Deserialize: (
     pubkey_bytes: Bytes
   ) => ProvisioningPublicKey;
@@ -3165,6 +3169,22 @@ type NativeFunctions = {
   ReceiptCredential_GetReceiptLevel: (
     receipt_credential: Serialized<ReceiptCredential>
   ) => bigint;
+  RecvProvisionCiphertextStateV2_DecryptEnvelope: (
+    state: Wrapper<RecvProvisionCiphertextStateV2>,
+    envelope: Bytes
+  ) => ReturnFfiBridgeDecryptedProvisionEnvelope;
+  RecvProvisionCiphertextStateV2_Generate: (
+    provisioning_type: number
+  ) => RecvProvisionCiphertextStateV2;
+  RecvProvisionCiphertextStateV2_GetPsk: (
+    state: Wrapper<RecvProvisionCiphertextStateV2>
+  ) => Bytes;
+  RecvProvisionCiphertextStateV2_GetPublicKey: (
+    state: Wrapper<RecvProvisionCiphertextStateV2>
+  ) => Bytes;
+  RecvProvisionCiphertextStateV2_GetPublicKeyHash: (
+    state: Wrapper<RecvProvisionCiphertextStateV2>
+  ) => Bytes;
   RecvProvisionCiphertextState_DecryptEnvelope: (
     state: Wrapper<RecvProvisionCiphertextState>,
     envelope: Bytes
@@ -5265,6 +5285,7 @@ const {
   ProvisioningChatConnection_disconnect,
   ProvisioningChatConnection_info,
   ProvisioningChatConnection_init_listener,
+  ProvisioningPublicKeyV2_Deserialize,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
   ProvisioningSession_close,
@@ -5289,6 +5310,11 @@ const {
   ReceiptCredential_CheckValidContents,
   ReceiptCredential_GetReceiptExpirationTime,
   ReceiptCredential_GetReceiptLevel,
+  RecvProvisionCiphertextStateV2_DecryptEnvelope,
+  RecvProvisionCiphertextStateV2_Generate,
+  RecvProvisionCiphertextStateV2_GetPsk,
+  RecvProvisionCiphertextStateV2_GetPublicKey,
+  RecvProvisionCiphertextStateV2_GetPublicKeyHash,
   RecvProvisionCiphertextState_DecryptEnvelope,
   RecvProvisionCiphertextState_Generate,
   RecvProvisionCiphertextState_GetPublicKey,
@@ -6171,6 +6197,7 @@ export {
   ProvisioningChatConnection_disconnect,
   ProvisioningChatConnection_info,
   ProvisioningChatConnection_init_listener,
+  ProvisioningPublicKeyV2_Deserialize,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
   ProvisioningSession_close,
@@ -6195,6 +6222,11 @@ export {
   ReceiptCredential_CheckValidContents,
   ReceiptCredential_GetReceiptExpirationTime,
   ReceiptCredential_GetReceiptLevel,
+  RecvProvisionCiphertextStateV2_DecryptEnvelope,
+  RecvProvisionCiphertextStateV2_Generate,
+  RecvProvisionCiphertextStateV2_GetPsk,
+  RecvProvisionCiphertextStateV2_GetPublicKey,
+  RecvProvisionCiphertextStateV2_GetPublicKeyHash,
   RecvProvisionCiphertextState_DecryptEnvelope,
   RecvProvisionCiphertextState_Generate,
   RecvProvisionCiphertextState_GetPublicKey,
@@ -6983,6 +7015,9 @@ export interface ReceiptCredentialResponse {
   readonly __type: unique symbol;
 }
 export interface RecvProvisionCiphertextState {
+  readonly __type: unique symbol;
+}
+export interface RecvProvisionCiphertextStateV2 {
   readonly __type: unique symbol;
 }
 export interface RegisterAccountRequest {

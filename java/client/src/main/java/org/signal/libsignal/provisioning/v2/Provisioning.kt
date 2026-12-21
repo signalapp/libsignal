@@ -24,7 +24,11 @@ public class EncryptedProvisionMessage internal constructor(
   public val linkingSecretsBlob: ByteArray,
 )
 
-/** A decrypted provisioning message, from [org.signal.libsignal.net.ProvisioningSessionEvent.ProvisioningDataReceived]. */
+/**
+ * A decrypted provisioning message, from
+ * [org.signal.libsignal.net.ProvisioningSessionEvent.ProvisioningDataReceived] or
+ * [RecvProvisionCiphertextState.decryptEnvelope].
+ */
 public class DecryptedProvisionEnvelope internal constructor(
   /** The serialized `ProvisionMessage` or `RegistrationProvisionMessage` sent by the primary. */
   public val provisionMessage: ByteArray,

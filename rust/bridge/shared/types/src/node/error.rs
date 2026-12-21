@@ -270,6 +270,7 @@ impl SimpleNodeError for libsignal_provisioning::ProvisioningError {
             | Self::InvalidMac
             | Self::InvalidPadding
             | Self::InvalidHpkeSealedMessage => Some("InvalidProvisioningMessage"),
+            Self::PublicKeyHashMismatch => Some("ProvisioningPublicKeyMismatch"),
         }
     }
 }
@@ -1314,6 +1315,15 @@ impl SimpleNodeError for libsignal_net_chat::grpc::donations::RedeemDonationRece
             Self::InvalidReceipt => "InvalidReceipt",
             Self::AlreadyRedeemed => "ReceiptAlreadyRedeemed",
         })
+    }
+}
+
+impl SignalNodeError for crate::provisioning::ProvisioningOrArgumentError {
+    fn into_throwable<'cx>(self, cx: &mut Cx<'cx>, operation_name: &str) -> Handle<'cx, JsError> {
+        match self {
+            Self::Provisioning(e) => e.into_throwable(cx, operation_name),
+            Self::Argument(e) => e.into_throwable(cx, operation_name),
+        }
     }
 }
 

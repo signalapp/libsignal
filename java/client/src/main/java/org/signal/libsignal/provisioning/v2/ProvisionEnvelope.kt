@@ -14,4 +14,11 @@ package org.signal.libsignal.provisioning.v2
  */
 public class ProvisionEnvelope internal constructor(
   internal val serialized: ByteArray,
-)
+) {
+  /**
+   * The serialized envelope, for apps that deliver it themselves instead of with
+   * [org.signal.libsignal.net.AuthProvisioningService.sendProvisioningMessage]. The secondary
+   * decrypts it with [RecvProvisionCiphertextState.decryptEnvelope].
+   */
+  public fun serialize(): ByteArray = serialized.copyOf()
+}

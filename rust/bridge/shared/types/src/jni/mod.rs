@@ -740,6 +740,9 @@ impl MessageOnlyExceptionJniError for libsignal_provisioning::ProvisioningError 
             | Self::InvalidHpkeSealedMessage => {
                 ClassName("org.signal.libsignal.protocol.InvalidMessageException")
             }
+            Self::PublicKeyHashMismatch => {
+                ClassName("org.signal.libsignal.net.ProvisioningPublicKeyMismatchException")
+            }
         }
     }
 }
@@ -2223,6 +2226,18 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::credentials::Pho
 impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::accounts::MfaVerificationFailed {
     fn exception_class(&self) -> ClassName<'static> {
         ClassName("org.signal.libsignal.net.MfaNotVerifiedException")
+    }
+}
+
+impl JniError for crate::provisioning::ProvisioningOrArgumentError {
+    fn to_throwable_impl<'a>(
+        &self,
+        env: &mut jni::Env<'a>,
+    ) -> Result<JObject<'a>, BridgeLayerError> {
+        match self {
+            Self::Provisioning(e) => e.to_throwable_impl(env),
+            Self::Argument(e) => e.to_throwable_impl(env),
+        }
     }
 }
 

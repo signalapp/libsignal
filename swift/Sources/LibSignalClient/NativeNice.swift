@@ -9699,6 +9699,97 @@ internal enum NativeNice {
         }
 
     }
+    internal static func RecvProvisionCiphertextStateV2_DecryptEnvelope(
+        state: ProvisioningV2.RecvProvisionCiphertextState,
+        envelope: Data,
+    ) throws -> BridgeDecryptedProvisionEnvelope {
+        try BridgeHandleRefConverter<
+            SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+        >.convertArgBorrowed(state) { stateFfi in
+            try DataConverter.convertArgBorrowed(envelope) { envelopeFfi in
+                var rawOutput = DerivedReturnConverterBridgeDecryptedProvisionEnvelope.emptyFfiReturn()
+                try checkError(
+                    SignalFfi.signal_recv_provision_ciphertext_state_v2_decrypt_envelope(
+                        &rawOutput,
+                        stateFfi,
+                        envelopeFfi,
+                    )
+                )
+                return try DerivedReturnConverterBridgeDecryptedProvisionEnvelope.convertReturn(consuming: rawOutput)
+            }
+        }
+
+    }
+    internal static func RecvProvisionCiphertextStateV2_Generate(
+        provisioningType provisioning_type: ProvisioningType,
+    ) throws -> ProvisioningV2.RecvProvisionCiphertextState {
+        try ProvisioningTypeConverter.convertArgBorrowed(provisioning_type) { provisioning_typeFfi in
+            var rawOutput = BridgeHandleConverter<
+                SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+            >.emptyFfiReturn()
+            try checkError(
+                SignalFfi.signal_recv_provision_ciphertext_state_v2_generate(
+                    &rawOutput,
+                    provisioning_typeFfi,
+                )
+            )
+            return try BridgeHandleConverter<
+                SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+            >.convertReturn(consuming: rawOutput)
+        }
+
+    }
+    internal static func RecvProvisionCiphertextStateV2_GetPsk(
+        state: ProvisioningV2.RecvProvisionCiphertextState,
+    ) throws -> Data {
+        try BridgeHandleRefConverter<
+            SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+        >.convertArgBorrowed(state) { stateFfi in
+            var rawOutput = FixedByteArrayConverter<FixedByteArrayHelper32>.emptyFfiReturn()
+            try checkError(
+                SignalFfi.signal_recv_provision_ciphertext_state_v2_get_psk(
+                    &rawOutput,
+                    stateFfi,
+                )
+            )
+            return try FixedByteArrayConverter<FixedByteArrayHelper32>.convertReturn(consuming: rawOutput)
+        }
+
+    }
+    internal static func RecvProvisionCiphertextStateV2_GetPublicKey(
+        state: ProvisioningV2.RecvProvisionCiphertextState,
+    ) throws -> Data {
+        try BridgeHandleRefConverter<
+            SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+        >.convertArgBorrowed(state) { stateFfi in
+            var rawOutput = DataConverter.emptyFfiReturn()
+            try checkError(
+                SignalFfi.signal_recv_provision_ciphertext_state_v2_get_public_key(
+                    &rawOutput,
+                    stateFfi,
+                )
+            )
+            return try DataConverter.convertReturn(consuming: rawOutput)
+        }
+
+    }
+    internal static func RecvProvisionCiphertextStateV2_GetPublicKeyHash(
+        state: ProvisioningV2.RecvProvisionCiphertextState,
+    ) throws -> Data {
+        try BridgeHandleRefConverter<
+            SignalMutPointerRecvProvisionCiphertextStateV2, ProvisioningV2.RecvProvisionCiphertextState
+        >.convertArgBorrowed(state) { stateFfi in
+            var rawOutput = FixedByteArrayConverter<FixedByteArrayHelper32>.emptyFfiReturn()
+            try checkError(
+                SignalFfi.signal_recv_provision_ciphertext_state_v2_get_public_key_hash(
+                    &rawOutput,
+                    stateFfi,
+                )
+            )
+            return try FixedByteArrayConverter<FixedByteArrayHelper32>.convertReturn(consuming: rawOutput)
+        }
+
+    }
     internal static func RecvProvisionCiphertextState_DecryptEnvelope(
         state: RecvProvisionCiphertextState,
         envelope: Data,

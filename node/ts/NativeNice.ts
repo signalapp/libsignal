@@ -5654,6 +5654,51 @@ export function Provisioning_EncryptProvisionMessage({
   );
 }
 
+export function RecvProvisionCiphertextStateV2_DecryptEnvelope({
+  state: state,
+  envelope: envelope,
+}: {
+  state: Native.Wrapper<Native.RecvProvisionCiphertextStateV2>;
+  envelope: Bytes;
+}): BridgeDecryptedProvisionEnvelope {
+  return returnConverterBridgeDecryptedProvisionEnvelope(
+    Native.RecvProvisionCiphertextStateV2_DecryptEnvelope(
+      identity(state),
+      identity(envelope)
+    )
+  );
+}
+
+export function RecvProvisionCiphertextStateV2_GetPsk({
+  state: state,
+}: {
+  state: Native.Wrapper<Native.RecvProvisionCiphertextStateV2>;
+}): Bytes {
+  return identity(
+    Native.RecvProvisionCiphertextStateV2_GetPsk(identity(state))
+  );
+}
+
+export function RecvProvisionCiphertextStateV2_GetPublicKey({
+  state: state,
+}: {
+  state: Native.Wrapper<Native.RecvProvisionCiphertextStateV2>;
+}): Bytes {
+  return identity(
+    Native.RecvProvisionCiphertextStateV2_GetPublicKey(identity(state))
+  );
+}
+
+export function RecvProvisionCiphertextStateV2_GetPublicKeyHash({
+  state: state,
+}: {
+  state: Native.Wrapper<Native.RecvProvisionCiphertextStateV2>;
+}): Bytes {
+  return identity(
+    Native.RecvProvisionCiphertextStateV2_GetPublicKeyHash(identity(state))
+  );
+}
+
 export function RecvProvisionCiphertextState_DecryptEnvelope({
   state: state,
   envelope: envelope,

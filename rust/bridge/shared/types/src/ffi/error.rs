@@ -600,6 +600,7 @@ impl IntoFfiError for libsignal_provisioning::ProvisioningError {
             | Self::InvalidMac
             | Self::InvalidPadding
             | Self::InvalidHpkeSealedMessage => SignalErrorCode::InvalidMessage,
+            Self::PublicKeyHashMismatch => SignalErrorCode::ProvisioningPublicKeyMismatch,
         };
         SimpleError::new(code, format!("Provisioning failed: {self}"))
     }
@@ -1621,6 +1622,15 @@ impl IntoFfiError for libsignal_net_chat::grpc::donations::RedeemDonationReceipt
             Self::AlreadyRedeemed => SignalErrorCode::ReceiptAlreadyRedeemed,
         };
         SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for crate::provisioning::ProvisioningOrArgumentError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        match self {
+            Self::Provisioning(e) => SignalFfiError::from(e),
+            Self::Argument(e) => SignalFfiError::from(e),
+        }
     }
 }
 
