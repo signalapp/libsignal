@@ -16,6 +16,7 @@ libsignal-keytrans = { workspace = true }
 libsignal-net = { workspace = true, features = ["tower-service"] }
 libsignal-net-grpc = { workspace = true }
 libsignal-protocol = { workspace = true }
+libsignal-provisioning = { workspace = true }
 usernames = { workspace = true }
 zkgroup = { workspace = true }
 

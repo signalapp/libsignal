@@ -28,10 +28,13 @@ import type {
   ArgFfiMyTestEnum,
   ArgFfiMyTestPoint,
   ArgFfiMyTestStruct,
+  ArgFfiOneTimeBoostLevel,
   ArgFfiPaymentProviderInternal,
   ArgFfiProfile,
+  ArgFfiStripePaymentMethod,
   ArgFfiUnauthProfileAuthorization,
   ArgFfiUserBasedAuthorizationInternal,
+  ReturnFfiAccountDataReportInternal,
   ReturnFfiAccountEntitlements,
   ReturnFfiAnswerChallengeArgs,
   ReturnFfiAuthCheckResult,
@@ -54,7 +57,9 @@ import type {
   ReturnFfiBridgeCopyBackupMediaItem,
   ReturnFfiBridgeCopyBackupMediaOutcome,
   ReturnFfiBridgeCopyBackupMediaResult,
+  ReturnFfiBridgeDecryptedProvisionEnvelope,
   ReturnFfiBridgeDeleteBackupMediaItem,
+  ReturnFfiBridgeEncryptedProvisionMessage,
   ReturnFfiBridgeMediaBackupInfo,
   ReturnFfiBridgeMessageBackupInfo,
   ReturnFfiBridgeMfaKeyKind,
@@ -79,6 +84,9 @@ import type {
   ReturnFfiCreateDonationPermitsOut,
   ReturnFfiCreateLoginReceiptCredentialArgs,
   ReturnFfiCreateLoginReceiptCredentialOut,
+  ReturnFfiCreateStripeBoostArgs,
+  ReturnFfiCreateStripeBoostError,
+  ReturnFfiCreateStripeBoostOut,
   ReturnFfiCurrencyConfiguration,
   ReturnFfiCurrencyConversionsInternal,
   ReturnFfiCurrencyInternal,
@@ -91,6 +99,7 @@ import type {
   ReturnFfiFinishWebAuthnRegistrationArgs,
   ReturnFfiFinishWebAuthnRegistrationOut,
   ReturnFfiGenerateTotpKeyOut,
+  ReturnFfiGetAccountDataReportOut,
   ReturnFfiGetAccountIdentityOut,
   ReturnFfiGetAvatarCredentialArgs,
   ReturnFfiGetAvatarUploadFormArgs,
@@ -107,6 +116,9 @@ import type {
   ReturnFfiGetProfileKeyCredentialArgs,
   ReturnFfiGetProfileKeyCredentialOut,
   ReturnFfiGetProfileOut,
+  ReturnFfiGetProvisioningPublicKeyOut,
+  ReturnFfiGetSenderCertificatesArgs,
+  ReturnFfiGetSenderCertificatesOut,
   ReturnFfiGetStickerUploadFormsOut,
   ReturnFfiGetStickerUploadFormsResponse,
   ReturnFfiGetSubscriptionReceiptCredentialArgs,
@@ -129,12 +141,14 @@ import type {
   ReturnFfiMyTestEnum,
   ReturnFfiMyTestPoint,
   ReturnFfiMyTestStruct,
+  ReturnFfiOneTimeBoostLevel,
   ReturnFfiPaymentMethodInternal,
   ReturnFfiPaymentProviderInternal,
   ReturnFfiProfile,
   ReturnFfiProfileFieldWithMaxLength,
   ReturnFfiProfileKeyCredentialRequestError,
   ReturnFfiProfileValidationErrorInternal,
+  ReturnFfiProvisioningQrCodeContents,
   ReturnFfiPurchaseProductConfiguration,
   ReturnFfiReceiptCredentialError,
   ReturnFfiRedeemBackupReceiptOut,
@@ -148,6 +162,8 @@ import type {
   ReturnFfiReserveUsernameHashArgs,
   ReturnFfiReserveUsernameHashOut,
   ReturnFfiS3UploadFormInternal,
+  ReturnFfiSendProvisioningMessageOut,
+  ReturnFfiSenderCertificatesInternal,
   ReturnFfiServerPublicParamsSerialized,
   ReturnFfiSetCapabilitiesArgs,
   ReturnFfiSetDeviceNameArgs,
@@ -167,6 +183,7 @@ import type {
   ReturnFfiStartMfaVerificationOut,
   ReturnFfiStartMfaVerificationResponse,
   ReturnFfiStartWebAuthnRegistrationOut,
+  ReturnFfiStripePaymentMethod,
   ReturnFfiTaggedBadges,
   ReturnFfiTestStreamChunk,
   ReturnFfiTestingAnySignedPreKey,
@@ -185,12 +202,14 @@ import type {
 
 import { Aci, Pni, ServiceId, ServiceIdKind } from './Address.js';
 import * as EcKeys from './EcKeys.js';
+import * as ProtocolTypes from './ProtocolTypes.js';
 import * as zkgroup from './zkgroup/index.js';
 import * as uuid from './uuid.js';
 import ByteArray from './zkgroup/internal/ByteArray.js';
 import type { TokioAsyncContext } from './net.js';
 import type { CdnCredentials } from './net/chat/CdnCredentials.js';
-import type { DeviceSpecifier, PreKeys } from './net/chat/PreKeys.js';
+import type { DeviceSpecifier, PreKeysResponse } from './net/chat/PreKeys.js';
+import type { ProvisioningType } from './ProvisioningV2.js';
 import {
   DeviceId,
   Timestamp,
@@ -202,6 +221,7 @@ import {
   identity,
   identityKeyOutcomeConverter,
   preKeysReturnConverter,
+  provisioningTypeArgConverter,
   serviceIdArgConverter,
   grpcTestCaseConverter,
   liftNull,
@@ -211,6 +231,11 @@ import {
 } from './NiceConverters.js';
 import { Rng } from './RngForTesting.js';
 import type { ChargeFailure } from './Errors.js';
+
+export type AccountDataReportInternal = {
+  json: string;
+  text: string;
+};
 
 export type AccountEntitlements = {
   badges: Array<BadgeEntitlement>;
@@ -338,9 +363,19 @@ export type BridgeCopyBackupMediaResult =
   | 'wrongSourceLength'
   | 'outOfSpace';
 
+export type BridgeDecryptedProvisionEnvelope = {
+  provisionMessage: Bytes;
+  linkingSecretsBlob: Bytes;
+};
+
 export type BridgeDeleteBackupMediaItem = {
   mediaId: Bytes;
   cdn: number;
+};
+
+export type BridgeEncryptedProvisionMessage = {
+  envelope: Bytes;
+  linkingSecretsBlob: Bytes;
 };
 
 export type BridgeMediaBackupInfo = {
@@ -513,6 +548,26 @@ export type CreateLoginReceiptCredentialOut =
       explicitError: ReceiptCredentialError;
     };
 
+export type CreateStripeBoostArgs = {
+  currency: string;
+  amount: bigint;
+  level: OneTimeBoostLevel;
+  paymentMethod: StripePaymentMethod;
+  donationPermit: zkgroup.DonationPermit;
+};
+
+export type CreateStripeBoostError =
+  | 'invalidSelection'
+  | 'invalidDonationPermit';
+
+export type CreateStripeBoostOut =
+  | {
+      success: string;
+    }
+  | {
+      failure: CreateStripeBoostError;
+    };
+
 export type CurrencyConfiguration = {
   minimum: number;
   oneTimeDonationAmounts: Map<bigint, Array<number>>;
@@ -595,6 +650,12 @@ export type GenerateTotpKeyOut =
   | 'tooManyTotpKeys'
   | 'tooManyMfaKeys';
 
+export type GetAccountDataReportOut =
+  | {
+      success: AccountDataReportInternal;
+    }
+  | 'malformed';
+
 export type GetAccountIdentityOut =
   | {
       success: BridgeAccountIdentity;
@@ -667,6 +728,8 @@ export type GetPreKeysOut =
       success: {
         identityKey: Bytes;
         bundleCount: number;
+        unidentifiedAccessKeyFingerprint: Bytes | null;
+        unrestrictedUnidentifiedAccess: boolean;
       };
     }
   | 'notFound'
@@ -703,6 +766,31 @@ export type GetProfileOut =
   | {
       failure: AuthGetProfileError;
     };
+
+export type GetProvisioningPublicKeyOut =
+  | {
+      success: Bytes;
+    }
+  | 'addressNotFound'
+  | 'publicKeyMismatch'
+  | {
+      unexpected: string;
+    };
+
+export type GetSenderCertificatesArgs = {
+  aci: Aci;
+  deviceId: DeviceId;
+  e164: string | null;
+  trustRoot: Bytes;
+  now: Timestamp;
+};
+
+export type GetSenderCertificatesOut =
+  | {
+      success: SenderCertificatesInternal;
+    }
+  | 'invalidResponse'
+  | 'phoneNumberMismatch';
 
 export type GetStickerUploadFormsOut =
   | {
@@ -853,6 +941,8 @@ export type MyTestStruct = {
   myStringField: string;
 };
 
+export type OneTimeBoostLevel = 'oneTime' | 'giftDonation';
+
 export type PaymentMethodInternal =
   | 'card'
   | 'sepaDebit'
@@ -897,6 +987,12 @@ export type ProfileValidationErrorInternal =
       };
     }
   | 'avatarUrlInvalid';
+
+export type ProvisioningQrCodeContents = {
+  address: Bytes;
+  publicKeyHash: Bytes;
+  psk: Bytes;
+};
 
 export type PurchaseProductConfiguration = {
   currencies: Map<string, CurrencyConfiguration>;
@@ -969,6 +1065,18 @@ export type S3UploadFormInternal = {
   date: string;
   policy: string;
   signature: string;
+};
+
+export type SendProvisioningMessageOut =
+  | 'success'
+  | 'addressNotFound'
+  | {
+      unexpected: string;
+    };
+
+export type SenderCertificatesInternal = {
+  withE164: ProtocolTypes.SenderCertificate | null;
+  withoutE164: ProtocolTypes.SenderCertificate;
 };
 
 export type ServerPublicParamsSerialized = {
@@ -1077,6 +1185,8 @@ export type StartWebAuthnRegistrationOut =
     }
   | 'tooManyMfaKeys';
 
+export type StripePaymentMethod = 'card' | 'sepaDebit' | 'ideal';
+
 export type TaggedBadges = {
   badges: Map<string, Badge>;
   etag: Bytes;
@@ -1161,6 +1271,15 @@ export type UserBasedAuthorizationInternal =
       groupSend: zkgroup.GroupSendFullToken;
     }
   | 'unrestrictedUnauthenticatedAccess';
+
+export function returnConverterAccountDataReportInternal(
+  ffiInput: Native.ReturnFfiAccountDataReportInternal
+): AccountDataReportInternal {
+  return {
+    json: identity(ffiInput.json),
+    text: identity(ffiInput.text),
+  };
+}
 
 export function returnConverterAccountEntitlements(
   ffiInput: Native.ReturnFfiAccountEntitlements
@@ -1441,12 +1560,30 @@ export function returnConverterBridgeCopyBackupMediaResult(
   }
 }
 
+export function returnConverterBridgeDecryptedProvisionEnvelope(
+  ffiInput: Native.ReturnFfiBridgeDecryptedProvisionEnvelope
+): BridgeDecryptedProvisionEnvelope {
+  return {
+    provisionMessage: identity(ffiInput.provision_message),
+    linkingSecretsBlob: identity(ffiInput.linking_secrets_blob),
+  };
+}
+
 export function returnConverterBridgeDeleteBackupMediaItem(
   ffiInput: Native.ReturnFfiBridgeDeleteBackupMediaItem
 ): BridgeDeleteBackupMediaItem {
   return {
     mediaId: identity(ffiInput.media_id),
     cdn: identity(ffiInput.cdn),
+  };
+}
+
+export function returnConverterBridgeEncryptedProvisionMessage(
+  ffiInput: Native.ReturnFfiBridgeEncryptedProvisionMessage
+): BridgeEncryptedProvisionMessage {
+  return {
+    envelope: identity(ffiInput.envelope),
+    linkingSecretsBlob: identity(ffiInput.linking_secrets_blob),
   };
 }
 
@@ -1824,6 +1961,55 @@ export function returnConverterCreateLoginReceiptCredentialOut(
   }
 }
 
+export function returnConverterCreateStripeBoostArgs(
+  ffiInput: Native.ReturnFfiCreateStripeBoostArgs
+): CreateStripeBoostArgs {
+  return {
+    currency: identity(ffiInput.currency),
+    amount: identity(ffiInput.amount),
+    level: returnConverterOneTimeBoostLevel(ffiInput.level),
+    paymentMethod: returnConverterStripePaymentMethod(ffiInput.payment_method),
+    donationPermit: ((x: Bytes) => new zkgroup.DonationPermit(x))(
+      ffiInput.donation_permit
+    ),
+  };
+}
+
+export function returnConverterCreateStripeBoostError(
+  ffiInput: Native.ReturnFfiCreateStripeBoostError
+): CreateStripeBoostError {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'invalidSelection';
+    case 1:
+      return 'invalidDonationPermit';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for CreateStripeBoostError'
+      );
+  }
+}
+
+export function returnConverterCreateStripeBoostOut(
+  ffiInput: Native.ReturnFfiCreateStripeBoostOut
+): CreateStripeBoostOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: identity(ffiInput._0),
+      };
+    case 1:
+      return {
+        failure: returnConverterCreateStripeBoostError(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for CreateStripeBoostOut');
+  }
+}
+
 export function returnConverterCurrencyConfiguration(
   ffiInput: Native.ReturnFfiCurrencyConfiguration
 ): CurrencyConfiguration {
@@ -2036,6 +2222,25 @@ export function returnConverterGenerateTotpKeyOut(
   }
 }
 
+export function returnConverterGetAccountDataReportOut(
+  ffiInput: Native.ReturnFfiGetAccountDataReportOut
+): GetAccountDataReportOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: returnConverterAccountDataReportInternal(ffiInput._0),
+      };
+    case 1:
+      return 'malformed';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetAccountDataReportOut'
+      );
+  }
+}
+
 export function returnConverterGetAccountIdentityOut(
   ffiInput: Native.ReturnFfiGetAccountIdentityOut
 ): GetAccountIdentityOut {
@@ -2222,6 +2427,12 @@ export function returnConverterGetPreKeysOut(
         success: {
           identityKey: identity(ffiInput.identity_key),
           bundleCount: identity(ffiInput.bundle_count),
+          unidentifiedAccessKeyFingerprint: liftNull(identity)(
+            ffiInput.unidentified_access_key_fingerprint
+          ),
+          unrestrictedUnidentifiedAccess: identity(
+            ffiInput.unrestricted_unidentified_access
+          ),
         },
       };
     case 1:
@@ -2309,6 +2520,65 @@ export function returnConverterGetProfileOut(
     default:
       ffiInput satisfies never;
       throw new Error('Unknown FFI return enum type for GetProfileOut');
+  }
+}
+
+export function returnConverterGetProvisioningPublicKeyOut(
+  ffiInput: Native.ReturnFfiGetProvisioningPublicKeyOut
+): GetProvisioningPublicKeyOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: identity(ffiInput._0),
+      };
+    case 1:
+      return 'addressNotFound';
+    case 2:
+      return 'publicKeyMismatch';
+    case 3:
+      return {
+        unexpected: identity(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetProvisioningPublicKeyOut'
+      );
+  }
+}
+
+export function returnConverterGetSenderCertificatesArgs(
+  ffiInput: Native.ReturnFfiGetSenderCertificatesArgs
+): GetSenderCertificatesArgs {
+  return {
+    aci: ((__bytes: Bytes) => Aci.parseFromServiceIdFixedWidthBinary(__bytes))(
+      ffiInput.aci
+    ),
+    deviceId: identity(ffiInput.device_id),
+    e164: liftNull(identity)(ffiInput.e164),
+    trustRoot: identity(ffiInput.trust_root),
+    now: identity(ffiInput.now),
+  };
+}
+
+export function returnConverterGetSenderCertificatesOut(
+  ffiInput: Native.ReturnFfiGetSenderCertificatesOut
+): GetSenderCertificatesOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return {
+        success: returnConverterSenderCertificatesInternal(ffiInput._0),
+      };
+    case 1:
+      return 'invalidResponse';
+    case 2:
+      return 'phoneNumberMismatch';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for GetSenderCertificatesOut'
+      );
   }
 }
 
@@ -2645,6 +2915,21 @@ export function returnConverterMyTestStruct(
   };
 }
 
+export function returnConverterOneTimeBoostLevel(
+  ffiInput: Native.ReturnFfiOneTimeBoostLevel
+): OneTimeBoostLevel {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'oneTime';
+    case 1:
+      return 'giftDonation';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for OneTimeBoostLevel');
+  }
+}
+
 export function returnConverterPaymentMethodInternal(
   ffiInput: Native.ReturnFfiPaymentMethodInternal
 ): PaymentMethodInternal {
@@ -2767,6 +3052,16 @@ export function returnConverterProfileValidationErrorInternal(
         'Unknown FFI return enum type for ProfileValidationErrorInternal'
       );
   }
+}
+
+export function returnConverterProvisioningQrCodeContents(
+  ffiInput: Native.ReturnFfiProvisioningQrCodeContents
+): ProvisioningQrCodeContents {
+  return {
+    address: identity(ffiInput.address),
+    publicKeyHash: identity(ffiInput.public_key_hash),
+    psk: identity(ffiInput.psk),
+  };
 }
 
 export function returnConverterPurchaseProductConfiguration(
@@ -2957,6 +3252,40 @@ export function returnConverterS3UploadFormInternal(
     date: identity(ffiInput.date),
     policy: identity(ffiInput.policy),
     signature: identity(ffiInput.signature),
+  };
+}
+
+export function returnConverterSendProvisioningMessageOut(
+  ffiInput: Native.ReturnFfiSendProvisioningMessageOut
+): SendProvisioningMessageOut {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'success';
+    case 1:
+      return 'addressNotFound';
+    case 2:
+      return {
+        unexpected: identity(ffiInput._0),
+      };
+    default:
+      ffiInput satisfies never;
+      throw new Error(
+        'Unknown FFI return enum type for SendProvisioningMessageOut'
+      );
+  }
+}
+
+export function returnConverterSenderCertificatesInternal(
+  ffiInput: Native.ReturnFfiSenderCertificatesInternal
+): SenderCertificatesInternal {
+  return {
+    withE164: liftNull((handle: Native.SenderCertificate) =>
+      ProtocolTypes.SenderCertificate._fromNativeHandle(handle)
+    )(ffiInput.with_e164),
+    withoutE164: ((handle: Native.SenderCertificate) =>
+      ProtocolTypes.SenderCertificate._fromNativeHandle(handle))(
+      ffiInput.without_e164
+    ),
   };
 }
 
@@ -3226,6 +3555,23 @@ export function returnConverterStartWebAuthnRegistrationOut(
       throw new Error(
         'Unknown FFI return enum type for StartWebAuthnRegistrationOut'
       );
+  }
+}
+
+export function returnConverterStripePaymentMethod(
+  ffiInput: Native.ReturnFfiStripePaymentMethod
+): StripePaymentMethod {
+  switch (ffiInput.__type) {
+    case 0:
+      return 'card';
+    case 1:
+      return 'sepaDebit';
+    case 2:
+      return 'ideal';
+
+    default:
+      ffiInput satisfies never;
+      throw new Error('Unknown FFI return enum type for StripePaymentMethod');
   }
 }
 
@@ -3774,6 +4120,21 @@ export function argConverterMyTestStruct(
   };
 }
 
+export function argConverterOneTimeBoostLevel(
+  niceInput: OneTimeBoostLevel
+): Native.ArgFfiOneTimeBoostLevel {
+  if (niceInput === 'oneTime') {
+    return { __type: 0 };
+  }
+
+  if (niceInput === 'giftDonation') {
+    return { __type: 1 };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on OneTimeBoostLevel argument');
+}
+
 export function argConverterPaymentProviderInternal(
   niceInput: PaymentProviderInternal
 ): Native.ArgFfiPaymentProviderInternal {
@@ -3818,6 +4179,25 @@ export function argConverterProfile(niceInput: Profile): Native.ArgFfiProfile {
     payment_address: liftNull(identity)(payment_address),
     badge_ids: ((arr: Array<string>) => arr.map(identity))(badge_ids),
   };
+}
+
+export function argConverterStripePaymentMethod(
+  niceInput: StripePaymentMethod
+): Native.ArgFfiStripePaymentMethod {
+  if (niceInput === 'card') {
+    return { __type: 0 };
+  }
+
+  if (niceInput === 'sepaDebit') {
+    return { __type: 1 };
+  }
+
+  if (niceInput === 'ideal') {
+    return { __type: 2 };
+  }
+
+  niceInput satisfies never;
+  throw new Error('Cannot match on StripePaymentMethod argument');
 }
 
 export function argConverterUnauthProfileAuthorization(
@@ -4174,6 +4554,25 @@ export async function AuthenticatedChatConnection_generate_totp_key({
     )
   );
 }
+export async function AuthenticatedChatConnection_get_account_data_report({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+}): Promise<AccountDataReportInternal> {
+  return returnConverterAccountDataReportInternal(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_get_account_data_report(
+        asyncContext,
+        identity(chat)
+      )
+    )
+  );
+}
 export async function AuthenticatedChatConnection_get_account_identity({
   asyncContext,
   abortSignal,
@@ -4386,7 +4785,7 @@ export async function AuthenticatedChatConnection_get_pre_keys({
   chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -4426,6 +4825,42 @@ export async function AuthenticatedChatConnection_get_profile({
         ByteArray.prototype.getContents.call(profile_key),
         liftNull(identity)(etag),
         identity(avatar_cdn_config)
+      )
+    )
+  );
+}
+export async function AuthenticatedChatConnection_get_sender_certificates({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  aci: aci,
+  deviceId: device_id,
+  e164: e164,
+  trustRoots: trust_roots,
+  now: now,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  aci: Aci;
+  deviceId: DeviceId;
+  e164: string | null;
+  trustRoots: Array<Native.Wrapper<Native.PublicKey>>;
+  now: Timestamp;
+}): Promise<SenderCertificatesInternal> {
+  return returnConverterSenderCertificatesInternal(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_get_sender_certificates(
+        asyncContext,
+        identity(chat),
+        serviceIdArgConverter(aci),
+        identity(device_id),
+        liftNull(identity)(e164),
+        ((arr: Array<Native.Wrapper<Native.PublicKey>>) => arr.map(identity))(
+          trust_roots
+        ),
+        identity(now)
       )
     )
   );
@@ -4612,6 +5047,31 @@ export async function AuthenticatedChatConnection_reserve_username_hash({
         asyncContext,
         identity(chat),
         ((arr: Array<Bytes>) => arr.map(identity))(username_hashes)
+      )
+    )
+  );
+}
+export async function AuthenticatedChatConnection_send_provisioning_message({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  address: address,
+  envelope: envelope,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.AuthenticatedChatConnection>;
+  address: Bytes;
+  envelope: Bytes;
+}): Promise<void> {
+  return identity(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.AuthenticatedChatConnection_send_provisioning_message(
+        asyncContext,
+        identity(chat),
+        identity(address),
+        identity(envelope)
       )
     )
   );
@@ -5082,12 +5542,101 @@ export async function DeleteBackupMediaStream_next({
   );
 }
 
+export function ProfilesV2_compute_etag({
+  data: data,
+  paymentAddress: payment_address,
+  identityKey: identity_key,
+  unidentifiedAccessKeyFingerprint: unidentified_access_key_fingerprint,
+  unrestrictedUnidentifiedAccess: unrestricted_unidentified_access,
+  badgeIds: badge_ids,
+}: {
+  data: Bytes;
+  paymentAddress: Bytes;
+  identityKey: Bytes;
+  unidentifiedAccessKeyFingerprint: Bytes;
+  unrestrictedUnidentifiedAccess: boolean;
+  badgeIds: Array<string>;
+}): Bytes {
+  return identity(
+    Native.ProfilesV2_compute_etag(
+      identity(data),
+      identity(payment_address),
+      identity(identity_key),
+      identity(unidentified_access_key_fingerprint),
+      identity(unrestricted_unidentified_access),
+      ((arr: Array<string>) => arr.map(identity))(badge_ids)
+    )
+  );
+}
+
 export function ProvisioningPublicKey_Serialize({
   key: key,
 }: {
   key: Native.Wrapper<Native.ProvisioningPublicKey>;
 }): Bytes {
   return identity(Native.ProvisioningPublicKey_Serialize(identity(key)));
+}
+export async function ProvisioningSession_provision_message({
+  asyncContext,
+  abortSignal,
+  session: session,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  session: Native.Wrapper<Native.ProvisioningSession>;
+}): Promise<BridgeDecryptedProvisionEnvelope> {
+  return returnConverterBridgeDecryptedProvisionEnvelope(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.ProvisioningSession_provision_message(
+        asyncContext,
+        identity(session)
+      )
+    )
+  );
+}
+export async function ProvisioningSession_qr_code_contents({
+  asyncContext,
+  abortSignal,
+  session: session,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  session: Native.Wrapper<Native.ProvisioningSession>;
+}): Promise<ProvisioningQrCodeContents> {
+  return returnConverterProvisioningQrCodeContents(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.ProvisioningSession_qr_code_contents(
+        asyncContext,
+        identity(session)
+      )
+    )
+  );
+}
+
+export function ProvisioningV2_EncryptProvisionMessage({
+  secondaryPublicKey: secondary_public_key,
+  psk: psk,
+  provisionMessage: provision_message,
+  provisioningType: provisioning_type,
+  linkingSecretsBlob: linking_secrets_blob,
+}: {
+  secondaryPublicKey: Native.Wrapper<Native.ProvisioningPublicKeyV2>;
+  psk: Bytes;
+  provisionMessage: Bytes;
+  provisioningType: ProvisioningType;
+  linkingSecretsBlob: Bytes | null;
+}): BridgeEncryptedProvisionMessage {
+  return returnConverterBridgeEncryptedProvisionMessage(
+    Native.ProvisioningV2_EncryptProvisionMessage(
+      identity(secondary_public_key),
+      identity(psk),
+      identity(provision_message),
+      provisioningTypeArgConverter(provisioning_type),
+      liftNull(identity)(linking_secrets_blob)
+    )
+  );
 }
 
 export function Provisioning_EncryptProvisionMessage({
@@ -5309,6 +5858,15 @@ export function TESTING_CreateLoginReceiptCredentialTests(): Array<
   )(Native.TESTING_CreateLoginReceiptCredentialTests());
 }
 
+export function TESTING_CreateStripeBoostTests(): Array<
+  GrpcTestCase<CreateStripeBoostArgs, CreateStripeBoostOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterCreateStripeBoostArgs,
+    returnConverterCreateStripeBoostOut
+  )(Native.TESTING_CreateStripeBoostTests());
+}
+
 export function TESTING_DeleteAccountTests(): Array<GrpcTestCase<void, void>> {
   return grpcTestCaseConverter(
     identity,
@@ -5388,6 +5946,15 @@ export function TESTING_GenerateTotpKeyTests(): Array<
     identity,
     returnConverterGenerateTotpKeyOut
   )(Native.TESTING_GenerateTotpKeyTests());
+}
+
+export function TESTING_GetAccountDataReportTests(): Array<
+  GrpcTestCase<void, GetAccountDataReportOut>
+> {
+  return grpcTestCaseConverter(
+    identity,
+    returnConverterGetAccountDataReportOut
+  )(Native.TESTING_GetAccountDataReportTests());
 }
 
 export function TESTING_GetAccountIdentityTests(): Array<
@@ -5541,6 +6108,24 @@ export function TESTING_GetProfileTests(): Array<
     returnConverterGetProfileArgs,
     returnConverterGetProfileOut
   )(Native.TESTING_GetProfileTests());
+}
+
+export function TESTING_GetProvisioningPublicKeyTests(): Array<
+  GrpcTestCase<[Bytes, Bytes], GetProvisioningPublicKeyOut>
+> {
+  return grpcTestCaseConverter(
+    ([a, b]: [Bytes, Bytes]): [Bytes, Bytes] => [identity(a), identity(b)],
+    returnConverterGetProvisioningPublicKeyOut
+  )(Native.TESTING_GetProvisioningPublicKeyTests());
+}
+
+export function TESTING_GetSenderCertificatesTests(): Array<
+  GrpcTestCase<GetSenderCertificatesArgs, GetSenderCertificatesOut>
+> {
+  return grpcTestCaseConverter(
+    returnConverterGetSenderCertificatesArgs,
+    returnConverterGetSenderCertificatesOut
+  )(Native.TESTING_GetSenderCertificatesTests());
 }
 
 export function TESTING_GetStickerUploadFormTests(): Array<
@@ -5890,6 +6475,15 @@ export function TESTING_ReturnSomeIoError({
   return liftNull(identity)(
     Native.TESTING_ReturnSomeIoError(identity(present))
   );
+}
+
+export function TESTING_SendProvisioningMessageTests(): Array<
+  GrpcTestCase<[Bytes, Bytes], SendProvisioningMessageOut>
+> {
+  return grpcTestCaseConverter(
+    ([a, b]: [Bytes, Bytes]): [Bytes, Bytes] => [identity(a), identity(b)],
+    returnConverterSendProvisioningMessageOut
+  )(Native.TESTING_SendProvisioningMessageTests());
 }
 
 export function TESTING_SetCapabilitiesTests(): Array<
@@ -7423,6 +8017,40 @@ export async function UnauthenticatedChatConnection_create_login_receipt_credent
     )
   );
 }
+export async function UnauthenticatedChatConnection_create_stripe_boost({
+  asyncContext,
+  abortSignal,
+  chat: chat,
+  currency: currency,
+  amount: amount,
+  level: level,
+  paymentMethod: payment_method,
+  donationPermit: donation_permit,
+}: {
+  asyncContext: TokioAsyncContext;
+  abortSignal?: AbortSignal;
+  chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
+  currency: string;
+  amount: bigint;
+  level: OneTimeBoostLevel;
+  paymentMethod: StripePaymentMethod;
+  donationPermit: zkgroup.DonationPermit;
+}): Promise<string> {
+  return identity(
+    await asyncContext.makeCancellable(
+      abortSignal,
+      Native.UnauthenticatedChatConnection_create_stripe_boost(
+        asyncContext,
+        identity(chat),
+        identity(currency),
+        identity(amount),
+        argConverterOneTimeBoostLevel(level),
+        argConverterStripePaymentMethod(payment_method),
+        ByteArray.prototype.getContents.call(donation_permit)
+      )
+    )
+  );
+}
 export async function UnauthenticatedChatConnection_delete_avatar({
   asyncContext,
   abortSignal,
@@ -7532,7 +8160,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_access_key_auth
   auth: Bytes;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -7560,7 +8188,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_group_auth({
   auth: zkgroup.GroupSendFullToken;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,
@@ -7586,7 +8214,7 @@ export async function UnauthenticatedChatConnection_get_pre_keys_unrestricted_au
   chat: Native.Wrapper<Native.UnauthenticatedChatConnection>;
   target: ServiceId;
   device: DeviceSpecifier;
-}): Promise<PreKeys> {
+}): Promise<PreKeysResponse> {
   return preKeysReturnConverter(
     await asyncContext.makeCancellable(
       abortSignal,

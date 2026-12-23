@@ -540,8 +540,8 @@ pub fn bridge_io(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// Because the Java bridge invokes methods by reflection, it needs a proper overload signature. It
 /// gets these signatures from the `jni::ResultTypeInfo` trait; if you get an error about
-/// `jni_signature_for` or `jni_signature_for_result` failing, you may need to add the signature to
-/// the implementation of `jni::ResultTypeInfo`.
+/// `JNI_SIGNATURE` or `JNI_RESULT_SIGNATURE` missing, you may need to add the signature to the
+/// implementation of `jni::ResultTypeInfo`.
 ///
 /// # Async behavior
 ///

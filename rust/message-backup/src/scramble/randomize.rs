@@ -69,3 +69,45 @@ pub fn random_uuid(rng: &mut impl Rng) -> Vec<u8> {
         .into_bytes()
         .to_vec()
 }
+
+/// Replaces each part of `url` between `/` characters with random letters and digits.
+/// Each new part has the same length in bytes.
+///
+/// An `http://` or `https://` scheme does not change.
+pub fn randomize_url(url: &mut String, rng: &mut impl Rng) {
+    let scheme = ["https://", "http://"]
+        .into_iter()
+        .find(|scheme| url.starts_with(scheme))
+        .unwrap_or_default();
+    let rest: String = url[scheme.len()..]
+        .bytes()
+        .map(|b| {
+            if b == b'/' {
+                '/'
+            } else {
+                char::from(rng.sample(Alphanumeric))
+            }
+        })
+        .collect();
+    *url = format!("{scheme}{rest}");
+}
+
+#[cfg(test)]
+mod test {
+    use rand::SeedableRng as _;
+    use test_case::test_case;
+
+    #[test_case("" => ""; "empty")]
+    #[test_case("https://cdn.signal.org/profiles/abc" => "https://zujxzBql3QHxEN/yynvh2SI/CH9"; "https")]
+    #[test_case("http://cdn.signal.org/profiles/abc" => "http://zujxzBql3QHxEN/yynvh2SI/CH9"; "http")]
+    #[test_case("profiles/abc" => "zujxzBql/3QH"; "relative_path")]
+    #[test_case("/profiles/" => "/zujxzBql/"; "leading_and_trailing_slash")]
+    #[test_case("https://cdn.signal.org//abc" => "https://zujxzBql3QHxEN//yyn"; "empty_part")]
+    #[test_case("ftp://cdn.signal.org/abc" => "zujx//zBql3QHxENyynv/h2S"; "other_scheme")]
+    #[test_case("https://cdn.signal.org/\u{e9}" => "https://zujxzBql3QHxEN/yy"; "non_ascii")]
+    fn randomize_url(url: &str) -> String {
+        let mut url = url.to_owned();
+        super::randomize_url(&mut url, &mut rand::rngs::StdRng::seed_from_u64(0));
+        url
+    }
+}

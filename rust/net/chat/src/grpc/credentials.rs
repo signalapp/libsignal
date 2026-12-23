@@ -7,14 +7,16 @@ use std::collections::HashMap;
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use libsignal_core::E164;
+use libsignal_core::{Aci, DeviceId, E164, LogSafeDisplay};
 use libsignal_net_grpc::proto::chat::credentials::credentials_anonymous_client::CredentialsAnonymousClient;
+use libsignal_net_grpc::proto::chat::credentials::credentials_client::CredentialsClient;
 use libsignal_net_grpc::proto::chat::credentials::{
     AuthCheckResult as ProtoAuthCheckResult, CheckSvrCredentialsRequest,
-    CheckSvrCredentialsResponse,
+    CheckSvrCredentialsResponse, GetDeliveryCertificateRequest, GetDeliveryCertificateResponse,
 };
+use libsignal_protocol::{PublicKey, SenderCertificate, Timestamp};
 
-use crate::api::{RequestError, Unauth};
+use crate::api::{Auth, RequestError, Unauth, unexpected};
 use crate::grpc::{GrpcServiceProvider, log_and_send};
 use crate::logging::Redact;
 
@@ -29,6 +31,13 @@ impl std::fmt::Display for Redact<CheckSvrCredentialsRequest> {
         } else {
             ds.finish_non_exhaustive()
         }
+    }
+}
+
+impl std::fmt::Display for Redact<GetDeliveryCertificateRequest> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self(GetDeliveryCertificateRequest {}) = self;
+        f.debug_struct("GetDeliveryCertificateRequest").finish()
     }
 }
 
@@ -96,6 +105,116 @@ impl<T: GrpcServiceProvider> Unauth<T> {
     }
 }
 
+/// The certificates the current device attaches to its sealed sender messages.
+#[derive(Clone)]
+#[cfg_attr(test, derive(Debug))]
+pub struct SenderCertificates {
+    /// `None` if the account has no phone number.
+    pub with_e164: Option<SenderCertificate>,
+    pub without_e164: SenderCertificate,
+}
+
+/// The server's phone number for the account does not match the one provided
+///
+/// This usually means the local number is out of date: the account's number
+/// was changed on another device, and this device has not processed that
+/// change yet. Finish processing incoming messages, then retry with the
+/// current number.
+#[derive(displaydoc::Display, Debug)]
+#[ignore_extra_doc_attributes]
+pub struct PhoneNumberMismatch;
+impl LogSafeDisplay for PhoneNumberMismatch {}
+
+/// How much longer a certificate must stay valid, so that sends started now can finish with it.
+const MIN_REMAINING_VALIDITY_MILLIS: u64 = 60 * 60 * 1000;
+
+impl<T: GrpcServiceProvider> Auth<T> {
+    /// Fetches certificates that identify the current device to the recipients
+    /// of its sealed sender messages.
+    ///
+    /// Both certificates are fetched together so the server does not learn
+    /// which one the caller will use. Each is checked against the given
+    /// account, device, phone number and trust roots, and will not expire
+    /// within the hour.
+    ///
+    /// `e164` is `None` if the account has no phone number.
+    pub async fn get_sender_certificates(
+        &self,
+        aci: Aci,
+        device_id: DeviceId,
+        e164: Option<&str>,
+        trust_roots: &[PublicKey],
+        now: Timestamp,
+    ) -> Result<SenderCertificates, RequestError<PhoneNumberMismatch>> {
+        let validation_time = now.add_millis(MIN_REMAINING_VALIDITY_MILLIS);
+        let validated = |certificate: &[u8]| -> Result<_, RequestError<PhoneNumberMismatch>> {
+            let certificate = SenderCertificate::deserialize(certificate)
+                .map_err(|_| unexpected("invalid sender certificate"))?;
+            let sender = certificate
+                .sender_uuid()
+                .ok()
+                .and_then(Aci::parse_from_service_id_string);
+            if sender != Some(aci) {
+                return Err(unexpected("sender certificate is for another account"));
+            }
+            if certificate.sender_device_id().ok() != Some(device_id) {
+                return Err(unexpected("sender certificate is for another device"));
+            }
+            if !matches!(
+                certificate.validate_with_trust_roots(trust_roots, validation_time),
+                Ok(true)
+            ) {
+                return Err(unexpected(
+                    "sender certificate is untrusted or about to expire",
+                ));
+            }
+            Ok(certificate)
+        };
+
+        let mut client = CredentialsClient::new(self.0.service());
+        let request = GetDeliveryCertificateRequest {};
+        let desc = Redact(&request).to_string();
+        let GetDeliveryCertificateResponse {
+            certificate_with_e164,
+            certificate_without_e164,
+        } = log_and_send(Self::LOG_TAG, &desc, || {
+            client.get_delivery_certificate(request)
+        })
+        .await?
+        .into_inner();
+
+        let without_e164 = validated(&certificate_without_e164)?;
+        if without_e164.sender_e164().ok() != Some(None) {
+            return Err(unexpected(
+                "sealed sender certificate reveals a phone number",
+            ));
+        }
+        let with_e164 = if certificate_with_e164.is_empty() {
+            None
+        } else {
+            Some(validated(&certificate_with_e164)?)
+        };
+        let server_e164 = with_e164
+            .as_ref()
+            .map(|certificate| {
+                certificate
+                    .sender_e164()
+                    .ok()
+                    .flatten()
+                    .ok_or_else(|| unexpected("sender certificate has no phone number"))
+            })
+            .transpose()?;
+        if server_e164 != e164 {
+            return Err(RequestError::Other(PhoneNumberMismatch));
+        }
+
+        Ok(SenderCertificates {
+            with_e164,
+            without_e164,
+        })
+    }
+}
+
 // Not cfg(test) so it can be accessed via bridging tests.
 // These tests will get pruned via LTO tree shaking.
 pub mod test_cases {
@@ -135,10 +254,258 @@ pub mod test_cases {
             ]),
         }]
     }
+
+    pub struct GetSenderCertificatesArgs {
+        pub aci: Aci,
+        pub device_id: DeviceId,
+        pub e164: Option<String>,
+        pub trust_root: PublicKey,
+        pub now: Timestamp,
+    }
+
+    #[expect(clippy::large_enum_variant)]
+    pub enum GetSenderCertificatesOut {
+        Success(SenderCertificates),
+        InvalidResponse,
+        PhoneNumberMismatch,
+    }
+
+    pub fn get_sender_certificates_test_cases() -> Vec<
+        GrpcTestCase<
+            GetSenderCertificatesArgs,
+            GetDeliveryCertificateRequest,
+            GetDeliveryCertificateResponse,
+            GetSenderCertificatesOut,
+        >,
+    > {
+        use GetSenderCertificatesOut::*;
+        use libsignal_protocol::{KeyPair, PrivateKey, ServerCertificate};
+
+        const ACI: Aci = Aci::from_uuid_bytes([0x11; 16]);
+        const E164: &str = "+16505550101";
+        const OTHER_E164: &str = "+16505550102";
+        // In the past, so that the rows near the expiration boundary only pass if `now` is used
+        // instead of the system clock.
+        const NOW: Timestamp = Timestamp::from_epoch_millis(1_577_836_800_000); // 2020-01-01T00:00:00Z
+        const NOT_EXPIRED: Timestamp = Timestamp::from_epoch_millis(4_102_444_800_000); // 2100-01-01
+        const EXPIRES_IN_AN_HOUR: Timestamp = Timestamp::from_epoch_millis(1_577_840_400_000);
+        const EXPIRES_WITHIN_THE_HOUR: Timestamp = Timestamp::from_epoch_millis(1_577_840_399_999);
+        let device_id = DeviceId::new(2).expect("valid");
+
+        let mut rng = rand::rng();
+        let trust_root = KeyPair::generate(&mut rng);
+        let mut certificate = |aci: Aci,
+                               device_id: DeviceId,
+                               e164: Option<&str>,
+                               expiration: Timestamp,
+                               trust_root: &PrivateKey| {
+            let server_key = KeyPair::generate(&mut rng);
+            let signer = ServerCertificate::new(1, server_key.public_key, trust_root, &mut rng)
+                .expect("valid");
+            SenderCertificate::new(
+                aci.service_id_string(),
+                e164.map(str::to_owned),
+                KeyPair::generate(&mut rng).public_key,
+                device_id,
+                expiration,
+                signer,
+                &server_key.private_key,
+                &mut rng,
+            )
+            .expect("valid")
+            .serialized()
+            .expect("valid")
+            .to_vec()
+        };
+        let mut valid =
+            |e164| certificate(ACI, device_id, e164, NOT_EXPIRED, &trust_root.private_key);
+        let with_e164 = &*valid(Some(E164));
+        let with_other_e164 = &*valid(Some(OTHER_E164));
+        let without_e164 = &*valid(None);
+        let wrong_account = &*certificate(
+            Aci::from_uuid_bytes([0x22; 16]),
+            device_id,
+            None,
+            NOT_EXPIRED,
+            &trust_root.private_key,
+        );
+        let wrong_device = &*certificate(
+            ACI,
+            DeviceId::new(3).expect("valid"),
+            None,
+            NOT_EXPIRED,
+            &trust_root.private_key,
+        );
+        let expires_in_an_hour = &*certificate(
+            ACI,
+            device_id,
+            None,
+            EXPIRES_IN_AN_HOUR,
+            &trust_root.private_key,
+        );
+        let expires_within_the_hour = &*certificate(
+            ACI,
+            device_id,
+            None,
+            EXPIRES_WITHIN_THE_HOUR,
+            &trust_root.private_key,
+        );
+        let untrusted_key = KeyPair::generate(&mut rand::rng()).private_key;
+        let untrusted = &*certificate(ACI, device_id, None, NOT_EXPIRED, &untrusted_key);
+        let untrusted_with_e164 =
+            &*certificate(ACI, device_id, Some(E164), NOT_EXPIRED, &untrusted_key);
+
+        let parsed = |certificate| SenderCertificate::deserialize(certificate).expect("valid");
+        let case = |name: &str,
+                    e164: Option<&str>,
+                    with_e164: &[u8],
+                    without_e164: &[u8],
+                    response| GrpcTestCase {
+            name: name.to_string(),
+            method: "/org.signal.chat.credentials.Credentials/GetDeliveryCertificate".to_string(),
+            request: GetSenderCertificatesArgs {
+                aci: ACI,
+                device_id,
+                e164: e164.map(str::to_owned),
+                trust_root: trust_root.public_key,
+                now: NOW,
+            },
+            request_grpc: GetDeliveryCertificateRequest {},
+            response_grpc: GetDeliveryCertificateResponse {
+                certificate_with_e164: with_e164.to_vec(),
+                certificate_without_e164: without_e164.to_vec(),
+            },
+            response,
+        };
+        vec![
+            case(
+                "with phone number",
+                Some(E164),
+                with_e164,
+                without_e164,
+                Success(SenderCertificates {
+                    with_e164: Some(parsed(with_e164)),
+                    without_e164: parsed(without_e164),
+                }),
+            ),
+            case(
+                "without phone number",
+                None,
+                &[],
+                without_e164,
+                Success(SenderCertificates {
+                    with_e164: None,
+                    without_e164: parsed(without_e164),
+                }),
+            ),
+            case(
+                "different phone number",
+                Some(E164),
+                with_other_e164,
+                without_e164,
+                PhoneNumberMismatch,
+            ),
+            case(
+                "phone number not known locally",
+                None,
+                with_e164,
+                without_e164,
+                PhoneNumberMismatch,
+            ),
+            case(
+                "phone number not known to the server",
+                Some(E164),
+                &[],
+                without_e164,
+                PhoneNumberMismatch,
+            ),
+            case(
+                "missing certificate",
+                Some(E164),
+                with_e164,
+                &[],
+                InvalidResponse,
+            ),
+            case(
+                "malformed certificate with e164",
+                Some(E164),
+                b"not a certificate",
+                without_e164,
+                InvalidResponse,
+            ),
+            case(
+                "malformed certificate without e164",
+                Some(E164),
+                with_e164,
+                b"not a certificate",
+                InvalidResponse,
+            ),
+            case(
+                "phone number where it should be hidden",
+                Some(E164),
+                with_e164,
+                with_e164,
+                InvalidResponse,
+            ),
+            case(
+                "no phone number where there should be one",
+                Some(E164),
+                without_e164,
+                without_e164,
+                InvalidResponse,
+            ),
+            case(
+                "wrong account",
+                Some(E164),
+                with_e164,
+                wrong_account,
+                InvalidResponse,
+            ),
+            case(
+                "wrong device",
+                Some(E164),
+                with_e164,
+                wrong_device,
+                InvalidResponse,
+            ),
+            case(
+                "expires in exactly an hour",
+                None,
+                &[],
+                expires_in_an_hour,
+                Success(SenderCertificates {
+                    with_e164: None,
+                    without_e164: parsed(expires_in_an_hour),
+                }),
+            ),
+            case(
+                "expires within the hour",
+                Some(E164),
+                with_e164,
+                expires_within_the_hour,
+                InvalidResponse,
+            ),
+            case(
+                "untrusted",
+                Some(E164),
+                with_e164,
+                untrusted,
+                InvalidResponse,
+            ),
+            case(
+                "untrusted with phone number",
+                Some(E164),
+                untrusted_with_e164,
+                without_e164,
+                InvalidResponse,
+            ),
+        ]
+    }
 }
 
 #[cfg(test)]
 mod test {
+    use assert_matches::assert_matches;
     use test_cases::*;
 
     use super::*;
@@ -152,6 +519,46 @@ mod test {
                 chat.check_svr_credentials(number, passwords).await
             },
             |expected, result| assert_eq!(result.expect("success"), expected),
+        );
+    }
+
+    #[test]
+    fn test_get_sender_certificates() {
+        fn serialized(certificate: &SenderCertificate) -> &[u8] {
+            certificate.serialized().expect("valid")
+        }
+        run_tests(
+            get_sender_certificates_test_cases(),
+            |chat: Auth<_>,
+             GetSenderCertificatesArgs {
+                 aci,
+                 device_id,
+                 e164,
+                 trust_root,
+                 now,
+             }| async move {
+                chat.get_sender_certificates(aci, device_id, e164.as_deref(), &[trust_root], now)
+                    .await
+            },
+            |expected, result| match expected {
+                GetSenderCertificatesOut::Success(expected) => {
+                    let actual = result.expect("success");
+                    assert_eq!(
+                        actual.with_e164.as_ref().map(serialized),
+                        expected.with_e164.as_ref().map(serialized)
+                    );
+                    assert_eq!(
+                        serialized(&actual.without_e164),
+                        serialized(&expected.without_e164)
+                    );
+                }
+                GetSenderCertificatesOut::InvalidResponse => {
+                    assert_matches!(result, Err(RequestError::Unexpected { log_safe: _ }))
+                }
+                GetSenderCertificatesOut::PhoneNumberMismatch => {
+                    assert_matches!(result, Err(RequestError::Other(PhoneNumberMismatch)))
+                }
+            },
         );
     }
 }

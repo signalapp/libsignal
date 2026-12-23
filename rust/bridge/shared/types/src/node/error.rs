@@ -12,6 +12,7 @@ use libsignal_net_chat::api::backups::{BackupAuthCredentialRejected, GetUploadFo
 use libsignal_net_chat::api::messages::UploadTooLarge;
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
 use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, ProfileValidationError, SetProfileError, UnauthGetProfileError,
 };
@@ -259,7 +260,17 @@ impl SimpleNodeError for signal_crypto::Error {}
 
 impl SimpleNodeError for libsignal_provisioning::ProvisioningError {
     fn js_error_name(&self) -> Option<&'static str> {
-        Some("InvalidProvisioningMessage")
+        match self {
+            Self::InvalidProtobuf
+            | Self::MalformedPubkey
+            | Self::MalformedBody
+            | Self::InvalidBodyVer(_)
+            | Self::NonContributoryKey
+            | Self::InvalidPubkeyVer(_)
+            | Self::InvalidMac
+            | Self::InvalidPadding
+            | Self::InvalidHpkeSealedMessage => Some("InvalidProvisioningMessage"),
+        }
     }
 }
 
@@ -716,6 +727,38 @@ impl SignalNodeError for libsignal_net_chat::api::messages::SealedSendFailure {
 impl SimpleNodeError for DeviceIdNotFoundInAccount {
     fn js_error_name(&self) -> Option<&'static str> {
         Some("DeviceIdNotFound")
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::provisioning::GetProvisioningPublicKeyError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some(match self {
+            Self::AddressNotFound => "ProvisioningAddressNotFound",
+            Self::PublicKeyMismatch => "ProvisioningPublicKeyMismatch",
+        })
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::provisioning::SendProvisioningMessageError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        match self {
+            Self::AddressNotFound => Some("ProvisioningAddressNotFound"),
+        }
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some("ProvisioningSessionExpired")
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        match self {
+            Self::SessionExpired => Some("ProvisioningSessionExpired"),
+            Self::InvalidEnvelope => Some("InvalidProvisioningMessage"),
+        }
     }
 }
 
@@ -1229,9 +1272,24 @@ impl SimpleNodeError for libsignal_net_chat::grpc::accounts::FinishWebAuthnRegis
     }
 }
 
+impl SimpleNodeError for CreateStripeBoostError {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some(match self {
+            CreateStripeBoostError::InvalidSelection => "InvalidDonationSelection",
+            CreateStripeBoostError::InvalidDonationPermit => "InvalidDonationPermit",
+        })
+    }
+}
+
 impl SimpleNodeError for libsignal_net_chat::grpc::accounts::MfaKeyNotFound {
     fn js_error_name(&self) -> Option<&'static str> {
         Some("MfaKeyNotFound")
+    }
+}
+
+impl SimpleNodeError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn js_error_name(&self) -> Option<&'static str> {
+        Some("PhoneNumberMismatch")
     }
 }
 

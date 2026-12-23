@@ -452,6 +452,8 @@ impl FfiMismatchedDevicesError {
 pub struct FfiPreKeysResponse {
     identity_key: MutPointer<PublicKey>,
     pre_key_bundles: OwnedBufferOf<MutPointer<PreKeyBundle>>,
+    unidentified_access_key_fingerprint: OptionalOf<[u8; 32]>,
+    unrestricted_unidentified_access: bool,
 }
 
 #[repr(C)]

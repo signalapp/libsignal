@@ -18,12 +18,22 @@ workspace = true
 [dependencies]
 aes = { workspace = true }
 cbc = { workspace = true }
+derive_more = { workspace = true, features = ["try_from"] }
 hkdf = { workspace = true }
 hmac = { workspace = true }
+hpke-rs = { workspace = true }
+hpke-rs-crypto = { workspace = true }
+libcrux-ml-kem = { workspace = true, features = ["mlkem1024"] }
+libcrux-p384 = { workspace = true }
+libcrux-sha3 = { workspace = true }
 libsignal-core = { workspace = true }
 prost = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }
+signal-crypto = { workspace = true }
+subtle = { workspace = true }
+turboshake = { workspace = true }
+zeroize = { workspace = true }
 
 displaydoc = { workspace = true }
 thiserror = { workspace = true }
@@ -33,7 +43,10 @@ prost-build = { workspace = true }
 
 [dev-dependencies]
 assert_matches = { workspace = true }
-hex = { workspace = true }
+hex = { workspace = true, features = ["serde"] }
+hpke = { workspace = true, features = ["aes", "mlkem", "nistp"] }
+# Hazmat needed for reusing private keys in unit tests
+hpke-rs = { workspace = true, features = ["hazmat"] }
 rand = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

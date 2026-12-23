@@ -29,6 +29,9 @@ use libsignal_bridge_types::net::chat::remote_derives::{
 use libsignal_bridge_types::net::chat::*;
 use libsignal_bridge_types::net::{ConnectionManager, TokioAsyncContext};
 use libsignal_bridge_types::protocol::StrictPreKeyId;
+use libsignal_bridge_types::provisioning::{
+    BridgeDecryptedProvisionEnvelope, ProvisioningPublicKeyV2,
+};
 use libsignal_bridge_types::support::AsType;
 use libsignal_core::curve::{PrivateKey, PublicKey};
 use libsignal_core::{Aci, DeviceId, ServiceId, ServiceIdKind};
@@ -50,22 +53,29 @@ use libsignal_net_chat::api::purchase::PaymentProvider;
 use libsignal_net_chat::api::usernames::UnauthenticatedChatApi as _;
 use libsignal_net_chat::api::{RequestError, S3UploadForm, UploadForm, UserBasedAuthorization};
 use libsignal_net_chat::grpc::accounts::{
-    ChallengeAnswer, ConfirmTotpKeyError, FinishWebAuthnRegistrationError, GenerateTotpKeyError,
-    MAX_MFA_KEY_ID, MfaKeyId, MfaKeyNotFound, MfaVerificationFailed,
+    AccountDataReport, ChallengeAnswer, ConfirmTotpKeyError, FinishWebAuthnRegistrationError,
+    GenerateTotpKeyError, MAX_MFA_KEY_ID, MfaKeyId, MfaKeyNotFound, MfaVerificationFailed,
     StartWebAuthnRegistrationError, ZkCredentialKeyRotationId,
 };
 use libsignal_net_chat::grpc::backups::RedeemBackupReceiptFailure;
-use libsignal_net_chat::grpc::credentials::AuthCheckResult;
+use libsignal_net_chat::grpc::credentials::{
+    AuthCheckResult, PhoneNumberMismatch, SenderCertificates,
+};
 use libsignal_net_chat::grpc::devices::{
     DeviceCapability, DeviceIdNotFoundInAccount, LinkedDevice,
 };
 use libsignal_net_chat::grpc::donations::{BadgeVisibility, RedeemDonationReceiptFailure};
 use libsignal_net_chat::grpc::keys::{
-    DeviceSpecifier, GetPreKeysFailure, PreKeysNotFound, PublicEcPreKey, PublicKemPreKey,
-    PublicSignedEcPreKey,
+    DeviceSpecifier, GetPreKeysFailure, PreKeysNotFound, PreKeysResponse, PublicEcPreKey,
+    PublicKemPreKey, PublicSignedEcPreKey,
 };
+use libsignal_net_chat::grpc::one_time_donations::{OneTimeBoostLevel, StripePaymentMethod};
 use libsignal_net_chat::grpc::profiles::{
     AvatarCdnUrlValidationConfig, CdnUrl, ProfileDataHash, ProfileEtag,
+};
+use libsignal_net_chat::grpc::provisioning::{
+    GetProvisioningPublicKeyError, PROVISIONING_ADDRESS_LEN, ProvisioningQrCodeContents,
+    ProvisioningSessionExpired, ReceiveProvisionMessageError, SendProvisioningMessageError,
 };
 use libsignal_net_chat::grpc::usernames::{ConfirmUsernameError, UsernameNotAvailable};
 use libsignal_net_chat::grpc::{login_purchase, subscriptions};
@@ -74,6 +84,7 @@ use libsignal_net_chat::ws::OverWs;
 use libsignal_protocol::{
     CiphertextMessage, KyberPreKeyId, PreKeyId, SignedPreKeyId, Timestamp, kem,
 };
+use rand::TryRngCore as _;
 use uuid::Uuid;
 
 use crate::support::*;
@@ -86,6 +97,7 @@ bridge_handle_fns!(ProvisioningChatConnection, clone = false);
 bridge_handle_fns!(CopyBackupMediaStream, clone = false);
 bridge_handle_fns!(DeleteBackupMediaStream, clone = false);
 bridge_handle_fns!(CheckIdentityKeysStream, clone = false);
+bridge_handle_fns!(ProvisioningSession, clone = false);
 bridge_handle_fns!(AvatarCdnUrlValidationConfig, clone = false);
 
 #[bridge_fn(ffi = false)]
@@ -418,15 +430,10 @@ async fn UnauthenticatedChatConnection_get_pre_keys_access_key_auth(
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
-    let (identity_key, pre_key_bundles) = chat
-        .require_grpc()
+    chat.require_grpc()
         .await
         .get_pre_keys(UserBasedAuthorization::AccessKey(auth), target, device)
-        .await?;
-    Ok(PreKeysResponse {
-        identity_key,
-        pre_key_bundles,
-    })
+        .await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
@@ -436,15 +443,10 @@ async fn UnauthenticatedChatConnection_get_pre_keys_group_auth(
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
-    let (identity_key, pre_key_bundles) = chat
-        .require_grpc()
+    chat.require_grpc()
         .await
         .get_pre_keys(UserBasedAuthorization::GroupSend(auth), target, device)
-        .await?;
-    Ok(PreKeysResponse {
-        identity_key,
-        pre_key_bundles,
-    })
+        .await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
@@ -453,19 +455,14 @@ async fn UnauthenticatedChatConnection_get_pre_keys_unrestricted_auth(
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
-    let (identity_key, pre_key_bundles) = chat
-        .require_grpc()
+    chat.require_grpc()
         .await
         .get_pre_keys(
             UserBasedAuthorization::UnrestrictedUnauthenticatedAccess,
             target,
             device,
         )
-        .await?;
-    Ok(PreKeysResponse {
-        identity_key,
-        pre_key_bundles,
-    })
+        .await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
@@ -474,15 +471,7 @@ async fn AuthenticatedChatConnection_get_pre_keys(
     target: ServiceId,
     device: DeviceSpecifier,
 ) -> Result<PreKeysResponse, RequestError<PreKeysNotFound>> {
-    let (identity_key, pre_key_bundles) = chat
-        .require_grpc()
-        .await
-        .get_pre_keys(target, device)
-        .await?;
-    Ok(PreKeysResponse {
-        identity_key,
-        pre_key_bundles,
-    })
+    chat.require_grpc().await.get_pre_keys(target, device).await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
@@ -1031,6 +1020,13 @@ async fn AuthenticatedChatConnection_get_account_identity(
         .into())
 }
 
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_account_data_report(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+) -> Result<AccountDataReport, RequestError<Infallible>> {
+    chat.require_grpc().await.get_account_data_report().await
+}
+
 // Only an account's primary device may delete the account.
 #[bridge_io(TokioAsyncContext, nice = true)]
 async fn AuthenticatedChatConnection_delete_account(
@@ -1333,6 +1329,22 @@ async fn UnauthenticatedChatConnection_check_svr_credentials(
         .check_svr_credentials(number, credentials.0)
         .await
         .map(|entries| BridgeVec(entries.into_iter().collect()))
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_get_sender_certificates(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    aci: Aci,
+    device_id: DeviceId,
+    e164: Option<String>,
+    trust_roots: BridgeVec<BridgeHandleRef<'_, PublicKey>>,
+    now: Timestamp,
+) -> Result<SenderCertificates, RequestError<PhoneNumberMismatch>> {
+    let trust_roots = Vec::from_iter(trust_roots.iter().map(|root| ***root));
+    chat.require_grpc()
+        .await
+        .get_sender_certificates(aci, device_id, e164.as_deref(), &trust_roots, now)
+        .await
 }
 
 #[bridge_io(TokioAsyncContext, nice = true)]
@@ -1903,4 +1915,101 @@ fn AvatarCdnUrlValidationConfig_validate_url(
     url: String,
 ) -> bool {
     config.validate_url(&url)
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn UnauthenticatedChatConnection_create_stripe_boost(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    currency: String,
+    amount: i64,
+    level: OneTimeBoostLevel,
+    payment_method: StripePaymentMethod,
+    donation_permit: ::zkgroup::donations::DonationPermit,
+) -> Result<
+    String,
+    RequestError<libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError>,
+> {
+    let amount: u64 = amount.try_into().expect("Amount cannot be negative");
+    chat.require_grpc()
+        .await
+        .create_stripe_boost(currency, amount, level, payment_method, donation_permit)
+        .await
+}
+
+#[bridge_fn(nice = true, ffi = false, jni = false)]
+fn ProfilesV2_compute_etag(
+    data: &[u8],
+    payment_address: &[u8],
+    identity_key: &[u8],
+    unidentified_access_key_fingerprint: &[u8],
+    unrestricted_unidentified_access: bool,
+    badge_ids: BridgeVec<String>,
+) -> ProfileEtag {
+    libsignal_net_chat::grpc::profiles::profile_etag_from_parts(
+        data,
+        payment_address,
+        identity_key,
+        unidentified_access_key_fingerprint,
+        unrestricted_unidentified_access,
+        &badge_ids.0,
+    )
+}
+
+// Node has no `nice` converter for returning an owned handle
+#[bridge_fn(nice = true, nice_node = false)]
+fn UnauthenticatedChatConnection_open_provisioning_session(
+    chat: BridgeHandleRef<'_, UnauthenticatedChatConnection>,
+    provisioning_type: AsType<libsignal_provisioning::ProvisioningType, u8>,
+) -> ProvisioningSession {
+    let mut rng = rand::rngs::OsRng.unwrap_err();
+    ProvisioningSession::new(
+        chat.blocking_require_grpc()
+            .open_provisioning_session(&mut rng, provisioning_type.into_inner()),
+    )
+}
+
+#[bridge_fn]
+fn ProvisioningSession_close(session: BridgeHandleRef<'_, ProvisioningSession>) {
+    session.close();
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn ProvisioningSession_qr_code_contents(
+    session: BridgeHandleRef<'_, ProvisioningSession>,
+) -> Result<ProvisioningQrCodeContents, RequestOrArgumentError<ProvisioningSessionExpired>> {
+    session.qr_code_contents().await
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn ProvisioningSession_provision_message(
+    session: BridgeHandleRef<'_, ProvisioningSession>,
+) -> Result<BridgeDecryptedProvisionEnvelope, RequestOrArgumentError<ReceiveProvisionMessageError>>
+{
+    session.provision_message().await.map(Into::into)
+}
+
+// Node has no `nice` converter for returning an owned handle
+#[bridge_io(TokioAsyncContext, nice = true, nice_node = false)]
+async fn AuthenticatedChatConnection_get_provisioning_public_key(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    address: [u8; PROVISIONING_ADDRESS_LEN],
+    expected_public_key_hash: [u8; 32],
+) -> Result<ProvisioningPublicKeyV2, RequestError<GetProvisioningPublicKeyError>> {
+    chat.require_grpc()
+        .await
+        .get_provisioning_public_key(&address, &expected_public_key_hash)
+        .await
+        .map(ProvisioningPublicKeyV2)
+}
+
+#[bridge_io(TokioAsyncContext, nice = true)]
+async fn AuthenticatedChatConnection_send_provisioning_message(
+    chat: BridgeHandleRef<'_, AuthenticatedChatConnection>,
+    address: [u8; PROVISIONING_ADDRESS_LEN],
+    envelope: Vec<u8>,
+) -> Result<(), RequestError<SendProvisioningMessageError>> {
+    chat.require_grpc()
+        .await
+        .send_provisioning_message(&address, &envelope)
+        .await
 }

@@ -104,6 +104,12 @@ public enum SignalError: Error {
     case setProfileExpectedVersionWriteConflict(currentProfileVersion: ProfileKeyVersion?, message: String)
     case setProfilePaymentsForbiddenInRegion(String)
     case profileCantBeDecoded(String)
+    case invalidDonationSelection(String)
+    case invalidDonationPermit(String)
+    case phoneNumberMismatch(String)
+    case provisioningAddressNotFound(String)
+    case provisioningSessionExpired(String)
+    case provisioningPublicKeyMismatch(String)
 
     case unknown(UInt32, String)
 
@@ -445,6 +451,18 @@ internal func checkError(_ error: SignalFfiErrorRef?) throws {
         throw SignalError.setProfilePaymentsForbiddenInRegion(errStr)
     case SignalErrorCodeProfileCantBeDecoded:
         throw SignalError.profileCantBeDecoded(errStr)
+    case SignalErrorCodeInvalidDonationSelection:
+        throw SignalError.invalidDonationSelection(errStr)
+    case SignalErrorCodeInvalidDonationPermit:
+        throw SignalError.invalidDonationPermit(errStr)
+    case SignalErrorCodePhoneNumberMismatch:
+        throw SignalError.phoneNumberMismatch(errStr)
+    case SignalErrorCodeProvisioningAddressNotFound:
+        throw SignalError.provisioningAddressNotFound(errStr)
+    case SignalErrorCodeProvisioningSessionExpired:
+        throw SignalError.provisioningSessionExpired(errStr)
+    case SignalErrorCodeProvisioningPublicKeyMismatch:
+        throw SignalError.provisioningPublicKeyMismatch(errStr)
     default:
         throw SignalError.unknown(errType, errStr)
     }

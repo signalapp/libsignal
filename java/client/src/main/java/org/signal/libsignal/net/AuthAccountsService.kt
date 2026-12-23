@@ -364,6 +364,16 @@ public sealed class MfaVerificationCredential {
   ) : MfaVerificationCredential()
 }
 
+/**
+ * A report of non-ephemeral account data stored by the service.
+ */
+public data class AccountDataReport(
+  public val json: String,
+  public val text: String,
+) {
+  override fun toString(): String = "AccountDataReport(json=<${json.length} chars>, text=<${text.length} chars>)"
+}
+
 public data class AccountEntitlements(
   public val badges: List<BadgeEntitlement>,
   public val backup: BackupEntitlement?,
@@ -852,6 +862,24 @@ public class AuthAccountsService(
         )
     }.mapWithCancellation(
       onSuccess = { RequestResult.Success(Unit) },
+      onError = { err -> err.toRequestResult() },
+    )
+
+  /**
+   * Produces a report of non-ephemeral account data stored by the service.
+   *
+   * All exceptions are mapped into [RequestResult]; unexpected ones will be treated as
+   * [RequestResult.ApplicationError].
+   */
+  public fun getAccountDataReport(): CompletableFuture<RequestResult<AccountDataReport, Nothing>> =
+    liftExceptions {
+      NativeNice
+        .AuthenticatedChatConnection_get_account_data_report(
+          asyncCtx = connection.tokioAsyncContext,
+          chat = connection,
+        )
+    }.mapWithCancellation(
+      onSuccess = { RequestResult.Success(it) },
       onError = { err -> err.toRequestResult() },
     )
 

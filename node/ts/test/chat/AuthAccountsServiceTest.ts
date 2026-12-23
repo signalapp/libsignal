@@ -467,6 +467,34 @@ describe('AuthAccountsService', () => {
     );
   });
 
+  describe('getAccountDataReport', () => {
+    defineTestGrpcCases(
+      NativeNice.TESTING_GetAccountDataReportTests(),
+      connectAuth<AuthAccountsService>,
+      async (
+        chat: AuthAccountsService,
+        _args: void,
+        resp: NativeNice.GetAccountDataReportOut
+      ) => {
+        const out = chat.getAccountDataReport({});
+        switch (resp) {
+          case 'malformed':
+            await expect(out)
+              .to.eventually.be.rejectedWith(LibSignalErrorBase)
+              .and.deep.include({
+                code: ErrorCode.IoError,
+              });
+            break;
+          default: {
+            const report = await out;
+            expect(report).to.deep.equal(resp.success);
+            expect(report.text).to.match(/^Report ID:/);
+          }
+        }
+      }
+    );
+  });
+
   describe('getEntitlements', () => {
     defineTestGrpcCases(
       NativeNice.TESTING_GetEntitlementsTests(),

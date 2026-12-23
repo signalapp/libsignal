@@ -118,6 +118,8 @@ export type JsonFrameExportResult = [
 export type PreKeysResponse = {
   identityKey: PublicKey;
   preKeyBundles: PreKeyBundle[];
+  unidentifiedAccessKeyFingerprint: Bytes | null;
+  unrestrictedUnidentifiedAccess: boolean;
 };
 
 export type UploadForm = {
@@ -159,6 +161,11 @@ export const enum LogLevel {
   Debug,
   Trace,
 }
+
+export type ReturnFfiAccountDataReportInternal = {
+  json: string;
+  text: string;
+};
 
 export type ReturnFfiAccountEntitlements = {
   badges: Array<ReturnFfiBadgeEntitlement>;
@@ -319,9 +326,19 @@ export type ReturnFfiBridgeCopyBackupMediaResult =
       __type: 3;
     };
 
+export type ReturnFfiBridgeDecryptedProvisionEnvelope = {
+  provision_message: Bytes;
+  linking_secrets_blob: Bytes;
+};
+
 export type ReturnFfiBridgeDeleteBackupMediaItem = {
   media_id: Bytes;
   cdn: number;
+};
+
+export type ReturnFfiBridgeEncryptedProvisionMessage = {
+  envelope: Bytes;
+  linking_secrets_blob: Bytes;
 };
 
 export type ReturnFfiBridgeMediaBackupInfo = {
@@ -530,6 +547,32 @@ export type ReturnFfiCreateLoginReceiptCredentialOut =
       _0: ReturnFfiReceiptCredentialError;
     };
 
+export type ReturnFfiCreateStripeBoostArgs = {
+  currency: string;
+  amount: bigint;
+  level: ReturnFfiOneTimeBoostLevel;
+  payment_method: ReturnFfiStripePaymentMethod;
+  donation_permit: Bytes;
+};
+
+export type ReturnFfiCreateStripeBoostError =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
+export type ReturnFfiCreateStripeBoostOut =
+  | {
+      __type: 0;
+      _0: string;
+    }
+  | {
+      __type: 1;
+      _0: ReturnFfiCreateStripeBoostError;
+    };
+
 export type ReturnFfiCurrencyConfiguration = {
   minimum: number;
   one_time_donation_amounts: BigIntMapFfiContents<Array<number>>;
@@ -658,6 +701,15 @@ export type ReturnFfiGenerateTotpKeyOut =
       __type: 2;
     };
 
+export type ReturnFfiGetAccountDataReportOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiAccountDataReportInternal;
+    }
+  | {
+      __type: 1;
+    };
+
 export type ReturnFfiGetAccountIdentityOut =
   | {
       __type: 0;
@@ -757,6 +809,8 @@ export type ReturnFfiGetPreKeysOut =
       __type: 0;
       identity_key: Bytes;
       bundle_count: number;
+      unidentified_access_key_fingerprint: Bytes | null;
+      unrestricted_unidentified_access: boolean;
     }
   | {
       __type: 1;
@@ -802,6 +856,42 @@ export type ReturnFfiGetProfileOut =
   | {
       __type: 1;
       _0: ReturnFfiAuthGetProfileError;
+    };
+
+export type ReturnFfiGetProvisioningPublicKeyOut =
+  | {
+      __type: 0;
+      _0: Bytes;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    }
+  | {
+      __type: 3;
+      _0: string;
+    };
+
+export type ReturnFfiGetSenderCertificatesArgs = {
+  aci: Bytes;
+  device_id: number;
+  e164: string | null;
+  trust_root: Bytes;
+  now: Timestamp;
+};
+
+export type ReturnFfiGetSenderCertificatesOut =
+  | {
+      __type: 0;
+      _0: ReturnFfiSenderCertificatesInternal;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
     };
 
 export type ReturnFfiGetStickerUploadFormsOut =
@@ -1000,6 +1090,14 @@ export type ReturnFfiMyTestStruct = {
   my_string_field: string;
 };
 
+export type ReturnFfiOneTimeBoostLevel =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
 export type ReturnFfiPaymentMethodInternal =
   | {
       __type: 0;
@@ -1083,6 +1181,12 @@ export type ReturnFfiProfileValidationErrorInternal =
   | {
       __type: 1;
     };
+
+export type ReturnFfiProvisioningQrCodeContents = {
+  address: Bytes;
+  public_key_hash: Bytes;
+  psk: Bytes;
+};
 
 export type ReturnFfiPurchaseProductConfiguration = {
   currencies: StringMapFfiContents<ReturnFfiCurrencyConfiguration>;
@@ -1184,6 +1288,23 @@ export type ReturnFfiS3UploadFormInternal = {
   date: string;
   policy: string;
   signature: string;
+};
+
+export type ReturnFfiSendProvisioningMessageOut =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+      _0: string;
+    };
+
+export type ReturnFfiSenderCertificatesInternal = {
+  with_e164: SenderCertificate | null;
+  without_e164: SenderCertificate;
 };
 
 export type ReturnFfiServerPublicParamsSerialized = {
@@ -1327,6 +1448,17 @@ export type ReturnFfiStartWebAuthnRegistrationOut =
     }
   | {
       __type: 1;
+    };
+
+export type ReturnFfiStripePaymentMethod =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
     };
 
 export type ReturnFfiTaggedBadges = {
@@ -1611,6 +1743,14 @@ export type ArgFfiMyTestStruct = {
   my_string_field: string;
 };
 
+export type ArgFfiOneTimeBoostLevel =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    };
+
 export type ArgFfiPaymentProviderInternal =
   | {
       __type: 0;
@@ -1635,6 +1775,17 @@ export type ArgFfiProfile = {
   payment_address: Bytes | null;
   badge_ids: Array<string>;
 };
+
+export type ArgFfiStripePaymentMethod =
+  | {
+      __type: 0;
+    }
+  | {
+      __type: 1;
+    }
+  | {
+      __type: 2;
+    };
 
 export type ArgFfiUnauthProfileAuthorization =
   | {
@@ -1810,6 +1961,10 @@ type NativeFunctions = {
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
   ) => CancellablePromise<ReturnFfiBridgePendingTotpKey>;
+  AuthenticatedChatConnection_get_account_data_report: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>
+  ) => CancellablePromise<ReturnFfiAccountDataReportInternal>;
   AuthenticatedChatConnection_get_account_identity: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>
@@ -1869,6 +2024,21 @@ type NativeFunctions = {
     etag: Bytes | null,
     avatar_cdn_config: Wrapper<AvatarCdnUrlValidationConfig>
   ) => CancellablePromise<ReturnFfiFetchedProfile | null>;
+  AuthenticatedChatConnection_get_provisioning_public_key: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    address: Bytes,
+    expected_public_key_hash: Bytes
+  ) => CancellablePromise<ProvisioningPublicKeyV2>;
+  AuthenticatedChatConnection_get_sender_certificates: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    aci: Bytes,
+    device_id: number,
+    e164: string | null,
+    trust_roots: Array<Wrapper<PublicKey>>,
+    now: Timestamp
+  ) => CancellablePromise<ReturnFfiSenderCertificatesInternal>;
   AuthenticatedChatConnection_get_sticker_upload_forms: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<AuthenticatedChatConnection>,
@@ -1944,6 +2114,12 @@ type NativeFunctions = {
     contents: Array<Wrapper<CiphertextMessage>>,
     online_only: boolean,
     is_urgent: boolean
+  ) => CancellablePromise<void>;
+  AuthenticatedChatConnection_send_provisioning_message: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<AuthenticatedChatConnection>,
+    address: Bytes,
+    envelope: Bytes
   ) => CancellablePromise<void>;
   AuthenticatedChatConnection_send_sync_message: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
@@ -2386,6 +2562,7 @@ type NativeFunctions = {
     context_bytes: Bytes,
     response_bytes: Bytes,
     user_id: Bytes,
+    now: Timestamp,
     params_bytes: Bytes
   ) => Bytes;
   CreateCallLinkCredentialRequest_CheckValidContents: (
@@ -2895,6 +3072,14 @@ type NativeFunctions = {
     profile_key: Serialized<ProfileKey>,
     user_id: Bytes
   ) => Bytes;
+  ProfilesV2_compute_etag: (
+    data: Bytes,
+    payment_address: Bytes,
+    identity_key: Bytes,
+    unidentified_access_key_fingerprint: Bytes,
+    unrestricted_unidentified_access: boolean,
+    badge_ids: Array<string>
+  ) => Bytes;
   ProtocolAddress_DeviceId: (obj: Wrapper<ProtocolAddress>) => number;
   ProtocolAddress_Name: (obj: Wrapper<ProtocolAddress>) => string;
   ProtocolAddress_New: (name: string, device_id: number) => ProtocolAddress;
@@ -2919,6 +3104,22 @@ type NativeFunctions = {
   ProvisioningPublicKey_Serialize: (
     key: Wrapper<ProvisioningPublicKey>
   ) => Bytes;
+  ProvisioningSession_close: (session: Wrapper<ProvisioningSession>) => void;
+  ProvisioningSession_provision_message: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    session: Wrapper<ProvisioningSession>
+  ) => CancellablePromise<ReturnFfiBridgeDecryptedProvisionEnvelope>;
+  ProvisioningSession_qr_code_contents: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    session: Wrapper<ProvisioningSession>
+  ) => CancellablePromise<ReturnFfiProvisioningQrCodeContents>;
+  ProvisioningV2_EncryptProvisionMessage: (
+    secondary_public_key: Wrapper<ProvisioningPublicKeyV2>,
+    psk: Bytes,
+    provision_message: Bytes,
+    provisioning_type: number,
+    linking_secrets_blob: Bytes | null
+  ) => ReturnFfiBridgeEncryptedProvisionMessage;
   Provisioning_EncryptProvisionMessage: (
     secondary_public_key: Wrapper<ProvisioningPublicKey>,
     provision_message: Bytes
@@ -3711,6 +3912,12 @@ type NativeFunctions = {
   >;
   TESTING_CreateOTP: (username: string, secret: Bytes) => string;
   TESTING_CreateOTPFromBase64: (username: string, secret: string) => string;
+  TESTING_CreateStripeBoostTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiCreateStripeBoostArgs,
+      ReturnFfiCreateStripeBoostOut
+    >
+  >;
   TESTING_DeleteAccountTests: () => Array<GrpcTestCaseFfi<void, void>>;
   TESTING_DeleteAvatarTests: () => Array<GrpcTestCaseFfi<Bytes, boolean>>;
   TESTING_DeleteBackupMediaTests: () => Array<
@@ -3859,6 +4066,9 @@ type NativeFunctions = {
   TESTING_GenerateTotpKeyTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiGenerateTotpKeyOut>
   >;
+  TESTING_GetAccountDataReportTests: () => Array<
+    GrpcTestCaseFfi<void, ReturnFfiGetAccountDataReportOut>
+  >;
   TESTING_GetAccountIdentityTests: () => Array<
     GrpcTestCaseFfi<void, ReturnFfiGetAccountIdentityOut>
   >;
@@ -3918,6 +4128,15 @@ type NativeFunctions = {
   >;
   TESTING_GetProfileTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiGetProfileArgs, ReturnFfiGetProfileOut>
+  >;
+  TESTING_GetProvisioningPublicKeyTests: () => Array<
+    GrpcTestCaseFfi<[Bytes, Bytes], ReturnFfiGetProvisioningPublicKeyOut>
+  >;
+  TESTING_GetSenderCertificatesTests: () => Array<
+    GrpcTestCaseFfi<
+      ReturnFfiGetSenderCertificatesArgs,
+      ReturnFfiGetSenderCertificatesOut
+    >
   >;
   TESTING_GetStickerUploadFormTests: () => Array<
     GrpcTestCaseFfi<number, ReturnFfiGetStickerUploadFormsOut>
@@ -4083,6 +4302,9 @@ type NativeFunctions = {
   TESTING_RoundTripU32: (input: number) => number;
   TESTING_RoundTripU64: (input: bigint) => bigint;
   TESTING_RoundTripU8: (input: number) => number;
+  TESTING_SendProvisioningMessageTests: () => Array<
+    GrpcTestCaseFfi<[Bytes, Bytes], ReturnFfiSendProvisioningMessageOut>
+  >;
   TESTING_ServerMessageAck_Create: () => ServerMessageAck;
   TESTING_SetCapabilitiesTests: () => Array<
     GrpcTestCaseFfi<ReturnFfiSetCapabilitiesArgs, void>
@@ -4472,6 +4694,15 @@ type NativeFunctions = {
     purchase_time: Timestamp,
     expected_level: ArgFfiLoginReceiptLevel
   ) => CancellablePromise<Bytes>;
+  UnauthenticatedChatConnection_create_stripe_boost: (
+    asyncRuntime: Wrapper<TokioAsyncContext>,
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    currency: string,
+    amount: bigint,
+    level: ArgFfiOneTimeBoostLevel,
+    payment_method: ArgFfiStripePaymentMethod,
+    donation_permit: Bytes
+  ) => CancellablePromise<string>;
   UnauthenticatedChatConnection_delete_avatar: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4562,6 +4793,10 @@ type NativeFunctions = {
     uuid: Uuid,
     entropy: Bytes
   ) => CancellablePromise<[string, Bytes] | null>;
+  UnauthenticatedChatConnection_open_provisioning_session: (
+    chat: Wrapper<UnauthenticatedChatConnection>,
+    provisioning_type: number
+  ) => ProvisioningSession;
   UnauthenticatedChatConnection_send: (
     asyncRuntime: Wrapper<TokioAsyncContext>,
     chat: Wrapper<UnauthenticatedChatConnection>,
@@ -4697,6 +4932,7 @@ const {
   AuthenticatedChatConnection_finish_mfa_verification,
   AuthenticatedChatConnection_finish_web_authn_registration,
   AuthenticatedChatConnection_generate_totp_key,
+  AuthenticatedChatConnection_get_account_data_report,
   AuthenticatedChatConnection_get_account_identity,
   AuthenticatedChatConnection_get_avatar_credential,
   AuthenticatedChatConnection_get_avatar_upload_form_legacy,
@@ -4708,6 +4944,8 @@ const {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_provisioning_public_key,
+  AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
   AuthenticatedChatConnection_info,
@@ -4722,6 +4960,7 @@ const {
   AuthenticatedChatConnection_reserve_username_hash,
   AuthenticatedChatConnection_send,
   AuthenticatedChatConnection_send_message,
+  AuthenticatedChatConnection_send_provisioning_message,
   AuthenticatedChatConnection_send_sync_message,
   AuthenticatedChatConnection_set_capabilities,
   AuthenticatedChatConnection_set_device_name,
@@ -5018,6 +5257,7 @@ const {
   ProfileKey_DeriveAccessKey,
   ProfileKey_GetCommitment,
   ProfileKey_GetProfileKeyVersion,
+  ProfilesV2_compute_etag,
   ProtocolAddress_DeviceId,
   ProtocolAddress_Name,
   ProtocolAddress_New,
@@ -5027,6 +5267,10 @@ const {
   ProvisioningChatConnection_init_listener,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
+  ProvisioningSession_close,
+  ProvisioningSession_provision_message,
+  ProvisioningSession_qr_code_contents,
+  ProvisioningV2_EncryptProvisionMessage,
   Provisioning_EncryptProvisionMessage,
   PublicKey_Deserialize,
   PublicKey_Equals,
@@ -5255,6 +5499,7 @@ const {
   TESTING_CreateLoginReceiptCredentialTests,
   TESTING_CreateOTP,
   TESTING_CreateOTPFromBase64,
+  TESTING_CreateStripeBoostTests,
   TESTING_DeleteAccountTests,
   TESTING_DeleteAvatarTests,
   TESTING_DeleteBackupMediaTests,
@@ -5299,6 +5544,7 @@ const {
   TESTING_FutureProducesPointerType,
   TESTING_FutureSuccess,
   TESTING_GenerateTotpKeyTests,
+  TESTING_GetAccountDataReportTests,
   TESTING_GetAccountIdentityTests,
   TESTING_GetAvatarCredentialTests,
   TESTING_GetAvatarUploadFormLegacyTests,
@@ -5316,6 +5562,8 @@ const {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetProvisioningPublicKeyTests,
+  TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
   TESTING_InputStreamReadIntoZeroLengthSlice,
@@ -5385,6 +5633,7 @@ const {
   TESTING_RoundTripU32,
   TESTING_RoundTripU64,
   TESTING_RoundTripU8,
+  TESTING_SendProvisioningMessageTests,
   TESTING_ServerMessageAck_Create,
   TESTING_SetCapabilitiesTests,
   TESTING_SetDeviceNameTests,
@@ -5506,6 +5755,7 @@ const {
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
+  UnauthenticatedChatConnection_create_stripe_boost,
   UnauthenticatedChatConnection_delete_avatar,
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
@@ -5522,6 +5772,7 @@ const {
   UnauthenticatedChatConnection_init_listener,
   UnauthenticatedChatConnection_look_up_username_hash,
   UnauthenticatedChatConnection_look_up_username_link,
+  UnauthenticatedChatConnection_open_provisioning_session,
   UnauthenticatedChatConnection_send,
   UnauthenticatedChatConnection_send_message,
   UnauthenticatedChatConnection_send_multi_recipient_message,
@@ -5587,6 +5838,7 @@ export {
   AuthenticatedChatConnection_finish_mfa_verification,
   AuthenticatedChatConnection_finish_web_authn_registration,
   AuthenticatedChatConnection_generate_totp_key,
+  AuthenticatedChatConnection_get_account_data_report,
   AuthenticatedChatConnection_get_account_identity,
   AuthenticatedChatConnection_get_avatar_credential,
   AuthenticatedChatConnection_get_avatar_upload_form_legacy,
@@ -5598,6 +5850,8 @@ export {
   AuthenticatedChatConnection_get_pre_key_count,
   AuthenticatedChatConnection_get_pre_keys,
   AuthenticatedChatConnection_get_profile,
+  AuthenticatedChatConnection_get_provisioning_public_key,
+  AuthenticatedChatConnection_get_sender_certificates,
   AuthenticatedChatConnection_get_sticker_upload_forms,
   AuthenticatedChatConnection_get_upload_form,
   AuthenticatedChatConnection_info,
@@ -5612,6 +5866,7 @@ export {
   AuthenticatedChatConnection_reserve_username_hash,
   AuthenticatedChatConnection_send,
   AuthenticatedChatConnection_send_message,
+  AuthenticatedChatConnection_send_provisioning_message,
   AuthenticatedChatConnection_send_sync_message,
   AuthenticatedChatConnection_set_capabilities,
   AuthenticatedChatConnection_set_device_name,
@@ -5908,6 +6163,7 @@ export {
   ProfileKey_DeriveAccessKey,
   ProfileKey_GetCommitment,
   ProfileKey_GetProfileKeyVersion,
+  ProfilesV2_compute_etag,
   ProtocolAddress_DeviceId,
   ProtocolAddress_Name,
   ProtocolAddress_New,
@@ -5917,6 +6173,10 @@ export {
   ProvisioningChatConnection_init_listener,
   ProvisioningPublicKey_Deserialize,
   ProvisioningPublicKey_Serialize,
+  ProvisioningSession_close,
+  ProvisioningSession_provision_message,
+  ProvisioningSession_qr_code_contents,
+  ProvisioningV2_EncryptProvisionMessage,
   Provisioning_EncryptProvisionMessage,
   PublicKey_Deserialize,
   PublicKey_Equals,
@@ -6145,6 +6405,7 @@ export {
   TESTING_CreateLoginReceiptCredentialTests,
   TESTING_CreateOTP,
   TESTING_CreateOTPFromBase64,
+  TESTING_CreateStripeBoostTests,
   TESTING_DeleteAccountTests,
   TESTING_DeleteAvatarTests,
   TESTING_DeleteBackupMediaTests,
@@ -6189,6 +6450,7 @@ export {
   TESTING_FutureProducesPointerType,
   TESTING_FutureSuccess,
   TESTING_GenerateTotpKeyTests,
+  TESTING_GetAccountDataReportTests,
   TESTING_GetAccountIdentityTests,
   TESTING_GetAvatarCredentialTests,
   TESTING_GetAvatarUploadFormLegacyTests,
@@ -6206,6 +6468,8 @@ export {
   TESTING_GetProductConfigurationTests,
   TESTING_GetProfileKeyCredentialTests,
   TESTING_GetProfileTests,
+  TESTING_GetProvisioningPublicKeyTests,
+  TESTING_GetSenderCertificatesTests,
   TESTING_GetStickerUploadFormTests,
   TESTING_GetSubscriptionReceiptCredentialTests,
   TESTING_InputStreamReadIntoZeroLengthSlice,
@@ -6275,6 +6539,7 @@ export {
   TESTING_RoundTripU32,
   TESTING_RoundTripU64,
   TESTING_RoundTripU8,
+  TESTING_SendProvisioningMessageTests,
   TESTING_ServerMessageAck_Create,
   TESTING_SetCapabilitiesTests,
   TESTING_SetDeviceNameTests,
@@ -6396,6 +6661,7 @@ export {
   UnauthenticatedChatConnection_check_svr_credentials,
   UnauthenticatedChatConnection_connect,
   UnauthenticatedChatConnection_create_login_receipt_credential,
+  UnauthenticatedChatConnection_create_stripe_boost,
   UnauthenticatedChatConnection_delete_avatar,
   UnauthenticatedChatConnection_disconnect,
   UnauthenticatedChatConnection_extend_avatar_ttl,
@@ -6412,6 +6678,7 @@ export {
   UnauthenticatedChatConnection_init_listener,
   UnauthenticatedChatConnection_look_up_username_hash,
   UnauthenticatedChatConnection_look_up_username_link,
+  UnauthenticatedChatConnection_open_provisioning_session,
   UnauthenticatedChatConnection_send,
   UnauthenticatedChatConnection_send_message,
   UnauthenticatedChatConnection_send_multi_recipient_message,
@@ -6689,6 +6956,12 @@ export interface ProvisioningChatConnection {
   readonly __type: unique symbol;
 }
 export interface ProvisioningPublicKey {
+  readonly __type: unique symbol;
+}
+export interface ProvisioningPublicKeyV2 {
+  readonly __type: unique symbol;
+}
+export interface ProvisioningSession {
   readonly __type: unique symbol;
 }
 export interface PublicKey {

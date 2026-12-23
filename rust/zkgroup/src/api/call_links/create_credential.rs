@@ -16,7 +16,6 @@ use poksho::ShoApi;
 use serde::{Deserialize, Serialize};
 
 use super::{CallLinkPublicParams, CallLinkSecretParams};
-use crate::ZkGroupVerificationFailure;
 use crate::common::serialization::ReservedByte;
 use crate::common::sho::Sho;
 use crate::common::simple_types::*;
@@ -24,6 +23,7 @@ use crate::crypto::uid_encryption;
 use crate::crypto::uid_struct::UidStruct;
 use crate::generic_server_params::{GenericServerPublicParams, GenericServerSecretParams};
 use crate::groups::UuidCiphertext;
+use crate::{SECONDS_PER_DAY, ZkGroupVerificationFailure};
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 struct CallLinkRoomIdPoint(RistrettoPoint);
@@ -161,6 +161,7 @@ impl CreateCallLinkCredentialRequestContext {
         response: CreateCallLinkCredentialResponse,
         user_id: libsignal_core::Aci,
         params: &GenericServerPublicParams,
+        current_time: Timestamp,
     ) -> Result<CreateCallLinkCredential, ZkGroupVerificationFailure> {
         let credential_key = match (response.version, params) {
             (CreateCredentialVersion::WithLegacyParams, GenericServerPublicParams::V0(params)) => {
@@ -176,6 +177,13 @@ impl CreateCallLinkCredentialRequestContext {
         };
 
         if !response.timestamp.is_day_aligned() {
+            return Err(ZkGroupVerificationFailure);
+        }
+        // The server chose this timestamp, and it will be revealed to the calling server, so make
+        // sure it can't be used to tag the credential.
+        let today = current_time.epoch_seconds() / SECONDS_PER_DAY;
+        let issuance_day = response.timestamp.epoch_seconds() / SECONDS_PER_DAY;
+        if issuance_day.abs_diff(today) > 1 {
             return Err(ZkGroupVerificationFailure);
         }
 

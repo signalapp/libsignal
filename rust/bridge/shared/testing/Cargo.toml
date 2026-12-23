@@ -27,6 +27,7 @@ libsignal-net = { workspace = true }
 libsignal-net-chat = { workspace = true }
 libsignal-net-grpc = { workspace = true }
 libsignal-protocol = { workspace = true }
+libsignal-provisioning = { workspace = true }
 usernames = { workspace = true }
 zkgroup = { workspace = true }
 

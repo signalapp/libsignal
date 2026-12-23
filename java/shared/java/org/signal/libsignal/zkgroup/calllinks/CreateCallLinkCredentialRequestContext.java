@@ -9,6 +9,7 @@ import static org.signal.libsignal.internal.FilterExceptions.filterExceptions;
 import static org.signal.libsignal.zkgroup.internal.Constants.RANDOM_LENGTH;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import org.signal.libsignal.internal.Native;
 import org.signal.libsignal.protocol.ServiceId.Aci;
 import org.signal.libsignal.zkgroup.GenericServerPublicParams;
@@ -54,8 +55,31 @@ public final class CreateCallLinkCredentialRequestContext extends ByteArray {
     }
   }
 
+  /**
+   * Produces the CreateCallLinkCredential from a server-generated response.
+   *
+   * <p>Equivalent to {@link #receiveResponse(CreateCallLinkCredentialResponse, Aci, Instant,
+   * GenericServerPublicParams)} with the current time.
+   */
   public CreateCallLinkCredential receiveResponse(
       CreateCallLinkCredentialResponse response, Aci userId, GenericServerPublicParams params)
+      throws VerificationFailedException {
+    return receiveResponse(response, userId, Instant.now(), params);
+  }
+
+  /**
+   * Produces the CreateCallLinkCredential from a server-generated response.
+   *
+   * @param now The current time, used to check that the server-chosen timestamp in the response is
+   *     within a day of today.
+   * @throws VerificationFailedException if the credential is invalid or its timestamp is out of
+   *     range
+   */
+  public CreateCallLinkCredential receiveResponse(
+      CreateCallLinkCredentialResponse response,
+      Aci userId,
+      Instant now,
+      GenericServerPublicParams params)
       throws VerificationFailedException {
     byte[] newContents =
         filterExceptions(
@@ -65,6 +89,7 @@ public final class CreateCallLinkCredentialRequestContext extends ByteArray {
                     getInternalContentsForJNI(),
                     response.getInternalContentsForJNI(),
                     userId.toServiceIdFixedWidthBinary(),
+                    now.getEpochSecond(),
                     params.getInternalContentsForJNI()));
 
     try {

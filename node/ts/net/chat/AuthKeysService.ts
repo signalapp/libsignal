@@ -11,7 +11,7 @@ import type { ServiceIdNotFound, StandardNetworkError } from '../../Errors.js';
 import type { PublicKey } from '../../EcKeys.js';
 import type { ServiceId, ServiceIdKind } from '../../Address.js';
 import type { KEMPublicKey } from '../../KemKeys.js';
-import type { DeviceSpecifier, PreKeys } from './PreKeys.js';
+import type { DeviceSpecifier, PreKeysResponse } from './PreKeys.js';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- doesn't understand JSDoc namepaths.
 import type { UnauthKeysService } from './UnauthKeysService.js';
 
@@ -137,7 +137,7 @@ export interface AuthKeysService {
       device: DeviceSpecifier;
     },
     options?: RequestOptions
-  ) => Promise<PreKeys>;
+  ) => Promise<PreKeysResponse>;
 
   /**
    * Uploads a new set of one-time EC pre-keys for the authenticated device,
@@ -213,7 +213,7 @@ AuthenticatedChatConnection.prototype.getPreKeyCount = async function (
 AuthenticatedChatConnection.prototype.getPreKeys = async function (
   { target, device },
   options?: RequestOptions
-): Promise<PreKeys> {
+): Promise<PreKeysResponse> {
   return await NativeNice.AuthenticatedChatConnection_get_pre_keys({
     asyncContext: this.asyncContext,
     abortSignal: options?.abortSignal,

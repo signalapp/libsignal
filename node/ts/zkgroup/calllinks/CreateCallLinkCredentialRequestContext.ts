@@ -49,16 +49,24 @@ export default class CreateCallLinkCredentialRequestContext extends ByteArray {
     );
   }
 
+  /**
+   * Produces the CreateCallLinkCredential from a server-generated response.
+   *
+   * @param now - The current time, used to check that the server-chosen timestamp in the response
+   * is within a day of today.
+   */
   receive(
     response: CreateCallLinkCredentialResponse,
     userId: Aci,
-    params: GenericServerPublicParams
+    params: GenericServerPublicParams,
+    now: Date = new Date()
   ): CreateCallLinkCredential {
     return new CreateCallLinkCredential(
       Native.CreateCallLinkCredentialRequestContext_ReceiveResponse(
         this.contents,
         response.contents,
         userId.getServiceIdFixedWidthBinary(),
+        Math.floor(now.getTime() / 1000),
         params.contents
       )
     );

@@ -9,12 +9,10 @@ import org.signal.libsignal.internal.CompletableFuture
 import org.signal.libsignal.internal.NativeNice
 import org.signal.libsignal.internal.liftExceptions
 import org.signal.libsignal.internal.mapWithCancellation
-import org.signal.libsignal.protocol.IdentityKey
 import org.signal.libsignal.protocol.ServiceId
 import org.signal.libsignal.protocol.ecc.ECPublicKey
 import org.signal.libsignal.protocol.kem.KEMPublicKey
 import org.signal.libsignal.protocol.state.KyberPreKeyRecord
-import org.signal.libsignal.protocol.state.PreKeyBundle
 import org.signal.libsignal.protocol.state.PreKeyRecord
 import org.signal.libsignal.protocol.state.SignedPreKeyRecord
 
@@ -153,7 +151,7 @@ public class AuthKeysService(
   public fun getPreKeys(
     target: ServiceId,
     device: DeviceSpecifier,
-  ): CompletableFuture<RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, ServiceIdNotFoundException>> =
+  ): CompletableFuture<RequestResult<PreKeysResponse, ServiceIdNotFoundException>> =
     liftExceptions {
       NativeNice.AuthenticatedChatConnection_get_pre_keys(
         asyncCtx = connection.tokioAsyncContext,

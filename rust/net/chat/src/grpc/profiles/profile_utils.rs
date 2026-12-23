@@ -213,7 +213,7 @@ pub(super) mod v2 {
             });
         };
         let etag = if let Ok(etag) = ProfileEtag::try_from(profile_result.etag.as_slice()) {
-            if etag == compute_profile_etag(&profile_result) {
+            if etag == compute_profile_result_etag(&profile_result) {
                 Some(etag)
             } else {
                 log::warn!("Incorrect server-sent profile etag");
@@ -374,9 +374,10 @@ pub(super) mod v2 {
     }
 
     const ETAG_DOMAIN: &[u8] = b"ProfileETag/v1";
+
     /// What etag should the server have generated for this protobuf result?
     // Public for test
-    pub(super) fn compute_profile_etag(
+    pub(super) fn compute_profile_result_etag(
         ProfilesV2GrpcResult {
             data,
             payment_address,
@@ -384,10 +385,6 @@ pub(super) mod v2 {
             etag: _,
         }: &ProfilesV2GrpcResult,
     ) -> ProfileEtag {
-        // This function must be kept in sync with the server's ProfileGrpcHelper.etag() function
-        let mut h = TupleHash::new(ETAG_DOMAIN);
-        h.add(data);
-        h.add(payment_address);
         const DEFAULT_ACCOUNT_INFO: &AccountInfo = &AccountInfo {
             identity_key: Vec::new(),
             unidentified_access_key_fingerprint: Vec::new(),
@@ -400,9 +397,31 @@ pub(super) mod v2 {
             unrestricted_unidentified_access,
             badge_ids,
         } = account_info.as_ref().unwrap_or(DEFAULT_ACCOUNT_INFO);
+        profile_etag_from_parts(
+            data,
+            payment_address,
+            identity_key,
+            unidentified_access_key_fingerprint,
+            *unrestricted_unidentified_access,
+            badge_ids,
+        )
+    }
+
+    pub fn profile_etag_from_parts(
+        data: &[u8],
+        payment_address: &[u8],
+        identity_key: &[u8],
+        unidentified_access_key_fingerprint: &[u8],
+        unrestricted_unidentified_access: bool,
+        badge_ids: &[String],
+    ) -> ProfileEtag {
+        // This function must be kept in sync with the server's ProfileGrpcHelper.etag() function
+        let mut h = TupleHash::new(ETAG_DOMAIN);
+        h.add(data);
+        h.add(payment_address);
         h.add(identity_key);
         h.add(unidentified_access_key_fingerprint);
-        h.add(&[*unrestricted_unidentified_access as u8]);
+        h.add(&[unrestricted_unidentified_access as u8]);
         h.add(
             &u32::try_from(badge_ids.len())
                 .expect("u32 badges")
@@ -417,6 +436,7 @@ pub(super) mod v2 {
         h.output(&mut out);
         out
     }
+
     #[test]
     fn etag_test_vectors() {
         use base64::prelude::*;
@@ -486,7 +506,7 @@ pub(super) mod v2 {
             for etag in [b"" as &[u8], b"etag"] {
                 protobuf.etag = etag.into();
                 let output_hash = BASE64_STANDARD.decode(output_hash).expect("valid base64");
-                assert_eq!(compute_profile_etag(&protobuf).to_vec(), output_hash);
+                assert_eq!(compute_profile_result_etag(&protobuf).to_vec(), output_hash);
             }
         }
     }
@@ -939,7 +959,7 @@ pub(super) mod test_cases {
                 account_info: Some(account_info.clone()),
                 etag: Default::default(),
             };
-            let etag = v2::compute_profile_etag(&v2_result);
+            let etag = v2::compute_profile_result_etag(&v2_result);
             v2_result.etag = etag.to_vec();
             let v1_req = req.v1_request.as_ref().expect("v1 request");
             let v1_result = ProfilesV1GrpcResult {

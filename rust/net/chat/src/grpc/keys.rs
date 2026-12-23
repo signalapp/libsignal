@@ -32,7 +32,7 @@ use libsignal_protocol::{
 use sha2::Digest as _;
 
 use super::{StreamResult, send_request_with_streaming_response};
-use crate::api::{Auth, RequestError, Unauth, UserBasedAuthorization};
+use crate::api::{Auth, RequestError, Unauth, UserBasedAuthorization, unexpected};
 use crate::grpc::{GrpcServiceProvider, GrpcTestCase, log_and_send};
 use crate::logging::Redact;
 
@@ -358,6 +358,24 @@ pub enum GetPreKeysFailure {
 #[derive(Debug, Display)]
 pub struct PreKeysNotFound;
 
+/// The identity key and pre-key bundles for an account, as returned by [`Unauth::get_pre_keys`]
+/// and [`Auth::get_pre_keys`].
+pub struct PreKeysResponse {
+    pub identity_key: IdentityKey,
+    /// One bundle per requested device, sorted by device ID.
+    pub pre_key_bundles: Vec<PreKeyBundle>,
+    /// A fingerprint of the account's unidentified access key (previously called the "verifier" in
+    /// client apps), which can be used to detect that the caller's copy of the key is out of date
+    /// before sending a message.
+    ///
+    /// `None` if the account has no unidentified access key, or if the request was for a PNI.
+    pub unidentified_access_key_fingerprint: Option<[u8; 32]>,
+    /// Whether the account accepts sealed sender messages from anyone.
+    ///
+    /// Always `false` if the request was for a PNI.
+    pub unrestricted_unidentified_access: bool,
+}
+
 #[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 pub enum IdentityKeyOutcome {
     Matched,
@@ -436,7 +454,7 @@ impl<T: GrpcServiceProvider> Unauth<T> {
         auth: UserBasedAuthorization,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<GetPreKeysFailure>> {
+    ) -> Result<PreKeysResponse, RequestError<GetPreKeysFailure>> {
         let mut client = KeysAnonymousClient::new(self.0.service());
         let request = GetPreKeysAnonymousRequest {
             request: Some(GetPreKeysRequest {
@@ -543,7 +561,7 @@ impl<T: GrpcServiceProvider> Auth<T> {
         &self,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<PreKeysNotFound>> {
+    ) -> Result<PreKeysResponse, RequestError<PreKeysNotFound>> {
         let mut client = KeysClient::new(self.0.service());
         let request = GetPreKeysRequest {
             target_identifier: Some(target.into()),
@@ -566,21 +584,14 @@ impl<T: GrpcServiceProvider> Auth<T> {
     }
 }
 
-fn unexpected<E>(log_safe: &'static str) -> RequestError<E> {
-    RequestError::Unexpected {
-        log_safe: log_safe.to_owned(),
-    }
-}
-
 fn parse_account_pre_key_bundles(
     bundles: AccountPreKeyBundles,
-) -> Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<Infallible>> {
+) -> Result<PreKeysResponse, RequestError<Infallible>> {
     let AccountPreKeyBundles {
         identity_key,
         device_pre_keys,
-        // Not yet exposed to callers.
-        unrestricted_unidentified_access: _,
-        unidentified_access_key_fingerprint: _,
+        unrestricted_unidentified_access,
+        unidentified_access_key_fingerprint,
     } = bundles;
 
     let identity_key = IdentityKey::try_from(identity_key.as_slice())
@@ -594,7 +605,18 @@ fn parse_account_pre_key_bundles(
     // consistent ordering.
     bundles.sort_unstable_by_key(|bundle| bundle.device_id().expect("infallible getter"));
 
-    Ok((identity_key, bundles))
+    // The server leaves the fingerprint empty when there isn't one.
+    let unidentified_access_key_fingerprint = (!unidentified_access_key_fingerprint.is_empty())
+        .then(|| unidentified_access_key_fingerprint.try_into())
+        .transpose()
+        .map_err(|_| unexpected("invalid unidentifiedAccessKeyFingerprint"))?;
+
+    Ok(PreKeysResponse {
+        identity_key,
+        pre_key_bundles: bundles,
+        unidentified_access_key_fingerprint,
+        unrestricted_unidentified_access,
+    })
 }
 
 fn build_bundle(
@@ -1036,6 +1058,8 @@ pub mod test_cases {
         Success {
             identity_key: IdentityKey,
             bundles: Vec<ExpectedPreKeyBundle>,
+            unidentified_access_key_fingerprint: Option<[u8; 32]>,
+            unrestricted_unidentified_access: bool,
         },
         NotFound,
         /// Only possible for [`Unauth::get_pre_keys`].
@@ -1207,6 +1231,8 @@ pub mod test_cases {
                 GetPreKeysOut::Success {
                     identity_key: test_identity_key(0xAA),
                     bundles: vec![expected_bundle(2, 1234, 7, 0xBB, Some((5, 0xDD)), 9, 0xEE)],
+                    unidentified_access_key_fingerprint: None,
+                    unrestricted_unidentified_access: false,
                 },
             ),
             case(
@@ -1231,6 +1257,8 @@ pub mod test_cases {
                         expected_bundle(2, 1234, 7, 0xB2, Some((5, 0xD4)), 9, 0xE5),
                         expected_bundle(3, 5678, 13, 0x21, Some((11, 0x43)), 15, 0x54),
                     ],
+                    unidentified_access_key_fingerprint: None,
+                    unrestricted_unidentified_access: false,
                 },
             ),
             case_for_device(
@@ -1243,6 +1271,40 @@ pub mod test_cases {
                 GetPreKeysOut::Success {
                     identity_key: test_identity_key(0x12),
                     bundles: vec![expected_bundle(2, 1234, 7, 0x34, None, 9, 0x78)],
+                    unidentified_access_key_fingerprint: None,
+                    unrestricted_unidentified_access: false,
+                },
+            ),
+            case_for_device(
+                "success with access key fingerprint",
+                device_2,
+                GrpcGetPreKeysResponse::PreKeys(AccountPreKeyBundles {
+                    identity_key: test_ec_public_key_bytes(0x18),
+                    device_pre_keys: [(2, grpc_device_bundle(1234, 7, 0x19, None, 9, 0x1A))].into(),
+                    unrestricted_unidentified_access: false,
+                    unidentified_access_key_fingerprint: vec![0x1B; 32],
+                }),
+                GetPreKeysOut::Success {
+                    identity_key: test_identity_key(0x18),
+                    bundles: vec![expected_bundle(2, 1234, 7, 0x19, None, 9, 0x1A)],
+                    unidentified_access_key_fingerprint: Some([0x1B; 32]),
+                    unrestricted_unidentified_access: false,
+                },
+            ),
+            case_for_device(
+                "success with unrestricted unidentified access",
+                device_2,
+                GrpcGetPreKeysResponse::PreKeys(AccountPreKeyBundles {
+                    identity_key: test_ec_public_key_bytes(0x1C),
+                    device_pre_keys: [(2, grpc_device_bundle(1234, 7, 0x1D, None, 9, 0x1E))].into(),
+                    unrestricted_unidentified_access: true,
+                    unidentified_access_key_fingerprint: vec![],
+                }),
+                GetPreKeysOut::Success {
+                    identity_key: test_identity_key(0x1C),
+                    bundles: vec![expected_bundle(2, 1234, 7, 0x1D, None, 9, 0x1E)],
+                    unidentified_access_key_fingerprint: None,
+                    unrestricted_unidentified_access: true,
                 },
             ),
             case(
@@ -1258,6 +1320,17 @@ pub mod test_cases {
             case(
                 "invalid identity key",
                 pre_keys_response(vec![0x00, 0x01, 0x02], []),
+                GetPreKeysOut::Unexpected,
+            ),
+            case_for_device(
+                "invalid access key fingerprint length",
+                device_2,
+                GrpcGetPreKeysResponse::PreKeys(AccountPreKeyBundles {
+                    identity_key: test_ec_public_key_bytes(0x08),
+                    device_pre_keys: [(2, grpc_device_bundle(1234, 7, 0x09, None, 9, 0x0A))].into(),
+                    unrestricted_unidentified_access: false,
+                    unidentified_access_key_fingerprint: vec![0x0B; 31],
+                }),
                 GetPreKeysOut::Unexpected,
             ),
             case(
@@ -1946,7 +2019,7 @@ mod test {
 
     fn check_get_pre_keys_result<E: Into<GetPreKeysFailure> + std::fmt::Debug>(
         expected: test_cases::GetPreKeysOut,
-        result: Result<(IdentityKey, Vec<PreKeyBundle>), RequestError<E>>,
+        result: Result<PreKeysResponse, RequestError<E>>,
     ) {
         use test_cases::GetPreKeysOut;
 
@@ -1956,11 +2029,21 @@ mod test {
                 GetPreKeysOut::Success {
                     identity_key,
                     bundles,
+                    unidentified_access_key_fingerprint,
+                    unrestricted_unidentified_access,
                 },
-                Ok((actual_identity_key, actual_bundles)),
+                Ok(actual),
             ) => {
-                assert_eq!(identity_key, actual_identity_key);
-                check_expected_bundles(&bundles, &actual_bundles);
+                assert_eq!(identity_key, actual.identity_key);
+                check_expected_bundles(&bundles, &actual.pre_key_bundles);
+                assert_eq!(
+                    unidentified_access_key_fingerprint,
+                    actual.unidentified_access_key_fingerprint
+                );
+                assert_eq!(
+                    unrestricted_unidentified_access,
+                    actual.unrestricted_unidentified_access
+                );
             }
             (GetPreKeysOut::NotFound, Err(RequestError::Other(e))) => {
                 assert!(matches!(e.into(), GetPreKeysFailure::NotFound))

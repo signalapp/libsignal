@@ -40,7 +40,11 @@ bridge_as_handle!(
     jni = ECPublicKey,
     jni_class = "org.signal.libsignal.protocol.ecc.ECPublicKey"
 );
-bridge_as_handle!(SenderCertificate);
+bridge_as_handle!(
+    SenderCertificate,
+    swift_type = "SenderCertificate",
+    jni_class = "org.signal.libsignal.metadata.certificate.SenderCertificate"
+);
 bridge_as_handle!(SenderKeyDistributionMessage);
 bridge_as_handle!(SenderKeyMessage);
 bridge_as_handle!(SenderKeyRecord);

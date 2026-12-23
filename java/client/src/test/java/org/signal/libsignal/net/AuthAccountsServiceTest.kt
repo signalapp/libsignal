@@ -13,6 +13,7 @@ import org.signal.libsignal.internal.ConfirmTotpKeyOut
 import org.signal.libsignal.internal.FinishMfaVerificationOut
 import org.signal.libsignal.internal.FinishWebAuthnRegistrationOut
 import org.signal.libsignal.internal.GenerateTotpKeyOut
+import org.signal.libsignal.internal.GetAccountDataReportOut
 import org.signal.libsignal.internal.GetAccountIdentityOut
 import org.signal.libsignal.internal.GetCapabilitiesOut
 import org.signal.libsignal.internal.GetEntitlementsOut
@@ -32,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AuthAccountsServiceTest {
   @Test
@@ -511,6 +513,34 @@ class AuthAccountsServiceTest {
 
             FinishMfaVerificationOut.FailedToVerify -> {
               actual.assertNonSuccess<_, _, MfaNotVerifiedException>()
+            }
+          }
+        },
+      )
+    }
+
+  @Test
+  fun testGetAccountDataReport() =
+    runTest {
+      GrpcTestCase.runTests(
+        NativeTestingNice.TESTING_GetAccountDataReportTests(),
+        AuthenticatedChatConnection::fakeConnect,
+        ::AuthAccountsService,
+        invoke = { chat, _ ->
+          chat.getAccountDataReport()
+        },
+        check = { expected, actual ->
+          when (expected) {
+            is GetAccountDataReportOut.Success -> {
+              val report = assertIs<RequestResult.Success<AccountDataReport>>(actual).result
+              assertEquals(expected._0, report)
+              assertTrue(report.text.startsWith("Report ID:"))
+            }
+
+            GetAccountDataReportOut.Malformed -> {
+              assertIs<UnexpectedResponseException>(
+                assertIs<RequestResult.ApplicationError>(actual).cause,
+              )
             }
           }
         },

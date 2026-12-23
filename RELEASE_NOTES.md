@@ -1,20 +1,22 @@
-v0.106.1
+v0.110.0
 
-- Swift: LibSignalClient is now distributed using Swift Package Manager instead
-  of CocoaPods. See swift/README.md for more information.
-- protocol: Session records that hold more archived sessions than the limit
-  (such as records written before Tahini) are now trimmed when they are loaded,
-  rather than the next time a session is archived.
-
-v0.106.2
-v0.108.0
-v0.108.4
-v0.108.5
-v0.108.7
-v0.109.0
-v0.109.1
-v0.109.2
-v0.109.3
+- zkgroup (breaking): `CreateCallLinkCredentialRequestContext.receiveResponse` (`receive` in Swift and TypeScript) now takes `now` timestamp argument and rejects timestamps more than one UTC calendar day from today.
+- Node: expose profiles v2 etag computation
 
 - Typed APIs:
-  - AuthDevicesService.changeDevicePassword()
+  - AuthAccountsService.getAccountDataReport
+  - AuthCredentialsService.getSenderCertificates()
+  - UnauthKeysService.getPreKeys() and AuthKeysService.getPreKeys() now also return information about unidentified access reachability, moved from profiles.
+  - UnauthOneTimeDonationService.createStripeBoost()
+
+- backups: Support AccountData.avatarUrl and AutoDownloadSettings.autoDownloadLargeFiles
+
+- Implemented provisioning v2. This does device linking and re-registration using post-quantum encryption. Usage:
+  - New device (secondary): start with `UnauthProvisioningService.openSession(provisioningType)` (Java), `openProvisioningSession(provisioningType:)` (Swift), or `openProvisioningSession({ provisioningType })` (TypeScript). Display the returned QR code contents, then wait for the decrypted provisioning message.
+  - Existing device (primary): call `AuthProvisioningService.getProvisioningPublicKey` with the address and public key hash from the QR code, encrypt with `encryptProvisionMessage` (in `org.signal.libsignal.provisioning.v2` / `ProvisioningV2`), and send it with `sendProvisioningMessage`.
+  - Both devices get a `linkingSecretsBlob` to store. The primary passes in its current blob (or null) to `encryptProvisionMessage` and gets back an updated one, which it should store once `sendProvisioningMessage` succeeds when linking. The secondary gets its blob along with the decrypted provisioning message, and should store the blob immediately.
+    - As implemented currently, the primary's `linkingSecretsBlob` will grow indefinitely (64 B per new linked device). Future changes will describe how to delete unecessary entries.
+  - The server closes a session after 90 sec. Secondaries may want to keep at least 2 sessions open at any given time, rolling over the displayed QR code after 45 sec, and keeping the old one open for a few more seconds.
+- Java: the existing provisioning classes moved to `org.signal.libsignal.provisioning.v1`. The old names remain as deprecated aliases.
+
+- protocol: Session records that hold more archived sessions than the limit (such as records written before Tahini) are now trimmed when they are loaded, rather than the next time a session is archived.

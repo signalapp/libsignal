@@ -4,18 +4,20 @@
 //
 
 use libsignal_bridge_macros::*;
-use libsignal_bridge_types::provisioning::ProvisioningPublicKey;
+use libsignal_bridge_types::provisioning::{
+    BridgeEncryptedProvisionMessage, ProvisioningPublicKey, ProvisioningPublicKeyV2,
+};
 use libsignal_core::curve::KeyType;
 use libsignal_protocol::SignalProtocolError;
-use libsignal_provisioning::{
-    ProvisioningError, RecvProvisionCiphertextState, encrypt_provision_message,
-};
+use libsignal_provisioning::v1::{RecvProvisionCiphertextState, encrypt_provision_message};
+use libsignal_provisioning::{ProvisioningError, ProvisioningType, v2};
 use rand::TryRngCore as _;
 
 use crate::support::*;
 use crate::*;
 
 bridge_handle_fns!(ProvisioningPublicKey, clone = false);
+bridge_handle_fns!(ProvisioningPublicKeyV2, clone = false);
 bridge_handle_fns!(RecvProvisionCiphertextState, clone = false);
 
 // No `nice`. The app-language constructors need the raw handle.
@@ -75,9 +77,32 @@ fn Provisioning_EncryptProvisionMessage(
             | ProvisioningError::InvalidBodyVer(_)
             | ProvisioningError::NonContributoryKey
             | ProvisioningError::InvalidMac
-            | ProvisioningError::InvalidPadding => {
+            | ProvisioningError::InvalidPadding
+            | ProvisioningError::InvalidHpkeSealedMessage => {
                 unreachable!("encryption of a 33-byte key only fails on its type byte, but got {e}")
             }
         },
     )
+}
+
+#[bridge_fn(nice = true)]
+fn ProvisioningV2_EncryptProvisionMessage(
+    secondary_public_key: BridgeHandleRef<'_, ProvisioningPublicKeyV2>,
+    psk: [u8; 32],
+    provision_message: &[u8],
+    provisioning_type: AsType<ProvisioningType, u8>,
+    linking_secrets_blob: Option<Vec<u8>>,
+) -> Result<BridgeEncryptedProvisionMessage, ProvisioningError> {
+    let mut rng = rand::rngs::OsRng.unwrap_err();
+    let encrypted = v2::encrypt_provision_message(
+        &mut rng,
+        &psk,
+        &secondary_public_key.0,
+        provision_message,
+        provisioning_type.into_inner(),
+    )?;
+    Ok(BridgeEncryptedProvisionMessage::new(
+        encrypted,
+        linking_secrets_blob.as_deref(),
+    ))
 }
