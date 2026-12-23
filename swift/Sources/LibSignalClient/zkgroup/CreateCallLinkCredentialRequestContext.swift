@@ -39,11 +39,17 @@ public class CreateCallLinkCredentialRequestContext: ByteArray, @unchecked Senda
         }
     }
 
+    /// Produces the `CreateCallLinkCredential` from a server-generated response.
+    ///
+    /// `now` is used to check that the server-chosen timestamp in the response is within a day of
+    /// today.
     public func receive(
         _ response: CreateCallLinkCredentialResponse,
         userId: Aci,
+        now: Date = Date(),
         params: GenericServerPublicParams
     ) throws -> CreateCallLinkCredential {
+        let nowSeconds = try now.epochSeconds
         return try withUnsafeBorrowedBuffer { contents in
             try response.withUnsafeBorrowedBuffer { response in
                 try userId.withPointerToFixedWidthBinary { userId in
@@ -54,6 +60,7 @@ public class CreateCallLinkCredentialRequestContext: ByteArray, @unchecked Senda
                                 contents,
                                 response,
                                 userId,
+                                nowSeconds,
                                 params
                             )
                         }

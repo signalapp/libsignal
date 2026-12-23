@@ -511,6 +511,8 @@ mod tests {
             .unwrap(),
             expected
         );
+    }
+
     // Only a remotely initiated session may be matched by an incoming PreKey
     // message. A migrated Legacy session is treated as locally initiated while
     // it still carries a pending pre-key.

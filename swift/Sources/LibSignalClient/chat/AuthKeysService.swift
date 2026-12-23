@@ -137,10 +137,7 @@ public protocol AuthKeysService: Sendable {
     func getPreKeys(
         for target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (
-        IdentityKey,
-        [PreKeyBundle]
-    )
+    ) async throws -> PreKeysResponse
 
     /// Uploads a new set of one-time EC pre-keys for the authenticated device,
     /// clearing any previously-stored one-time EC pre-keys for `identity`.
@@ -189,10 +186,7 @@ extension AuthenticatedChatConnection: AuthKeysService {
     public func getPreKeys(
         for target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (
-        IdentityKey,
-        [PreKeyBundle]
-    ) {
+    ) async throws -> PreKeysResponse {
         try await NativeNice.AuthenticatedChatConnection_get_pre_keys(
             asyncContext: self.tokioAsyncContext,
             chat: self,

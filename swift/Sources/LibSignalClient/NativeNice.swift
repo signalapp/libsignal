@@ -976,6 +976,43 @@ extension SignalCPromiseMutPointerRegistrationService: SignalCPromise {
 
 }
 
+extension SignalCPromiseMutPointerProvisioningPublicKeyV2: SignalCPromise {
+
+    typealias Result = SignalMutPointerProvisioningPublicKeyV2
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalMutPointerProvisioningPublicKeyV2_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseMutPointerBackupRestoreResponse: SignalCPromise {
 
     typealias Result = SignalMutPointerBackupRestoreResponse
@@ -2012,6 +2049,43 @@ extension SignalCPromiseDeleteBackupMediaNextChunkFfiResult: SignalCPromise {
 
 }
 
+extension SignalCPromiseAccountDataReportInternalFfiResult: SignalCPromise {
+
+    typealias Result = SignalAccountDataReportInternalFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalAccountDataReportInternalFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseAccountEntitlementsFfiResult: SignalCPromise {
 
     typealias Result = SignalAccountEntitlementsFfiResult
@@ -2160,6 +2234,43 @@ extension SignalCPromiseListMediaResponseFfiResult: SignalCPromise {
 
 }
 
+extension SignalCPromiseProvisioningQrCodeContentsFfiResult: SignalCPromise {
+
+    typealias Result = SignalProvisioningQrCodeContentsFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalProvisioningQrCodeContentsFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromisePurchaseProductConfigurationFfiResult: SignalCPromise {
 
     typealias Result = SignalPurchaseProductConfigurationFfiResult
@@ -2234,6 +2345,43 @@ extension SignalCPromiseS3UploadFormInternalFfiResult: SignalCPromise {
 
 }
 
+extension SignalCPromiseSenderCertificatesInternalFfiResult: SignalCPromise {
+
+    typealias Result = SignalSenderCertificatesInternalFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalSenderCertificatesInternalFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
 extension SignalCPromiseStartMfaVerificationResponseFfiResult: SignalCPromise {
 
     typealias Result = SignalStartMfaVerificationResponseFfiResult
@@ -2254,6 +2402,43 @@ extension SignalCPromiseStartMfaVerificationResponseFfiResult: SignalCPromise {
 
     var generic_complete:
         SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalStartMfaVerificationResponseFfiResult_ConstPointer_void?
+    {
+        get { self.complete }
+        set { complete = newValue }
+    }
+
+    var generic_context: SignalType_ConstPointer_void? {
+        get { self.context }
+        set { context = newValue }
+    }
+
+    var generic_cancellation_id: UInt64 {
+        get { self.cancellation_id }
+        set { cancellation_id = newValue }
+    }
+
+}
+
+extension SignalCPromiseBridgeDecryptedProvisionEnvelopeFfiResult: SignalCPromise {
+
+    typealias Result = SignalBridgeDecryptedProvisionEnvelopeFfiResult
+
+    init(
+        generic_complete:
+            SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void?,
+        generic_context: SignalType_ConstPointer_void?,
+        generic_cancellation_id: UInt64,
+    ) {
+        self.init(
+            complete: generic_complete,
+            context: generic_context,
+            cancellation_id: generic_cancellation_id,
+
+        )
+    }
+
+    var generic_complete:
+        SignalType_FunctionPointer_void_MutPointer_SignalFfiError_ConstPointer_SignalBridgeDecryptedProvisionEnvelopeFfiResult_ConstPointer_void?
     {
         get { self.complete }
         set { complete = newValue }
@@ -4233,6 +4418,17 @@ internal enum FixedByteArrayHelper473: FixedByteArrayHelper {
 }
 
 /*
+// AccountDataReport
+
+internal struct AccountDataReportInternal {
+    var json: String
+    var text: String
+
+}
+
+*/
+
+/*
 // AccountEntitlements
 
 internal struct AccountEntitlements {
@@ -4419,9 +4615,21 @@ internal enum BridgeCopyBackupMediaResult {
     case outOfSpace
 }
 
+internal struct BridgeDecryptedProvisionEnvelope {
+    var provisionMessage: Data
+    var linkingSecretsBlob: Data
+
+}
+
 internal struct BridgeDeleteBackupMediaItem {
     var mediaId: Data
     var cdn: Int32
+
+}
+
+internal struct BridgeEncryptedProvisionMessage {
+    var envelope: Data
+    var linkingSecretsBlob: Data
 
 }
 
@@ -4683,6 +4891,16 @@ internal enum LoginReceiptLevel {
 */
 
 /*
+// OneTimeBoostLevel
+
+internal enum OneTimeBoostLevel {
+    case oneTime
+    case giftDonation
+}
+
+*/
+
+/*
 // PaymentMethod
 
 internal enum PaymentMethodInternal {
@@ -4745,6 +4963,18 @@ internal enum ProfileValidationErrorInternal {
 }
 
 /*
+// ProvisioningV2.ProvisioningQrCodeContents
+
+internal struct ProvisioningQrCodeContents {
+    var address: Data
+    var publicKeyHash: Data
+    var psk: Data
+
+}
+
+*/
+
+/*
 // PurchaseProductConfiguration
 
 internal struct PurchaseProductConfiguration {
@@ -4775,12 +5005,34 @@ internal struct S3UploadFormInternal {
 */
 
 /*
+// SenderCertificates
+
+internal struct SenderCertificatesInternal {
+    var withE164: SenderCertificate?
+    var withoutE164: SenderCertificate
+
+}
+
+*/
+
+/*
 // StartMfaVerificationResponse
 
 internal struct StartMfaVerificationResponse {
     var hasTotp: Bool
     var webauthnParams: WebAuthnAuthenticationParameters?
 
+}
+
+*/
+
+/*
+// StripePaymentMethod
+
+internal enum StripePaymentMethod {
+    case card
+    case sepaDebit
+    case ideal
 }
 
 */
@@ -4816,6 +5068,21 @@ internal enum UserBasedAuthorizationInternal {
 }
 
 */
+
+internal enum DerivedReturnConverterAccountDataReportInternal: NiceReturnConverter {
+    typealias NiceReturn = AccountDataReport
+    typealias FfiReturn = SignalAccountDataReportInternalFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalAccountDataReportInternalFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let json = Result { try StringConverter.convertReturn(consuming: ffiValue.json) }
+        let text = Result { try StringConverter.convertReturn(consuming: ffiValue.text) }
+
+        return AccountDataReport(json: try json.get(), text: try text.get())
+    }
+}
 
 internal enum DerivedReturnConverterAccountEntitlements: NiceReturnConverter {
     typealias NiceReturn = AccountEntitlements
@@ -5154,6 +5421,24 @@ internal enum DerivedReturnConverterBridgeCopyBackupMediaResult: NiceReturnConve
     }
 }
 
+internal enum DerivedReturnConverterBridgeDecryptedProvisionEnvelope: NiceReturnConverter {
+    typealias NiceReturn = BridgeDecryptedProvisionEnvelope
+    typealias FfiReturn = SignalBridgeDecryptedProvisionEnvelopeFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalBridgeDecryptedProvisionEnvelopeFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let provision_message = Result { try DataConverter.convertReturn(consuming: ffiValue.provision_message) }
+        let linking_secrets_blob = Result { try DataConverter.convertReturn(consuming: ffiValue.linking_secrets_blob) }
+
+        return BridgeDecryptedProvisionEnvelope(
+            provisionMessage: try provision_message.get(),
+            linkingSecretsBlob: try linking_secrets_blob.get()
+        )
+    }
+}
+
 internal enum DerivedReturnConverterBridgeDeleteBackupMediaItem: NiceReturnConverter {
     typealias NiceReturn = BridgeDeleteBackupMediaItem
     typealias FfiReturn = SignalBridgeDeleteBackupMediaItemFfiResult
@@ -5168,6 +5453,24 @@ internal enum DerivedReturnConverterBridgeDeleteBackupMediaItem: NiceReturnConve
         let cdn = Result { try IdentityResultConverter<Int32>.convertReturn(consuming: ffiValue.cdn) }
 
         return BridgeDeleteBackupMediaItem(mediaId: try media_id.get(), cdn: try cdn.get())
+    }
+}
+
+internal enum DerivedReturnConverterBridgeEncryptedProvisionMessage: NiceReturnConverter {
+    typealias NiceReturn = BridgeEncryptedProvisionMessage
+    typealias FfiReturn = SignalBridgeEncryptedProvisionMessageFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalBridgeEncryptedProvisionMessageFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let envelope = Result { try DataConverter.convertReturn(consuming: ffiValue.envelope) }
+        let linking_secrets_blob = Result { try DataConverter.convertReturn(consuming: ffiValue.linking_secrets_blob) }
+
+        return BridgeEncryptedProvisionMessage(
+            envelope: try envelope.get(),
+            linkingSecretsBlob: try linking_secrets_blob.get()
+        )
     }
 }
 
@@ -5900,6 +6203,30 @@ internal enum DerivedReturnConverterProfileValidationErrorInternal: NiceReturnCo
     }
 }
 
+internal enum DerivedReturnConverterProvisioningQrCodeContents: NiceReturnConverter {
+    typealias NiceReturn = ProvisioningV2.ProvisioningQrCodeContents
+    typealias FfiReturn = SignalProvisioningQrCodeContentsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalProvisioningQrCodeContentsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let address = Result {
+            try FixedByteArrayConverter<FixedByteArrayHelper16>.convertReturn(consuming: ffiValue.address)
+        }
+        let public_key_hash = Result {
+            try FixedByteArrayConverter<FixedByteArrayHelper32>.convertReturn(consuming: ffiValue.public_key_hash)
+        }
+        let psk = Result { try FixedByteArrayConverter<FixedByteArrayHelper32>.convertReturn(consuming: ffiValue.psk) }
+
+        return ProvisioningV2.ProvisioningQrCodeContents(
+            address: try address.get(),
+            publicKeyHash: try public_key_hash.get(),
+            psk: try psk.get()
+        )
+    }
+}
+
 internal enum DerivedReturnConverterPurchaseProductConfiguration: NiceReturnConverter {
     typealias NiceReturn = PurchaseProductConfiguration
     typealias FfiReturn = SignalPurchaseProductConfigurationFfiResult
@@ -5963,6 +6290,29 @@ internal enum DerivedReturnConverterS3UploadFormInternal: NiceReturnConverter {
             policy: try policy.get(),
             signature: try signature.get()
         )
+    }
+}
+
+internal enum DerivedReturnConverterSenderCertificatesInternal: NiceReturnConverter {
+    typealias NiceReturn = SenderCertificates
+    typealias FfiReturn = SignalSenderCertificatesInternalFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalSenderCertificatesInternalFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let with_e164 = Result {
+            try OptionalBridgeHandleConverter<SignalMutPointerSenderCertificate, SenderCertificate>.convertReturn(
+                consuming: ffiValue.with_e164
+            )
+        }
+        let without_e164 = Result {
+            try BridgeHandleConverter<SignalMutPointerSenderCertificate, SenderCertificate>.convertReturn(
+                consuming: ffiValue.without_e164
+            )
+        }
+
+        return SenderCertificates(withE164: try with_e164.get(), withoutE164: try without_e164.get())
     }
 }
 
@@ -7029,6 +7379,37 @@ internal enum DerivedArgConverterLoginReceiptLevel: NiceArgConverter {
     }
 }
 
+internal enum DerivedArgConverterOneTimeBoostLevel: NiceArgConverter {
+    typealias NiceArg = OneTimeBoostLevel
+    typealias FfiArg = SignalOneTimeBoostLevelFfiArg
+    typealias KeepAlive = ()
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        switch niceArg {
+
+        case .oneTime:
+            return (SignalOneTimeBoostLevelFfiArgOneTime, nil)
+
+        case .giftDonation:
+            return (SignalOneTimeBoostLevelFfiArgGiftDonation, nil)
+
+        }
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        switch niceArg {
+
+        case .oneTime:
+            return try niceThunk(SignalOneTimeBoostLevelFfiArgOneTime)
+
+        case .giftDonation:
+            return try niceThunk(SignalOneTimeBoostLevelFfiArgGiftDonation)
+
+        }
+    }
+}
+
 internal enum DerivedArgConverterPaymentProviderInternal: NiceArgConverter {
     typealias NiceArg = PaymentProvider
     typealias FfiArg = SignalPaymentProviderInternalFfiArg
@@ -7219,6 +7600,43 @@ internal enum DerivedArgConverterProfile: NiceArgConverter {
             }
         }
 
+    }
+}
+
+internal enum DerivedArgConverterStripePaymentMethod: NiceArgConverter {
+    typealias NiceArg = StripePaymentMethod
+    typealias FfiArg = SignalStripePaymentMethodFfiArg
+    typealias KeepAlive = ()
+    static func convertArg(_ niceArg: NiceArg) -> (FfiArg, KeepAlive?) {
+        switch niceArg {
+
+        case .card:
+            return (SignalStripePaymentMethodFfiArgCard, nil)
+
+        case .sepaDebit:
+            return (SignalStripePaymentMethodFfiArgSepaDebit, nil)
+
+        case .ideal:
+            return (SignalStripePaymentMethodFfiArgIdeal, nil)
+
+        }
+    }
+    static func convertArgBorrowed<Result>(
+        _ niceArg: NiceArg,
+        _ niceThunk: (FfiArg) throws -> Result,
+    ) rethrows -> Result {
+        switch niceArg {
+
+        case .card:
+            return try niceThunk(SignalStripePaymentMethodFfiArgCard)
+
+        case .sepaDebit:
+            return try niceThunk(SignalStripePaymentMethodFfiArgSepaDebit)
+
+        case .ideal:
+            return try niceThunk(SignalStripePaymentMethodFfiArgIdeal)
+
+        }
     }
 }
 
@@ -7816,6 +8234,26 @@ internal enum NativeNice {
         return try DerivedReturnConverterBridgePendingTotpKey.convertReturn(consuming: rawOutput)
 
     }
+    internal static func AuthenticatedChatConnection_get_account_data_report(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+    ) async throws -> AccountDataReport {
+        let rawOutput: DerivedReturnConverterAccountDataReportInternal.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        SignalFfi.signal_authenticated_chat_connection_get_account_data_report(
+                            promiseFfi,
+                            asyncContextFfi.const(),
+                            chatFfi,
+                        )
+                    }
+            }
+        return try DerivedReturnConverterAccountDataReportInternal.convertReturn(consuming: rawOutput)
+
+    }
     internal static func AuthenticatedChatConnection_get_account_identity(
         asyncContext: TokioAsyncContext,
         chat: AuthenticatedChatConnection,
@@ -8055,7 +8493,7 @@ internal enum NativeNice {
         chat: AuthenticatedChatConnection,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -8119,6 +8557,82 @@ internal enum NativeNice {
         return try OptionalReturnConverter<
             DerivedReturnConverterFetchedProfile, SignalOptionalOfFetchedProfileFfiResult
         >.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func AuthenticatedChatConnection_get_provisioning_public_key(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        address: Data,
+        expectedPublicKeyHash expected_public_key_hash: Data,
+    ) async throws -> ProvisioningV2.ProvisioningPublicKey {
+        let rawOutput:
+            BridgeHandleConverter<SignalMutPointerProvisioningPublicKeyV2, ProvisioningV2.ProvisioningPublicKey>
+                .FfiReturn =
+                try await asyncContext.invokeAsyncFunction {
+                    promiseFfi,
+                    asyncContextFfi in
+                    BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                        .convertArgBorrowed(chat) { chatFfi in
+                            FixedByteArrayConverter<FixedByteArrayHelper16>.convertArgBorrowed(address) { addressFfi in
+                                FixedByteArrayConverter<FixedByteArrayHelper32>.convertArgBorrowed(
+                                    expected_public_key_hash
+                                ) { expected_public_key_hashFfi in
+                                    SignalFfi.signal_authenticated_chat_connection_get_provisioning_public_key(
+                                        promiseFfi,
+                                        asyncContextFfi.const(),
+                                        chatFfi,
+                                        addressFfi,
+                                        expected_public_key_hashFfi,
+                                    )
+                                }
+                            }
+                        }
+                }
+        return try BridgeHandleConverter<SignalMutPointerProvisioningPublicKeyV2, ProvisioningV2.ProvisioningPublicKey>
+            .convertReturn(consuming: rawOutput)
+
+    }
+    internal static func AuthenticatedChatConnection_get_sender_certificates(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        aci: Aci,
+        deviceId device_id: DeviceId,
+        e164: String?,
+        trustRoots trust_roots: [PublicKey],
+        now: Date,
+    ) async throws -> SenderCertificates {
+        let rawOutput: DerivedReturnConverterSenderCertificatesInternal.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        AciConverter.convertArgBorrowed(aci) { aciFfi in
+                            DeviceIdConverter.convertArgBorrowed(device_id) { device_idFfi in
+                                OptionalStringConverter.convertArgBorrowed(e164) { e164Ffi in
+                                    ArrayArgConverter<
+                                        BridgeHandleRefConverter<SignalMutPointerPublicKey, PublicKey>,
+                                        SignalBorrowedSliceOfConstPointerPublicKey
+                                    >.convertArgBorrowed(trust_roots) { trust_rootsFfi in
+                                        TimestampConverter.convertArgBorrowed(now) { nowFfi in
+                                            SignalFfi.signal_authenticated_chat_connection_get_sender_certificates(
+                                                promiseFfi,
+                                                asyncContextFfi.const(),
+                                                chatFfi,
+                                                aciFfi,
+                                                device_idFfi,
+                                                e164Ffi,
+                                                trust_rootsFfi,
+                                                nowFfi,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+        return try DerivedReturnConverterSenderCertificatesInternal.convertReturn(consuming: rawOutput)
 
     }
     internal static func AuthenticatedChatConnection_get_sticker_upload_forms(
@@ -8332,6 +8846,34 @@ internal enum NativeNice {
                     }
             }
         return try FixedByteArrayConverter<FixedByteArrayHelper32>.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func AuthenticatedChatConnection_send_provisioning_message(
+        asyncContext: TokioAsyncContext,
+        chat: AuthenticatedChatConnection,
+        address: Data,
+        envelope: Data,
+    ) async throws {
+        let rawOutput: VoidConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerAuthenticatedChatConnection, AuthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        FixedByteArrayConverter<FixedByteArrayHelper16>.convertArgBorrowed(address) { addressFfi in
+                            DataConverter.convertArgBorrowed(envelope) { envelopeFfi in
+                                SignalFfi.signal_authenticated_chat_connection_send_provisioning_message(
+                                    promiseFfi,
+                                    asyncContextFfi.const(),
+                                    chatFfi,
+                                    addressFfi,
+                                    envelopeFfi,
+                                )
+                            }
+                        }
+                    }
+            }
+        return try VoidConverter.convertReturn(consuming: rawOutput)
 
     }
     internal static func AuthenticatedChatConnection_set_capabilities(
@@ -9058,6 +9600,82 @@ internal enum NativeNice {
             )
             return try DataConverter.convertReturn(consuming: rawOutput)
         }
+
+    }
+    internal static func ProvisioningSession_provision_message(
+        asyncContext: TokioAsyncContext,
+        session: ProvisioningSessionHandle,
+    ) async throws -> BridgeDecryptedProvisionEnvelope {
+        let rawOutput: DerivedReturnConverterBridgeDecryptedProvisionEnvelope.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerProvisioningSession, ProvisioningSessionHandle>
+                    .convertArgBorrowed(session) { sessionFfi in
+                        SignalFfi.signal_provisioning_session_provision_message(
+                            promiseFfi,
+                            asyncContextFfi.const(),
+                            sessionFfi,
+                        )
+                    }
+            }
+        return try DerivedReturnConverterBridgeDecryptedProvisionEnvelope.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func ProvisioningSession_qr_code_contents(
+        asyncContext: TokioAsyncContext,
+        session: ProvisioningSessionHandle,
+    ) async throws -> ProvisioningV2.ProvisioningQrCodeContents {
+        let rawOutput: DerivedReturnConverterProvisioningQrCodeContents.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerProvisioningSession, ProvisioningSessionHandle>
+                    .convertArgBorrowed(session) { sessionFfi in
+                        SignalFfi.signal_provisioning_session_qr_code_contents(
+                            promiseFfi,
+                            asyncContextFfi.const(),
+                            sessionFfi,
+                        )
+                    }
+            }
+        return try DerivedReturnConverterProvisioningQrCodeContents.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func ProvisioningV2_EncryptProvisionMessage(
+        secondaryPublicKey secondary_public_key: ProvisioningV2.ProvisioningPublicKey,
+        psk: Data,
+        provisionMessage provision_message: Data,
+        provisioningType provisioning_type: ProvisioningType,
+        linkingSecretsBlob linking_secrets_blob: Data?,
+    ) throws -> BridgeEncryptedProvisionMessage {
+        try BridgeHandleRefConverter<SignalMutPointerProvisioningPublicKeyV2, ProvisioningV2.ProvisioningPublicKey>
+            .convertArgBorrowed(secondary_public_key) { secondary_public_keyFfi in
+                try FixedByteArrayConverter<FixedByteArrayHelper32>.convertArgBorrowed(psk) { pskFfi in
+                    try DataConverter.convertArgBorrowed(provision_message) { provision_messageFfi in
+                        try ProvisioningTypeConverter.convertArgBorrowed(provisioning_type) { provisioning_typeFfi in
+                            try OptionalArgConverter<DataConverter, SignalOptionalOfBorrowedBuffer>.convertArgBorrowed(
+                                linking_secrets_blob
+                            ) { linking_secrets_blobFfi in
+                                var rawOutput = DerivedReturnConverterBridgeEncryptedProvisionMessage.emptyFfiReturn()
+                                try checkError(
+                                    SignalFfi.signal_provisioning_v2_encrypt_provision_message(
+                                        &rawOutput,
+                                        secondary_public_keyFfi,
+                                        pskFfi,
+                                        provision_messageFfi,
+                                        provisioning_typeFfi,
+                                        linking_secrets_blobFfi,
+                                    )
+                                )
+                                return try DerivedReturnConverterBridgeEncryptedProvisionMessage.convertReturn(
+                                    consuming: rawOutput
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
     }
     internal static func Provisioning_EncryptProvisionMessage(
@@ -9788,6 +10406,48 @@ internal enum NativeNice {
         return try ByteArrayConverter<ReceiptCredential>.convertReturn(consuming: rawOutput)
 
     }
+    internal static func UnauthenticatedChatConnection_create_stripe_boost(
+        asyncContext: TokioAsyncContext,
+        chat: UnauthenticatedChatConnection,
+        currency: String,
+        amount: Int64,
+        level: OneTimeBoostLevel,
+        paymentMethod payment_method: StripePaymentMethod,
+        donationPermit donation_permit: DonationPermit,
+    ) async throws -> String {
+        let rawOutput: StringConverter.FfiReturn =
+            try await asyncContext.invokeAsyncFunction {
+                promiseFfi,
+                asyncContextFfi in
+                BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+                    .convertArgBorrowed(chat) { chatFfi in
+                        StringConverter.convertArgBorrowed(currency) { currencyFfi in
+                            IdentityArgConverter<Int64>.convertArgBorrowed(amount) { amountFfi in
+                                DerivedArgConverterOneTimeBoostLevel.convertArgBorrowed(level) { levelFfi in
+                                    DerivedArgConverterStripePaymentMethod.convertArgBorrowed(payment_method) {
+                                        payment_methodFfi in
+                                        ByteArrayConverter<DonationPermit>.convertArgBorrowed(donation_permit) {
+                                            donation_permitFfi in
+                                            SignalFfi.signal_unauthenticated_chat_connection_create_stripe_boost(
+                                                promiseFfi,
+                                                asyncContextFfi.const(),
+                                                chatFfi,
+                                                currencyFfi,
+                                                amountFfi,
+                                                levelFfi,
+                                                payment_methodFfi,
+                                                donation_permitFfi,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+        return try StringConverter.convertReturn(consuming: rawOutput)
+
+    }
     internal static func UnauthenticatedChatConnection_delete_avatar(
         asyncContext: TokioAsyncContext,
         chat: UnauthenticatedChatConnection,
@@ -9909,7 +10569,7 @@ internal enum NativeNice {
         auth: Data,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -9941,7 +10601,7 @@ internal enum NativeNice {
         auth: GroupSendFullToken,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -9972,7 +10632,7 @@ internal enum NativeNice {
         chat: UnauthenticatedChatConnection,
         target: ServiceId,
         device: DeviceSpecifier,
-    ) async throws -> (IdentityKey, [PreKeyBundle]) {
+    ) async throws -> PreKeysResponse {
         let rawOutput: PreKeysResponseConverter.FfiReturn =
             try await asyncContext.invokeAsyncFunction {
                 promiseFfi,
@@ -10192,6 +10852,29 @@ internal enum NativeNice {
                 StringConverter, FixedByteArrayConverter<FixedByteArrayHelper32>, SignalPairOfCStringPtrc_uchar32
             >, SignalOptionalOfPairOfCStringPtrc_uchar32
         >.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func UnauthenticatedChatConnection_open_provisioning_session(
+        chat: UnauthenticatedChatConnection,
+        provisioningType provisioning_type: ProvisioningType,
+    ) throws -> ProvisioningSessionHandle {
+        try BridgeHandleRefConverter<SignalMutPointerUnauthenticatedChatConnection, UnauthenticatedChatConnection>
+            .convertArgBorrowed(chat) { chatFfi in
+                try ProvisioningTypeConverter.convertArgBorrowed(provisioning_type) { provisioning_typeFfi in
+                    var rawOutput = BridgeHandleConverter<
+                        SignalMutPointerProvisioningSession, ProvisioningSessionHandle
+                    >.emptyFfiReturn()
+                    try checkError(
+                        SignalFfi.signal_unauthenticated_chat_connection_open_provisioning_session(
+                            &rawOutput,
+                            chatFfi,
+                            provisioning_typeFfi,
+                        )
+                    )
+                    return try BridgeHandleConverter<SignalMutPointerProvisioningSession, ProvisioningSessionHandle>
+                        .convertReturn(consuming: rawOutput)
+                }
+            }
 
     }
     internal static func UnauthenticatedChatConnection_submit_call_quality_survey(

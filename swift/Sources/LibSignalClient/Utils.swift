@@ -160,6 +160,17 @@ internal func invokeFnReturningOptionalNativeHandle<Owner: NativeHandleOwner<Poi
     return NonNull<PointerType>(handle).map { Owner(owned: $0) }
 }
 
+extension Date {
+    var epochSeconds: UInt64 {
+        get throws {
+            guard let seconds = UInt64(exactly: self.timeIntervalSince1970.rounded(.down)) else {
+                throw SignalError.invalidArgument("date must be representable as unsigned seconds since the Unix epoch")
+            }
+            return seconds
+        }
+    }
+}
+
 extension ContiguousBytes {
     func withUnsafeBorrowedBuffer<Result>(_ body: (SignalBorrowedBuffer) throws -> Result) rethrows -> Result {
         try withUnsafeBytes {

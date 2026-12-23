@@ -118,6 +118,8 @@ export type JsonFrameExportResult = [
 export type PreKeysResponse = {
   identityKey: PublicKey;
   preKeyBundles: PreKeyBundle[];
+  unidentifiedAccessKeyFingerprint: Bytes | null;
+  unrestrictedUnidentifiedAccess: boolean;
 };
 
 export type UploadForm = {

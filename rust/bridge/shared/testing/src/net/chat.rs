@@ -523,7 +523,7 @@ mod remote_derives {
     use libsignal_core::Aci;
     use libsignal_net_chat::api::purchase::{ChargeFailure, PaymentProvider};
     use libsignal_net_chat::api::{S3UploadForm, UserBasedAuthorization};
-    use libsignal_net_chat::grpc::accounts::ZkCredentialKeyRotationId;
+    use libsignal_net_chat::grpc::accounts::{AccountDataReport, ZkCredentialKeyRotationId};
     use libsignal_net_chat::grpc::devices::{DeviceCapability, LinkedDevice};
     use libsignal_net_chat::grpc::donations::BadgeVisibility;
     use libsignal_net_chat::grpc::keys::DeviceSpecifier;
@@ -556,6 +556,47 @@ mod remote_derives {
     pub enum UnauthGetCapabilitiesError {
         AccountNotFound,
         FailedUnidentifiedAuthorization,
+    }
+
+    #[derive(BridgedAsValue)]
+    pub struct CreateStripeBoostArgs {
+        pub currency: String,
+        pub amount: i64,
+        pub level: libsignal_net_chat::grpc::one_time_donations::OneTimeBoostLevel,
+        pub payment_method: libsignal_net_chat::grpc::one_time_donations::StripePaymentMethod,
+        pub donation_permit: ::zkgroup::donations::DonationPermit,
+    }
+    impl From<libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs>
+        for CreateStripeBoostArgs
+    {
+        fn from(
+            libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs {
+                currency, amount, level, payment_method, donation_permit
+            }:
+            libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostArgs,
+        ) -> Self {
+            Self {
+                currency,
+                amount: amount.try_into().expect("Test case values fit in i64"),
+                level,
+                payment_method,
+                donation_permit,
+            }
+        }
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::one_time_donations::test_cases::CreateStripeBoostOut
+    )]
+    pub enum CreateStripeBoostOut {
+        Success(String),
+        Failure(CreateStripeBoostError),
+    }
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError)]
+    pub enum CreateStripeBoostError {
+        InvalidSelection,
+        InvalidDonationPermit,
     }
 
     #[derive(BridgedAsValue)]
@@ -926,6 +967,8 @@ mod remote_derives {
         Success {
             identity_key: Vec<u8>,
             bundle_count: i32,
+            unidentified_access_key_fingerprint: Option<[u8; 32]>,
+            unrestricted_unidentified_access: bool,
         },
         NotFound,
         Unauthorized,
@@ -939,6 +982,8 @@ mod remote_derives {
                 Source::Success {
                     identity_key,
                     bundles,
+                    unidentified_access_key_fingerprint,
+                    unrestricted_unidentified_access,
                 } => Self::Success {
                     identity_key: identity_key.serialize().into_vec(),
                     // This checks less than the Rust-level tests, which compare the contents of
@@ -948,6 +993,8 @@ mod remote_derives {
                         .len()
                         .try_into()
                         .expect("test bundle count fits in i32"),
+                    unidentified_access_key_fingerprint,
+                    unrestricted_unidentified_access,
                 },
                 Source::NotFound => Self::NotFound,
                 Source::Unauthorized => Self::Unauthorized,
@@ -974,6 +1021,31 @@ mod remote_derives {
         InvalidDataInStream,
         CredentialRejected,
         CredentialRejectedWithoutAppropriateServerInfo,
+    }
+
+    // Test-only; boxing the key would just add noise.
+    #[expect(clippy::large_enum_variant)]
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::provisioning::test_cases::GetProvisioningPublicKeyOut
+    )]
+    #[bridge(arg = false)]
+    pub(super) enum GetProvisioningPublicKeyOut {
+        Success([u8; libsignal_provisioning::v2::PUBKEY_SIZE]),
+        AddressNotFound,
+        PublicKeyMismatch,
+        Unexpected(String),
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(
+        libsignal_net_chat::grpc::provisioning::test_cases::SendProvisioningMessageOut
+    )]
+    #[bridge(arg = false)]
+    pub(super) enum SendProvisioningMessageOut {
+        Success,
+        AddressNotFound,
+        Unexpected(String),
     }
 
     #[derive(BridgedAsValue, StructuralFrom)]
@@ -1491,6 +1563,34 @@ mod remote_derives {
         UnexpectedError { contains: String },
     }
 
+    #[derive(BridgedAsValue)]
+    #[bridge(arg = false)]
+    pub(super) struct GetSenderCertificatesArgs {
+        pub aci: Aci,
+        pub device_id: libsignal_core::DeviceId,
+        pub e164: Option<String>,
+        pub trust_root: Vec<u8>,
+        pub now: Timestamp,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::credentials::test_cases::GetSenderCertificatesOut)]
+    #[bridge(arg = false)]
+    #[expect(clippy::large_enum_variant)]
+    pub(super) enum GetSenderCertificatesOut {
+        Success(libsignal_net_chat::grpc::credentials::SenderCertificates),
+        InvalidResponse,
+        PhoneNumberMismatch,
+    }
+
+    #[derive(BridgedAsValue, StructuralFrom)]
+    #[structural_from(libsignal_net_chat::grpc::accounts::test_cases::GetAccountDataReportOut)]
+    #[bridge(arg = false)]
+    pub(super) enum GetAccountDataReportOut {
+        Success(AccountDataReport),
+        Malformed,
+    }
+
     #[derive(BridgedAsValue, StructuralFrom)]
     #[structural_from(libsignal_net_chat::grpc::accounts::test_cases::GetAccountIdentityOut)]
     #[bridge(arg = false)]
@@ -1714,6 +1814,11 @@ fn TESTING_ClearPushTokenTests() -> GrpcTestCases<(), ()> {
     libsignal_net_chat::grpc::devices::test_cases::clear_push_token_test_cases().into()
 }
 #[bridge_fn(nice = true)]
+fn TESTING_GetAccountDataReportTests() -> GrpcTestCases<(), remote_derives::GetAccountDataReportOut>
+{
+    libsignal_net_chat::grpc::accounts::test_cases::get_account_data_report_test_cases().into()
+}
+#[bridge_fn(nice = true)]
 fn TESTING_GetAccountIdentityTests() -> GrpcTestCases<(), remote_derives::GetAccountIdentityOut> {
     libsignal_net_chat::grpc::accounts::test_cases::get_account_identity_test_cases().into()
 }
@@ -1813,6 +1918,30 @@ fn TESTING_DeleteBackupMediaTests() -> GrpcTestCases<
 }
 
 #[bridge_fn(nice = true)]
+fn TESTING_GetProvisioningPublicKeyTests() -> GrpcTestCases<
+    (
+        [u8; libsignal_net_chat::grpc::provisioning::PROVISIONING_ADDRESS_LEN],
+        [u8; 32],
+    ),
+    remote_derives::GetProvisioningPublicKeyOut,
+> {
+    libsignal_net_chat::grpc::provisioning::test_cases::get_provisioning_public_key_test_cases()
+        .into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_SendProvisioningMessageTests() -> GrpcTestCases<
+    (
+        [u8; libsignal_net_chat::grpc::provisioning::PROVISIONING_ADDRESS_LEN],
+        Vec<u8>,
+    ),
+    remote_derives::SendProvisioningMessageOut,
+> {
+    libsignal_net_chat::grpc::provisioning::test_cases::send_provisioning_message_test_cases()
+        .into()
+}
+
+#[bridge_fn(nice = true)]
 fn TESTING_LookUpUsernameLinkTests()
 -> GrpcTestCases<remote_derives::LookUpUsernameLinkArgs, remote_derives::LookUpUsernameLinkOut> {
     libsignal_net_chat::grpc::usernames::test_cases::look_up_username_link_test_cases().into()
@@ -1867,6 +1996,36 @@ fn TESTING_RedeemBackupReceiptTests()
 #[bridge_fn(nice = true)]
 fn TESTING_GetCurrencyConversionsTests() -> GrpcTestCases<(), CurrencyConversionsInternal> {
     libsignal_net_chat::grpc::payments::test_cases::get_currency_conversions_test_cases().into()
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_GetSenderCertificatesTests() -> GrpcTestCases<
+    remote_derives::GetSenderCertificatesArgs,
+    remote_derives::GetSenderCertificatesOut,
+> {
+    use libsignal_net_chat::grpc::credentials::test_cases::*;
+
+    GrpcTestCases::from_iter(
+        get_sender_certificates_test_cases()
+            .into_iter()
+            .map(|next| {
+                next.map_request(
+                    |GetSenderCertificatesArgs {
+                         aci,
+                         device_id,
+                         e164,
+                         trust_root,
+                         now,
+                     }| remote_derives::GetSenderCertificatesArgs {
+                        aci,
+                        device_id,
+                        e164,
+                        trust_root: trust_root.serialize().into_vec(),
+                        now,
+                    },
+                )
+            }),
+    )
 }
 
 #[bridge_fn(nice = true)]
@@ -2131,4 +2290,11 @@ fn TESTING_CheckIdentityKeysTests() -> GrpcTestCases<
                 })
             }),
     )
+}
+
+#[bridge_fn(nice = true)]
+fn TESTING_CreateStripeBoostTests()
+-> GrpcTestCases<remote_derives::CreateStripeBoostArgs, remote_derives::CreateStripeBoostOut> {
+    libsignal_net_chat::grpc::one_time_donations::test_cases::create_stripe_boost_test_cases()
+        .into()
 }

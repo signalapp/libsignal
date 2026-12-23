@@ -23,6 +23,7 @@ use libsignal_net_chat::api::purchase::ChargeFailure;
 use libsignal_net_chat::api::registration::{RegistrationLock, VerificationCodeNotDeliverable};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
 use libsignal_net_chat::grpc::keys::{GetPreKeysFailure, PreKeysNotFound};
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -183,6 +184,15 @@ pub enum SignalErrorCode {
     SetProfilePaymentsForbiddenInRegion,
 
     ProfileCantBeDecoded,
+
+    InvalidDonationSelection,
+    InvalidDonationPermit,
+
+    PhoneNumberMismatch,
+
+    ProvisioningAddressNotFound,
+    ProvisioningSessionExpired,
+    ProvisioningPublicKeyMismatch,
 }
 
 pub trait UpcastAsAny {
@@ -580,10 +590,18 @@ impl IntoFfiError for PinError {
 
 impl IntoFfiError for libsignal_provisioning::ProvisioningError {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
-        SimpleError::new(
-            SignalErrorCode::InvalidMessage,
-            format!("Provisioning failed: {self}"),
-        )
+        let code = match self {
+            Self::InvalidProtobuf
+            | Self::MalformedPubkey
+            | Self::MalformedBody
+            | Self::InvalidBodyVer(_)
+            | Self::NonContributoryKey
+            | Self::InvalidPubkeyVer(_)
+            | Self::InvalidMac
+            | Self::InvalidPadding
+            | Self::InvalidHpkeSealedMessage => SignalErrorCode::InvalidMessage,
+        };
+        SimpleError::new(code, format!("Provisioning failed: {self}"))
     }
 }
 
@@ -921,6 +939,44 @@ impl IntoFfiError for PreKeysNotFound {
 impl IntoFfiError for DeviceIdNotFoundInAccount {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(SignalErrorCode::DeviceIdNotFound, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::GetProvisioningPublicKeyError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::AddressNotFound => SignalErrorCode::ProvisioningAddressNotFound,
+            Self::PublicKeyMismatch => SignalErrorCode::ProvisioningPublicKeyMismatch,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::SendProvisioningMessageError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::AddressNotFound => SignalErrorCode::ProvisioningAddressNotFound,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(
+            SignalErrorCode::ProvisioningSessionExpired,
+            self.to_string(),
+        )
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            Self::SessionExpired => SignalErrorCode::ProvisioningSessionExpired,
+            Self::InvalidEnvelope => SignalErrorCode::InvalidMessage,
+        };
+        SimpleError::new(code, self.to_string())
     }
 }
 
@@ -1508,6 +1564,16 @@ impl IntoFfiError for libsignal_net_chat::grpc::accounts::StartWebAuthnRegistrat
     }
 }
 
+impl IntoFfiError for CreateStripeBoostError {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        let code = match self {
+            CreateStripeBoostError::InvalidSelection => SignalErrorCode::InvalidDonationSelection,
+            CreateStripeBoostError::InvalidDonationPermit => SignalErrorCode::InvalidDonationPermit,
+        };
+        SimpleError::new(code, self.to_string())
+    }
+}
+
 impl IntoFfiError for libsignal_net_chat::grpc::accounts::FinishWebAuthnRegistrationError {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         let code = match self {
@@ -1523,6 +1589,12 @@ impl IntoFfiError for libsignal_net_chat::grpc::accounts::FinishWebAuthnRegistra
 impl IntoFfiError for libsignal_net_chat::grpc::accounts::MfaKeyNotFound {
     fn into_ffi_error(self) -> impl Into<SignalFfiError> {
         SimpleError::new(SignalErrorCode::MfaKeyNotFound, self.to_string())
+    }
+}
+
+impl IntoFfiError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn into_ffi_error(self) -> impl Into<SignalFfiError> {
+        SimpleError::new(SignalErrorCode::PhoneNumberMismatch, self.to_string())
     }
 }
 

@@ -81,12 +81,21 @@ extension DeviceSpecifier {
 
 func checkGetPreKeysResult(
     expected: GetPreKeysOut,
-    actual: Result<(IdentityKey, [PreKeyBundle]), any Error>,
+    actual: Result<PreKeysResponse, any Error>,
 ) {
     switch (expected, actual) {
-    case (.success(let identityKey, let bundleCount), .success(let result)):
-        XCTAssertEqual(identityKey, result.0.serialize())
-        XCTAssertEqual(Int(bundleCount), result.1.count)
+    case (
+        .success(
+            let identityKey,
+            let bundleCount,
+            let unidentifiedAccessKeyFingerprint,
+            let unrestrictedUnidentifiedAccess
+        ), .success(let result)
+    ):
+        XCTAssertEqual(identityKey, result.identityKey.serialize())
+        XCTAssertEqual(Int(bundleCount), result.preKeyBundles.count)
+        XCTAssertEqual(unidentifiedAccessKeyFingerprint, result.unidentifiedAccessKeyFingerprint)
+        XCTAssertEqual(unrestrictedUnidentifiedAccess, result.unrestrictedUnidentifiedAccess)
     case (.notFound, .failure(SignalError.serviceIdNotFound(_))),
         (.unauthorized, .failure(SignalError.requestUnauthorized(_))),
         (.unexpected, .failure):

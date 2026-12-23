@@ -217,6 +217,9 @@ public object NativeTesting {
   ): String
 
   @JvmStatic
+  public external fun TESTING_CreateStripeBoostTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_DeleteAccountTests(): Array<Object>
 
   @JvmStatic
@@ -428,6 +431,9 @@ public object NativeTesting {
   public external fun TESTING_GenerateTotpKeyTests(): Array<Object>
 
   @JvmStatic
+  public external fun TESTING_GetAccountDataReportTests(): Array<Object>
+
+  @JvmStatic
   public external fun TESTING_GetAccountIdentityTests(): Array<Object>
 
   @JvmStatic
@@ -477,6 +483,12 @@ public object NativeTesting {
 
   @JvmStatic
   public external fun TESTING_GetProfileTests(): Array<Object>
+
+  @JvmStatic
+  public external fun TESTING_GetProvisioningPublicKeyTests(): Array<Object>
+
+  @JvmStatic
+  public external fun TESTING_GetSenderCertificatesTests(): Array<Object>
 
   @JvmStatic
   public external fun TESTING_GetStickerUploadFormTests(): Array<Object>
@@ -716,6 +728,9 @@ public object NativeTesting {
 
   @JvmStatic
   public external fun TESTING_RoundTripU8(input: Int): Int
+
+  @JvmStatic
+  public external fun TESTING_SendProvisioningMessageTests(): Array<Object>
 
   @JvmStatic
   public external fun TESTING_SetCapabilitiesTests(): Array<Object>

@@ -5,7 +5,6 @@
 
 use std::collections::HashSet;
 use std::convert::Infallible;
-use std::str::FromStr;
 use std::time::SystemTime;
 
 use async_trait::async_trait;
@@ -59,6 +58,7 @@ use crate::impl_debug_from_display;
 use crate::logging::Redact;
 
 mod profile_utils;
+pub use profile_utils::v2::profile_etag_from_parts;
 
 pub type BadgeId = String;
 pub type PaymentAddress = Vec<u8>;
@@ -102,8 +102,8 @@ impl AvatarCdnUrlValidationConfig {
         &self.valid_url_prefixes
     }
     pub fn validate_url(&self, url: &str) -> bool {
-        if !url.is_ascii() {
-            log::warn!("Avatar URL isn't ASCII.");
+        if let Err(e) = libsignal_core::uri::parse_profile_url(url) {
+            log::warn!("Avatar URL {}", e.log_safe_display());
             return false;
         }
         if !self
@@ -115,14 +115,6 @@ impl AvatarCdnUrlValidationConfig {
                 "Avatar URL didn't start with any valid prefix ({})",
                 self.log_safe_display()
             );
-            return false;
-        }
-        if url.contains("../") || url.contains("/..") {
-            log::warn!("Avatar URL contains '../' or '/..'");
-            return false;
-        }
-        if http::Uri::from_str(url).is_err() {
-            log::warn!("Avatar URL isn't even a valid URL");
             return false;
         }
         true

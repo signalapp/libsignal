@@ -72,6 +72,7 @@ impl Visit<Sanitizer> for proto::AccountData {
             givenName: _,
             familyName: _,
             avatarUrlPath: _,
+            avatarUrl: _,
             donationSubscriberData,
             accountSettings,
             backupsSubscriberData,
@@ -114,6 +115,7 @@ impl Visit<Sanitizer> for proto::account_data::AutoDownloadSettings {
             audio: _,
             video: _,
             documents: _,
+            autoDownloadLargeFiles: _,
             special_fields: _,
         } = self;
     }

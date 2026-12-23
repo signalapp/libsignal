@@ -60,7 +60,8 @@
         "images": "Never",
         "audio": "Never",
         "video": "Wifi",
-        "documents": "WifiAndCellular"
+        "documents": "WifiAndCellular",
+        "auto_download_large_files": true
       },
       "screen_lock_timeout": 2520000,
       "pin_reminders": null,
@@ -78,7 +79,8 @@
       "show_unread_reminders": null,
       "notify_when_contact_joins": null
     },
-    "avatar_url_path": "",
+    "avatar_url_path": "profiles/avatarUrlPath",
+    "avatar_url": "https://cdn.signal.org/profiles/avatarUrl",
     "donation_subscription": null,
     "backup_subscription": {
       "subscriber_id": "3737373737373737373737373737373737373737373737373737373737373737",

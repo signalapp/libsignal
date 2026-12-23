@@ -6,6 +6,7 @@
 import type { Bytes } from '@signalapp/types';
 
 import * as Native from './Native.js';
+import { Aci } from './Address.js';
 import { PrivateKey, PublicKey } from './EcKeys.js';
 import { KEMKeyPair, KEMPublicKey, KEMSecretKey } from './KemKeys.js';
 
@@ -272,5 +273,160 @@ export class PreKeyBundle {
 
   kyberPreKeySignature(): Bytes {
     return Native.PreKeyBundle_GetKyberPreKeySignature(this);
+  }
+}
+
+export class ServerCertificate {
+  readonly _nativeHandle: Native.ServerCertificate;
+
+  static _fromNativeHandle(
+    nativeHandle: Native.ServerCertificate
+  ): ServerCertificate {
+    return new ServerCertificate(nativeHandle);
+  }
+
+  private constructor(nativeHandle: Native.ServerCertificate) {
+    this._nativeHandle = nativeHandle;
+  }
+
+  static new(
+    keyId: number,
+    serverKey: PublicKey,
+    trustRoot: PrivateKey
+  ): ServerCertificate {
+    return new ServerCertificate(
+      Native.ServerCertificate_New(keyId, serverKey, trustRoot)
+    );
+  }
+
+  static deserialize(buffer: Bytes): ServerCertificate {
+    return new ServerCertificate(Native.ServerCertificate_Deserialize(buffer));
+  }
+
+  certificateData(): Bytes {
+    return Native.ServerCertificate_GetCertificate(this);
+  }
+
+  key(): PublicKey {
+    return PublicKey._fromNativeHandle(Native.ServerCertificate_GetKey(this));
+  }
+
+  keyId(): number {
+    return Native.ServerCertificate_GetKeyId(this);
+  }
+
+  serialize(): Bytes {
+    return Native.ServerCertificate_GetSerialized(this);
+  }
+
+  signature(): Bytes {
+    return Native.ServerCertificate_GetSignature(this);
+  }
+}
+
+export class SenderCertificate {
+  readonly _nativeHandle: Native.SenderCertificate;
+
+  private constructor(nativeHandle: Native.SenderCertificate) {
+    this._nativeHandle = nativeHandle;
+  }
+
+  static _fromNativeHandle(
+    nativeHandle: Native.SenderCertificate
+  ): SenderCertificate {
+    return new SenderCertificate(nativeHandle);
+  }
+
+  static new(
+    senderUuid: string | Aci,
+    senderE164: string | null,
+    senderDeviceId: number,
+    senderKey: PublicKey,
+    expiration: number,
+    signerCert: ServerCertificate,
+    signerKey: PrivateKey
+  ): SenderCertificate {
+    if (typeof senderUuid !== 'string') {
+      senderUuid = senderUuid.getServiceIdString();
+    }
+    return new SenderCertificate(
+      Native.SenderCertificate_New(
+        senderUuid,
+        senderE164,
+        senderDeviceId,
+        senderKey,
+        expiration,
+        signerCert,
+        signerKey
+      )
+    );
+  }
+
+  static deserialize(buffer: Bytes): SenderCertificate {
+    return new SenderCertificate(Native.SenderCertificate_Deserialize(buffer));
+  }
+
+  serialize(): Bytes {
+    return Native.SenderCertificate_GetSerialized(this);
+  }
+
+  certificate(): Bytes {
+    return Native.SenderCertificate_GetCertificate(this);
+  }
+  expiration(): number {
+    return Native.SenderCertificate_GetExpiration(this);
+  }
+  key(): PublicKey {
+    return PublicKey._fromNativeHandle(Native.SenderCertificate_GetKey(this));
+  }
+  senderE164(): string | null {
+    return Native.SenderCertificate_GetSenderE164(this);
+  }
+  senderUuid(): string {
+    return Native.SenderCertificate_GetSenderUuid(this);
+  }
+  /**
+   * Returns an ACI if the sender is a valid UUID, `null` otherwise.
+   *
+   * In a future release SenderCertificate will *only* support ACIs.
+   */
+  senderAci(): Aci | null {
+    try {
+      return Aci.parseFromServiceIdString(this.senderUuid());
+    } catch {
+      return null;
+    }
+  }
+  senderDeviceId(): number {
+    return Native.SenderCertificate_GetDeviceId(this);
+  }
+  serverCertificate(): ServerCertificate {
+    return ServerCertificate._fromNativeHandle(
+      Native.SenderCertificate_GetServerCertificate(this)
+    );
+  }
+  signature(): Bytes {
+    return Native.SenderCertificate_GetSignature(this);
+  }
+
+  /**
+   * Validates `this` against the given trust root at the given current time.
+   *
+   * @see validateWithTrustRoots
+   */
+  validate(trustRoot: PublicKey, time: number): boolean {
+    return Native.SenderCertificate_Validate(this, [trustRoot], time);
+  }
+
+  /**
+   * Validates `this` against the given trust roots at the given current time.
+   *
+   * Checks the certificate against each key in `trustRoots` in constant time (that is, no result
+   * is produced until every key is checked), making sure **one** of them has signed its embedded
+   * server certificate. The `time` parameter is compared numerically against ``expiration``, and
+   * is not required to use any specific units, but Signal uses milliseconds since 1970.
+   */
+  validateWithTrustRoots(trustRoots: PublicKey[], time: number): boolean {
+    return Native.SenderCertificate_Validate(this, trustRoots, time);
   }
 }

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
-package org.signal.libsignal.provisioning
+package org.signal.libsignal.provisioning.v1
 
 import org.junit.Test
 import org.signal.libsignal.protocol.InvalidKeyException

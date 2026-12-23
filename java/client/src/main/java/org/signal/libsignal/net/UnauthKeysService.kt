@@ -8,6 +8,7 @@ package org.signal.libsignal.net
 import kotlinx.coroutines.flow.Flow
 import org.signal.libsignal.internal.BridgeCheckIdentityKeysInput
 import org.signal.libsignal.internal.BridgeCheckIdentityKeysItem
+import org.signal.libsignal.internal.CalledFromNative
 import org.signal.libsignal.internal.CompletableFuture
 import org.signal.libsignal.internal.Native
 import org.signal.libsignal.internal.NativeNice
@@ -18,6 +19,7 @@ import org.signal.libsignal.protocol.IdentityKey
 import org.signal.libsignal.protocol.ServiceId
 import org.signal.libsignal.protocol.ecc.ECPublicKey
 import org.signal.libsignal.protocol.state.PreKeyBundle
+import java.util.Objects
 
 public sealed class DeviceSpecifier {
   public object AllDevices : DeviceSpecifier()
@@ -40,14 +42,57 @@ public sealed class DeviceSpecifier {
     }
 }
 
-/** Converts the result of the native `getPreKeys` entry points. */
-internal fun preKeysFromNative(out: Any): Pair<IdentityKey, List<PreKeyBundle>> {
-  val (publicKey, preKeyBundles) = out as Pair<*, *>
-  @Suppress("UNCHECKED_CAST") // The cast _is_ checked because Arrays don't use type erasure
-  return Pair(
-    IdentityKey(publicKey as ECPublicKey),
-    (preKeyBundles as Array<PreKeyBundle>).toList(),
+/**
+ * The identity key and pre-key bundles for an account, as returned by
+ * [UnauthKeysService.getPreKeys] and [AuthKeysService.getPreKeys].
+ */
+public data class PreKeysResponse(
+  public val identityKey: IdentityKey,
+  /** One bundle per requested device, sorted by device ID. */
+  public val preKeyBundles: List<PreKeyBundle>,
+  /**
+   * A fingerprint of the account's unidentified access key (previously called the "verifier" in
+   * client apps), which can be used to detect that your copy of the key is out of date before
+   * sending a message.
+   *
+   * Null if the account has no unidentified access key, or if the request was for a PNI.
+   */
+  public val unidentifiedAccessKeyFingerprint: ByteArray?,
+  /**
+   * Whether the account accepts sealed sender messages from anyone.
+   *
+   * Always false if the request was for a PNI.
+   */
+  public val unrestrictedUnidentifiedAccess: Boolean,
+) {
+  @CalledFromNative
+  internal constructor(
+    identityKey: ECPublicKey,
+    preKeyBundles: Array<PreKeyBundle>,
+    unidentifiedAccessKeyFingerprint: ByteArray?,
+    unrestrictedUnidentifiedAccess: Boolean,
+  ) : this(
+    IdentityKey(identityKey),
+    preKeyBundles.toList(),
+    unidentifiedAccessKeyFingerprint,
+    unrestrictedUnidentifiedAccess,
   )
+
+  // Because there's a ByteArray field
+  override fun equals(other: Any?): Boolean =
+    other is PreKeysResponse &&
+      identityKey == other.identityKey &&
+      preKeyBundles == other.preKeyBundles &&
+      unidentifiedAccessKeyFingerprint.contentEquals(other.unidentifiedAccessKeyFingerprint) &&
+      unrestrictedUnidentifiedAccess == other.unrestrictedUnidentifiedAccess
+
+  override fun hashCode(): Int =
+    Objects.hash(
+      identityKey,
+      preKeyBundles,
+      unidentifiedAccessKeyFingerprint.contentHashCode(),
+      unrestrictedUnidentifiedAccess,
+    )
 }
 
 public sealed interface GetPreKeysError : BadRequestError
@@ -129,7 +174,7 @@ public class UnauthKeysService(
     target: ServiceId,
     device: DeviceSpecifier,
     auth: UserBasedAuthorization,
-  ): CompletableFuture<RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, GetPreKeysError>> =
+  ): CompletableFuture<RequestResult<PreKeysResponse, GetPreKeysError>> =
     liftExceptions {
       when (auth) {
         is UserBasedAuthorization.AccessKey -> {

@@ -13,8 +13,6 @@ import org.signal.libsignal.internal.CheckIdentityKeysOut
 import org.signal.libsignal.internal.GetPreKeysOut
 import org.signal.libsignal.internal.NativeTestingNice
 import org.signal.libsignal.internal.TestingUserBasedAuthorization
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.state.PreKeyBundle
 import org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -108,14 +106,15 @@ class UnauthKeysServiceTest {
 /** Shared by the tests for [UnauthKeysService.getPreKeys] and [AuthKeysService.getPreKeys]. */
 internal fun checkGetPreKeysResult(
   expected: GetPreKeysOut,
-  actual: RequestResult<Pair<IdentityKey, List<PreKeyBundle>>, GetPreKeysError>,
+  actual: RequestResult<PreKeysResponse, GetPreKeysError>,
 ) {
   when (expected) {
     is GetPreKeysOut.Success -> {
-      val (identityKey, bundles) =
-        assertIs<RequestResult.Success<Pair<IdentityKey, List<PreKeyBundle>>>>(actual).result
-      assertContentEquals(expected.identityKey, identityKey.serialize())
-      assertEquals(expected.bundleCount, bundles.size)
+      val preKeys = assertIs<RequestResult.Success<PreKeysResponse>>(actual).result
+      assertContentEquals(expected.identityKey, preKeys.identityKey.serialize())
+      assertEquals(expected.bundleCount, preKeys.preKeyBundles.size)
+      assertContentEquals(expected.unidentifiedAccessKeyFingerprint, preKeys.unidentifiedAccessKeyFingerprint)
+      assertEquals(expected.unrestrictedUnidentifiedAccess, preKeys.unrestrictedUnidentifiedAccess)
     }
 
     GetPreKeysOut.NotFound -> {

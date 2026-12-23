@@ -196,6 +196,7 @@ impl Visit<Scrambler> for proto::AccountData {
             givenName,
             familyName,
             avatarUrlPath,
+            avatarUrl,
             donationSubscriberData,
             accountSettings,
             backupsSubscriberData,
@@ -214,9 +215,8 @@ impl Visit<Scrambler> for proto::AccountData {
         usernameLink.accept(visitor);
         givenName.randomize(&mut visitor.rng);
         familyName.randomize(&mut visitor.rng);
-        if !avatarUrlPath.is_empty() {
-            *avatarUrlPath = "https://cdn.signal.org/avatarUrlPath".into();
-        }
+        randomize_url(avatarUrlPath, &mut visitor.rng);
+        randomize_url(avatarUrl, &mut visitor.rng);
         donationSubscriberData.accept(visitor);
         accountSettings.accept(visitor);
         backupsSubscriberData.accept(visitor);

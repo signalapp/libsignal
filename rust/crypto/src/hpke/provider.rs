@@ -5,8 +5,10 @@
 
 use hkdf::Hkdf;
 use hpke_rs_crypto::error::Error as HpkeError;
-use hpke_rs_crypto::types::{AeadAlgorithm, KdfAlgorithm, KemAlgorithm};
-use hpke_rs_crypto::{HpkeCrypto, HpkeTestRng};
+use hpke_rs_crypto::types::{
+    AeadAlgorithm, KdfAlgorithm, KemAlgorithm, SingleStageKdfAlgorithm, TwoStageKdfAlgorithm,
+};
+use hpke_rs_crypto::{HpkeCrypto, HpkeDefaultPrng};
 use libsignal_core::curve::{PrivateKey, PublicKey};
 
 /// An implementation of [`HpkeCrypto`] that only supports what we use, to save on code size.
@@ -41,13 +43,13 @@ impl HpkeCrypto for CryptoProvider {
         }
     }
 
-    fn prng() -> Self::HpkePrng {
-        Default::default()
-    }
-
-    fn kdf_extract(alg: KdfAlgorithm, salt: &[u8], ikm: &[u8]) -> Result<Vec<u8>, HpkeError> {
+    fn kdf_extract(
+        alg: TwoStageKdfAlgorithm,
+        salt: &[u8],
+        ikm: &[u8],
+    ) -> Result<Vec<u8>, HpkeError> {
         match alg {
-            KdfAlgorithm::HkdfSha256 => {}
+            TwoStageKdfAlgorithm::HkdfSha256 => {}
             _ => return Err(HpkeError::UnknownKdfAlgorithm),
         }
 
@@ -55,13 +57,13 @@ impl HpkeCrypto for CryptoProvider {
     }
 
     fn kdf_expand(
-        alg: KdfAlgorithm,
+        alg: TwoStageKdfAlgorithm,
         prk: &[u8],
         info: &[u8],
         output_size: usize,
     ) -> Result<Vec<u8>, HpkeError> {
         match alg {
-            KdfAlgorithm::HkdfSha256 => {}
+            TwoStageKdfAlgorithm::HkdfSha256 => {}
             _ => return Err(HpkeError::UnknownKdfAlgorithm),
         }
 
@@ -71,6 +73,14 @@ impl HpkeCrypto for CryptoProvider {
         hkdf.expand(info, &mut result)
             .map_err(|e| HpkeError::CryptoLibraryError(e.to_string()))?;
         Ok(result)
+    }
+
+    fn kdf_derive(
+        _alg: SingleStageKdfAlgorithm,
+        _ikm: &[u8],
+        _l: usize,
+    ) -> Result<Vec<u8>, HpkeError> {
+        unimplemented!("single-stage KDF not used in our HPKE instantiation");
     }
 
     fn dh(alg: KemAlgorithm, pk: &[u8], sk: &[u8]) -> Result<Vec<u8>, HpkeError> {
@@ -122,6 +132,14 @@ impl HpkeCrypto for CryptoProvider {
         _prng: &mut Self::HpkePrng,
     ) -> Result<(Vec<u8>, Vec<u8>), HpkeError> {
         unimplemented!("unused with DH-based KEM");
+    }
+
+    fn kem_encaps_derand(
+        _alg: KemAlgorithm,
+        _pk_r: &[u8],
+        _randomness: &[u8],
+    ) -> Result<(Vec<u8>, Vec<u8>), HpkeError> {
+        unimplemented!("deterministic encap not used in our HPKE instantiation");
     }
 
     fn kem_decaps(_alg: KemAlgorithm, _ct: &[u8], _sk_r: &[u8]) -> Result<Vec<u8>, HpkeError> {
@@ -178,25 +196,21 @@ impl HpkeCrypto for CryptoProvider {
     }
 }
 
+impl HpkeDefaultPrng for CryptoProvider {
+    fn try_prng() -> Result<Self::HpkePrng, HpkeError> {
+        Ok(Rng {
+            // Rng wraps a ChaCha20Rng
+            rng: <RngImpl as rand_core::SeedableRng>::from_os_rng(),
+        })
+    }
+}
+
 // Matching https://github.com/cryspen/hpke-rs/blob/v0.6.0/rust_crypto_provider/src/lib.rs#L40
 type RngImpl = rand_chacha::ChaCha20Rng;
 
 // Bridges libsignal's preferred `rand_core` with hpke's.
 pub struct Rng {
     rng: RngImpl,
-}
-
-// Matching https://github.com/cryspen/hpke-rs/blob/v0.6.0/rust_crypto_provider/src/lib.rs#L46
-impl zeroize::Zeroize for Rng {
-    fn zeroize(&mut self) {}
-}
-
-impl Default for Rng {
-    fn default() -> Self {
-        Self {
-            rng: <RngImpl as rand_core::SeedableRng>::from_os_rng(),
-        }
-    }
 }
 
 impl hpke_rs_crypto::TryRng for Rng {
@@ -217,23 +231,3 @@ impl hpke_rs_crypto::TryRng for Rng {
 }
 
 impl hpke_rs_crypto::TryCryptoRng for Rng where RngImpl: rand_core::TryCryptoRng {}
-
-impl HpkeTestRng for Rng {
-    type Error = std::convert::Infallible;
-
-    fn try_fill_test_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
-        hpke_rs_crypto::TryRng::try_fill_bytes(self, dest)
-    }
-
-    fn seed(&mut self, seed: &[u8]) {
-        // It's okay that this might discard entropy, since it's only supposed to be used for tests.
-        const REQUIRED_SEED_LEN: usize = 32;
-        let mut padded_or_truncated_seed = [0; REQUIRED_SEED_LEN];
-        if seed.len() >= REQUIRED_SEED_LEN {
-            padded_or_truncated_seed.copy_from_slice(&seed[..REQUIRED_SEED_LEN]);
-        } else {
-            padded_or_truncated_seed[..seed.len()].copy_from_slice(seed);
-        }
-        self.rng = rand_core::SeedableRng::from_seed(padded_or_truncated_seed);
-    }
-}

@@ -843,6 +843,64 @@ extension SignalPairOfCStringPtrMySimpleTestEnumFfiResult: SignalPairOf {
 
 }
 
+extension SignalPairOfc_uchar16c_uchar32: SignalPairOf {
+
+    public typealias First = SignalType_FixedArray16_uint8_t
+
+    public typealias Second = SignalType_FixedArray32_uint8_t
+
+    public init(
+        generic_first: SignalType_FixedArray16_uint8_t,
+        generic_second: SignalType_FixedArray32_uint8_t,
+    ) {
+        self.init(
+            first: generic_first,
+            second: generic_second,
+
+        )
+    }
+
+    public var generic_first: SignalType_FixedArray16_uint8_t {
+        get { self.first }
+        set { first = newValue }
+    }
+
+    public var generic_second: SignalType_FixedArray32_uint8_t {
+        get { self.second }
+        set { second = newValue }
+    }
+
+}
+
+extension SignalPairOfc_uchar16OwnedBuffer: SignalPairOf {
+
+    public typealias First = SignalType_FixedArray16_uint8_t
+
+    public typealias Second = SignalOwnedBuffer
+
+    public init(
+        generic_first: SignalType_FixedArray16_uint8_t,
+        generic_second: SignalOwnedBuffer,
+    ) {
+        self.init(
+            first: generic_first,
+            second: generic_second,
+
+        )
+    }
+
+    public var generic_first: SignalType_FixedArray16_uint8_t {
+        get { self.first }
+        set { first = newValue }
+    }
+
+    public var generic_second: SignalOwnedBuffer {
+        get { self.second }
+        set { second = newValue }
+    }
+
+}
+
 extension SignalPairOfi32CStringPtr: SignalPairOf {
 
     public typealias First = Int32
@@ -1179,6 +1237,170 @@ internal enum FixedByteArrayHelper473: FixedByteArrayHelper {
     }
 }
 
+internal enum FixedByteArrayHelper1665: FixedByteArrayHelper {
+    public typealias Ffi = (
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
+        UInt8
+    )
+    public static func count() -> Int {
+        1665
+    }
+    public static func emptyFfi() -> Ffi {
+        (
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0
+        )
+    }
+}
+
 internal struct AnswerChallengeArgs {
     var token: String
     var answer: ChallengeAnswer
@@ -1267,6 +1489,25 @@ internal enum CreateLoginReceiptCredentialOut {
     case explicitError(ReceiptCredentialError)
 }
 
+internal struct CreateStripeBoostArgs {
+    var currency: String
+    var amount: Int64
+    var level: OneTimeBoostLevel
+    var paymentMethod: StripePaymentMethod
+    var donationPermit: DonationPermit
+
+}
+
+internal enum CreateStripeBoostError {
+    case invalidSelection
+    case invalidDonationPermit
+}
+
+internal enum CreateStripeBoostOut {
+    case success(String)
+    case failure(CreateStripeBoostError)
+}
+
 internal enum DeleteBackupMediaOut {
     case item(BridgeDeleteBackupMediaItem)
     case invalidDataInStream
@@ -1304,6 +1545,11 @@ internal enum GenerateTotpKeyOut {
     case success(BridgePendingTotpKey)
     case tooManyTotpKeys
     case tooManyMfaKeys
+}
+
+internal enum GetAccountDataReportOut {
+    case success(AccountDataReport)
+    case malformed
 }
 
 internal enum GetAccountIdentityOut {
@@ -1371,7 +1617,12 @@ internal enum GetMessageBackupInfoOut {
 }
 
 internal enum GetPreKeysOut {
-    case success(identityKey: Data, bundleCount: Int32)
+    case success(
+        identityKey: Data,
+        bundleCount: Int32,
+        unidentifiedAccessKeyFingerprint: Data?,
+        unrestrictedUnidentifiedAccess: Bool
+    )
     case notFound
     case unauthorized
     case unexpected
@@ -1400,6 +1651,28 @@ internal enum GetProfileKeyCredentialOut {
 internal enum GetProfileOut {
     case success(FetchedProfile?)
     case failure(AuthGetProfileError)
+}
+
+internal enum GetProvisioningPublicKeyOut {
+    case success(Data)
+    case addressNotFound
+    case publicKeyMismatch
+    case unexpected(String)
+}
+
+internal struct GetSenderCertificatesArgs {
+    var aci: Aci
+    var deviceId: DeviceId
+    var e164: String?
+    var trustRoot: Data
+    var now: Date
+
+}
+
+internal enum GetSenderCertificatesOut {
+    case success(SenderCertificates)
+    case invalidResponse
+    case phoneNumberMismatch
 }
 
 internal enum GetStickerUploadFormsOut {
@@ -1605,6 +1878,12 @@ internal struct ReserveUsernameHashArgs {
 internal enum ReserveUsernameHashOut {
     case success(Data)
     case usernameNotAvailable
+}
+
+internal enum SendProvisioningMessageOut {
+    case success
+    case addressNotFound
+    case unexpected(String)
 }
 
 internal struct ServerPublicParamsSerialized {
@@ -2367,6 +2646,82 @@ internal enum DerivedReturnConverterCreateLoginReceiptCredentialOut: NiceReturnC
     }
 }
 
+internal enum DerivedReturnConverterCreateStripeBoostArgs: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostArgs
+    typealias FfiReturn = SignalCreateStripeBoostArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let currency = Result { try StringConverter.convertReturn(consuming: ffiValue.currency) }
+        let amount = Result { try IdentityResultConverter<Int64>.convertReturn(consuming: ffiValue.amount) }
+        let level = Result { try DerivedReturnConverterOneTimeBoostLevel.convertReturn(consuming: ffiValue.level) }
+        let payment_method = Result {
+            try DerivedReturnConverterStripePaymentMethod.convertReturn(consuming: ffiValue.payment_method)
+        }
+        let donation_permit = Result {
+            try ByteArrayConverter<DonationPermit>.convertReturn(consuming: ffiValue.donation_permit)
+        }
+
+        return CreateStripeBoostArgs(
+            currency: try currency.get(),
+            amount: try amount.get(),
+            level: try level.get(),
+            paymentMethod: try payment_method.get(),
+            donationPermit: try donation_permit.get()
+        )
+    }
+}
+
+internal enum DerivedReturnConverterCreateStripeBoostError: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostError
+    typealias FfiReturn = SignalCreateStripeBoostErrorFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostErrorFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalCreateStripeBoostErrorFfiResultInvalidSelection:
+            return CreateStripeBoostError.invalidSelection
+        case SignalCreateStripeBoostErrorFfiResultInvalidDonationPermit:
+            return CreateStripeBoostError.invalidDonationPermit
+        default:
+            throw SignalError.internalError("Unexpected enum tag for CreateStripeBoostError: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterCreateStripeBoostOut: NiceReturnConverter {
+    typealias NiceReturn = CreateStripeBoostOut
+    typealias FfiReturn = SignalCreateStripeBoostOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalCreateStripeBoostOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalCreateStripeBoostOutFfiResultSuccess:
+            let _0 = Result {
+                try StringConverter.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return CreateStripeBoostOut.success(try _0.get())
+        case SignalCreateStripeBoostOutFfiResultFailure:
+            let _0 = Result {
+                try DerivedReturnConverterCreateStripeBoostError.convertReturn(
+                    consuming: ffiValue.failure._0
+                )
+            }
+            return CreateStripeBoostOut.failure(try _0.get())
+        default:
+            throw SignalError.internalError("Unexpected enum tag for CreateStripeBoostOut: \(ffiTag)")
+        }
+    }
+}
+
 internal enum DerivedReturnConverterDeleteBackupMediaOut: NiceReturnConverter {
     typealias NiceReturn = DeleteBackupMediaOut
     typealias FfiReturn = SignalDeleteBackupMediaOutFfiResult
@@ -2516,6 +2871,30 @@ internal enum DerivedReturnConverterGenerateTotpKeyOut: NiceReturnConverter {
             return GenerateTotpKeyOut.tooManyMfaKeys
         default:
             throw SignalError.internalError("Unexpected enum tag for GenerateTotpKeyOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterGetAccountDataReportOut: NiceReturnConverter {
+    typealias NiceReturn = GetAccountDataReportOut
+    typealias FfiReturn = SignalGetAccountDataReportOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetAccountDataReportOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalGetAccountDataReportOutFfiResultSuccess:
+            let _0 = Result {
+                try DerivedReturnConverterAccountDataReportInternal.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return GetAccountDataReportOut.success(try _0.get())
+        case SignalGetAccountDataReportOutFfiResultMalformed:
+            return GetAccountDataReportOut.malformed
+        default:
+            throw SignalError.internalError("Unexpected enum tag for GetAccountDataReportOut: \(ffiTag)")
         }
     }
 }
@@ -2799,7 +3178,23 @@ internal enum DerivedReturnConverterGetPreKeysOut: NiceReturnConverter {
                     consuming: ffiValue.success.bundle_count
                 )
             }
-            return GetPreKeysOut.success(identityKey: try identity_key.get(), bundleCount: try bundle_count.get())
+            let unidentified_access_key_fingerprint = Result {
+                try OptionalReturnConverter<FixedByteArrayConverter<FixedByteArrayHelper32>, SignalOptionalOfc_uchar32>
+                    .convertReturn(
+                        consuming: ffiValue.success.unidentified_access_key_fingerprint
+                    )
+            }
+            let unrestricted_unidentified_access = Result {
+                try IdentityResultConverter<Bool>.convertReturn(
+                    consuming: ffiValue.success.unrestricted_unidentified_access
+                )
+            }
+            return GetPreKeysOut.success(
+                identityKey: try identity_key.get(),
+                bundleCount: try bundle_count.get(),
+                unidentifiedAccessKeyFingerprint: try unidentified_access_key_fingerprint.get(),
+                unrestrictedUnidentifiedAccess: try unrestricted_unidentified_access.get()
+            )
         case SignalGetPreKeysOutFfiResultNotFound:
             return GetPreKeysOut.notFound
         case SignalGetPreKeysOutFfiResultUnauthorized:
@@ -2927,6 +3322,89 @@ internal enum DerivedReturnConverterGetProfileOut: NiceReturnConverter {
             return GetProfileOut.failure(try _0.get())
         default:
             throw SignalError.internalError("Unexpected enum tag for GetProfileOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterGetProvisioningPublicKeyOut: NiceReturnConverter {
+    typealias NiceReturn = GetProvisioningPublicKeyOut
+    typealias FfiReturn = SignalGetProvisioningPublicKeyOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetProvisioningPublicKeyOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalGetProvisioningPublicKeyOutFfiResultSuccess:
+            let _0 = Result {
+                try FixedByteArrayConverter<FixedByteArrayHelper1665>.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return GetProvisioningPublicKeyOut.success(try _0.get())
+        case SignalGetProvisioningPublicKeyOutFfiResultAddressNotFound:
+            return GetProvisioningPublicKeyOut.addressNotFound
+        case SignalGetProvisioningPublicKeyOutFfiResultPublicKeyMismatch:
+            return GetProvisioningPublicKeyOut.publicKeyMismatch
+        case SignalGetProvisioningPublicKeyOutFfiResultUnexpected:
+            let _0 = Result {
+                try StringConverter.convertReturn(
+                    consuming: ffiValue.unexpected._0
+                )
+            }
+            return GetProvisioningPublicKeyOut.unexpected(try _0.get())
+        default:
+            throw SignalError.internalError("Unexpected enum tag for GetProvisioningPublicKeyOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterGetSenderCertificatesArgs: NiceReturnConverter {
+    typealias NiceReturn = GetSenderCertificatesArgs
+    typealias FfiReturn = SignalGetSenderCertificatesArgsFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetSenderCertificatesArgsFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+
+        let aci = Result { try AciConverter.convertReturn(consuming: ffiValue.aci) }
+        let device_id = Result { try DeviceIdConverter.convertReturn(consuming: ffiValue.device_id) }
+        let e164 = Result { try OptionalStringConverter.convertReturn(consuming: ffiValue.e164) }
+        let trust_root = Result { try DataConverter.convertReturn(consuming: ffiValue.trust_root) }
+        let now = Result { try TimestampConverter.convertReturn(consuming: ffiValue.now) }
+
+        return GetSenderCertificatesArgs(
+            aci: try aci.get(),
+            deviceId: try device_id.get(),
+            e164: try e164.get(),
+            trustRoot: try trust_root.get(),
+            now: try now.get()
+        )
+    }
+}
+
+internal enum DerivedReturnConverterGetSenderCertificatesOut: NiceReturnConverter {
+    typealias NiceReturn = GetSenderCertificatesOut
+    typealias FfiReturn = SignalGetSenderCertificatesOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalGetSenderCertificatesOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalGetSenderCertificatesOutFfiResultSuccess:
+            let _0 = Result {
+                try DerivedReturnConverterSenderCertificatesInternal.convertReturn(
+                    consuming: ffiValue.success._0
+                )
+            }
+            return GetSenderCertificatesOut.success(try _0.get())
+        case SignalGetSenderCertificatesOutFfiResultInvalidResponse:
+            return GetSenderCertificatesOut.invalidResponse
+        case SignalGetSenderCertificatesOutFfiResultPhoneNumberMismatch:
+            return GetSenderCertificatesOut.phoneNumberMismatch
+        default:
+            throw SignalError.internalError("Unexpected enum tag for GetSenderCertificatesOut: \(ffiTag)")
         }
     }
 }
@@ -3431,6 +3909,25 @@ internal enum DerivedReturnConverterMyTestStruct: NiceReturnConverter {
     }
 }
 
+internal enum DerivedReturnConverterOneTimeBoostLevel: NiceReturnConverter {
+    typealias NiceReturn = OneTimeBoostLevel
+    typealias FfiReturn = SignalOneTimeBoostLevelFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalOneTimeBoostLevelFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalOneTimeBoostLevelFfiResultOneTime:
+            return OneTimeBoostLevel.oneTime
+        case SignalOneTimeBoostLevelFfiResultGiftDonation:
+            return OneTimeBoostLevel.giftDonation
+        default:
+            throw SignalError.internalError("Unexpected enum tag for OneTimeBoostLevel: \(ffiTag)")
+        }
+    }
+}
+
 internal enum DerivedReturnConverterProfileKeyCredentialRequestError: NiceReturnConverter {
     typealias NiceReturn = ProfileKeyCredentialRequestError
     typealias FfiReturn = SignalProfileKeyCredentialRequestErrorFfiResult
@@ -3672,6 +4169,32 @@ internal enum DerivedReturnConverterReserveUsernameHashOut: NiceReturnConverter 
             return ReserveUsernameHashOut.usernameNotAvailable
         default:
             throw SignalError.internalError("Unexpected enum tag for ReserveUsernameHashOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterSendProvisioningMessageOut: NiceReturnConverter {
+    typealias NiceReturn = SendProvisioningMessageOut
+    typealias FfiReturn = SignalSendProvisioningMessageOutFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalSendProvisioningMessageOutFfiResult()
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue.tag
+        switch ffiTag {
+        case SignalSendProvisioningMessageOutFfiResultSuccess:
+            return SendProvisioningMessageOut.success
+        case SignalSendProvisioningMessageOutFfiResultAddressNotFound:
+            return SendProvisioningMessageOut.addressNotFound
+        case SignalSendProvisioningMessageOutFfiResultUnexpected:
+            let _0 = Result {
+                try StringConverter.convertReturn(
+                    consuming: ffiValue.unexpected._0
+                )
+            }
+            return SendProvisioningMessageOut.unexpected(try _0.get())
+        default:
+            throw SignalError.internalError("Unexpected enum tag for SendProvisioningMessageOut: \(ffiTag)")
         }
     }
 }
@@ -4074,6 +4597,27 @@ internal enum DerivedReturnConverterStartWebAuthnRegistrationOut: NiceReturnConv
             return StartWebAuthnRegistrationOut.tooManyMfaKeys
         default:
             throw SignalError.internalError("Unexpected enum tag for StartWebAuthnRegistrationOut: \(ffiTag)")
+        }
+    }
+}
+
+internal enum DerivedReturnConverterStripePaymentMethod: NiceReturnConverter {
+    typealias NiceReturn = StripePaymentMethod
+    typealias FfiReturn = SignalStripePaymentMethodFfiResult
+    static func emptyFfiReturn() -> FfiReturn {
+        SignalStripePaymentMethodFfiResult(0)
+    }
+    static func convertReturn(consuming ffiValue: FfiReturn) throws -> NiceReturn {
+        let ffiTag = ffiValue
+        switch ffiTag {
+        case SignalStripePaymentMethodFfiResultCard:
+            return StripePaymentMethod.card
+        case SignalStripePaymentMethodFfiResultSepaDebit:
+            return StripePaymentMethod.sepaDebit
+        case SignalStripePaymentMethodFfiResultIdeal:
+            return StripePaymentMethod.ideal
+        default:
+            throw SignalError.internalError("Unexpected enum tag for StripePaymentMethod: \(ffiTag)")
         }
     }
 }
@@ -5440,6 +5984,22 @@ internal enum NativeTestingNice {
         >.convertReturn(consuming: rawOutput)
 
     }
+    internal static func TESTING_CreateStripeBoostTests() throws -> [GrpcTestCase<
+        CreateStripeBoostArgs, CreateStripeBoostOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterCreateStripeBoostArgs, DerivedReturnConverterCreateStripeBoostOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_create_stripe_boost_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterCreateStripeBoostArgs, DerivedReturnConverterCreateStripeBoostOut
+        >.convertReturn(consuming: rawOutput)
+
+    }
     internal static func TESTING_DeleteAccountTests() throws -> [GrpcTestCase<Void, Void>] {
         var rawOutput = GrpcTestCaseVecConverter<VoidConverter, VoidConverter>.emptyFfiReturn()
         try checkError(
@@ -5632,6 +6192,19 @@ internal enum NativeTestingNice {
             )
         )
         return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGenerateTotpKeyOut>.convertReturn(
+            consuming: rawOutput
+        )
+
+    }
+    internal static func TESTING_GetAccountDataReportTests() throws -> [GrpcTestCase<Void, GetAccountDataReportOut>] {
+        var rawOutput = GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGetAccountDataReportOut>
+            .emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_get_account_data_report_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<VoidConverter, DerivedReturnConverterGetAccountDataReportOut>.convertReturn(
             consuming: rawOutput
         )
 
@@ -5873,6 +6446,44 @@ internal enum NativeTestingNice {
         )
         return try GrpcTestCaseVecConverter<DerivedReturnConverterGetProfileArgs, DerivedReturnConverterGetProfileOut>
             .convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_GetProvisioningPublicKeyTests() throws -> [GrpcTestCase<
+        (Data, Data), GetProvisioningPublicKeyOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            PairOfResultConverter<
+                FixedByteArrayConverter<FixedByteArrayHelper16>, FixedByteArrayConverter<FixedByteArrayHelper32>,
+                SignalPairOfc_uchar16c_uchar32
+            >, DerivedReturnConverterGetProvisioningPublicKeyOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_get_provisioning_public_key_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            PairOfResultConverter<
+                FixedByteArrayConverter<FixedByteArrayHelper16>, FixedByteArrayConverter<FixedByteArrayHelper32>,
+                SignalPairOfc_uchar16c_uchar32
+            >, DerivedReturnConverterGetProvisioningPublicKeyOut
+        >.convertReturn(consuming: rawOutput)
+
+    }
+    internal static func TESTING_GetSenderCertificatesTests() throws -> [GrpcTestCase<
+        GetSenderCertificatesArgs, GetSenderCertificatesOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            DerivedReturnConverterGetSenderCertificatesArgs, DerivedReturnConverterGetSenderCertificatesOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_get_sender_certificates_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            DerivedReturnConverterGetSenderCertificatesArgs, DerivedReturnConverterGetSenderCertificatesOut
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_GetStickerUploadFormTests() throws -> [GrpcTestCase<Int32, GetStickerUploadFormsOut>] {
@@ -6341,6 +6952,26 @@ internal enum NativeTestingNice {
             )
             return try OptionalErrorConverter.convertReturn(consuming: rawOutput)
         }
+
+    }
+    internal static func TESTING_SendProvisioningMessageTests() throws -> [GrpcTestCase<
+        (Data, Data), SendProvisioningMessageOut
+    >] {
+        var rawOutput = GrpcTestCaseVecConverter<
+            PairOfResultConverter<
+                FixedByteArrayConverter<FixedByteArrayHelper16>, DataConverter, SignalPairOfc_uchar16OwnedBuffer
+            >, DerivedReturnConverterSendProvisioningMessageOut
+        >.emptyFfiReturn()
+        try checkError(
+            SignalFfi.signal_testing_send_provisioning_message_tests(
+                &rawOutput,
+            )
+        )
+        return try GrpcTestCaseVecConverter<
+            PairOfResultConverter<
+                FixedByteArrayConverter<FixedByteArrayHelper16>, DataConverter, SignalPairOfc_uchar16OwnedBuffer
+            >, DerivedReturnConverterSendProvisioningMessageOut
+        >.convertReturn(consuming: rawOutput)
 
     }
     internal static func TESTING_SetCapabilitiesTests() throws -> [GrpcTestCase<SetCapabilitiesArgs, Void>] {

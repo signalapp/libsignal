@@ -56,6 +56,9 @@ pub mod proto {
                 pub mod profile {
                     tonic::include_proto!("org.signal.chat.profile");
                 }
+                pub mod provisioning {
+                    tonic::include_proto!("org.signal.chat.provisioning");
+                }
                 pub mod purchase {
                     tonic::include_proto!("org.signal.chat.purchase");
                 }
@@ -203,6 +206,22 @@ impl prost::Name for proto::chat::backup::BackupStreamClosed {
             proto::chat::backup::BackupStreamClosed::PACKAGE,
             ".",
             proto::chat::backup::BackupStreamClosed::NAME
+        )
+        .to_owned()
+    }
+}
+
+impl prost::Name for proto::chat::provisioning::ProvisioningSessionStreamClosed {
+    const NAME: &'static str = "ProvisioningSessionStreamClosed";
+    const PACKAGE: &'static str = "org.signal.chat.provisioning";
+
+    // See the note on `BackupStreamClosed` about the "type.googleapis.com" prefix.
+    fn type_url() -> String {
+        const_str::concat!(
+            "type.googleapis.com/",
+            proto::chat::provisioning::ProvisioningSessionStreamClosed::PACKAGE,
+            ".",
+            proto::chat::provisioning::ProvisioningSessionStreamClosed::NAME
         )
         .to_owned()
     }

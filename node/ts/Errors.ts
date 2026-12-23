@@ -137,6 +137,15 @@ export enum ErrorCode {
   SetProfileExpectedDataWriteConflict,
   SetProfileExpectedVersionWriteConflict,
   SetProfilePaymentsForbiddenInRegion,
+
+  InvalidDonationSelection,
+  InvalidDonationPermit,
+
+  PhoneNumberMismatch,
+
+  ProvisioningAddressNotFound,
+  ProvisioningSessionExpired,
+  ProvisioningPublicKeyMismatch,
 }
 
 /** Called out as a separate type so it's not confused with a normal ServiceIdBinary. */
@@ -669,6 +678,28 @@ export type ProfileNotFound = LibSignalErrorCommon & {
 export type ProfileCantBeDecoded = LibSignalErrorCommon & {
   code: ErrorCode.ProfileCantBeDecoded;
 };
+
+/**
+ * No provisioning session is open at the given address, either because it never existed or
+ * because it has already closed.
+ */
+export type ProvisioningAddressNotFound = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningAddressNotFound;
+};
+
+/**
+ * The provisioning session closed before the primary sent a provisioning message.
+ */
+export type ProvisioningSessionExpired = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningSessionExpired;
+};
+/**
+ * The provisioning public key the server returned doesn't match the hash from the secondary's QR
+ * code, so it isn't the key the secondary generated.
+ */
+export type ProvisioningPublicKeyMismatch = LibSignalErrorCommon & {
+  code: ErrorCode.ProvisioningPublicKeyMismatch;
+};
 /**
  * A receipt was already redeemed for a badge.
  *
@@ -713,6 +744,24 @@ export type SetProfileExpectedVersionWriteConflict = LibSignalErrorCommon & {
 };
 export type SetProfilePaymentsForbiddenInRegion = LibSignalErrorCommon & {
   code: ErrorCode.SetProfilePaymentsForbiddenInRegion;
+};
+
+export type InvalidDonationSelection = LibSignalErrorCommon & {
+  code: ErrorCode.InvalidDonationSelection;
+};
+export type InvalidDonationPermit = LibSignalErrorCommon & {
+  code: ErrorCode.InvalidDonationPermit;
+};
+
+/**
+ * The server's phone number for the account does not match the one provided.
+ *
+ * This usually means the local number is out of date: the account's number was changed on another
+ * device, and this device has not processed that change yet. Finish processing incoming messages,
+ * then retry with the current number.
+ */
+export type PhoneNumberMismatch = LibSignalErrorCommon & {
+  code: ErrorCode.PhoneNumberMismatch;
 };
 
 export type LibSignalError =
@@ -808,4 +857,10 @@ export type LibSignalError =
   | SetProfileInvalidProfile
   | SetProfileExpectedDataWriteConflict
   | SetProfileExpectedVersionWriteConflict
-  | SetProfilePaymentsForbiddenInRegion;
+  | SetProfilePaymentsForbiddenInRegion
+  | InvalidDonationPermit
+  | InvalidDonationSelection
+  | PhoneNumberMismatch
+  | ProvisioningAddressNotFound
+  | ProvisioningSessionExpired
+  | ProvisioningPublicKeyMismatch;

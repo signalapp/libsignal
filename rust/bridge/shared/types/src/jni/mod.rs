@@ -33,6 +33,7 @@ use libsignal_net_chat::api::backups::{BackupAuthCredentialRejected, GetUploadFo
 use libsignal_net_chat::api::messages::UploadTooLarge;
 use libsignal_net_chat::api::{RateLimitChallenge, RequestError as ChatRequestError};
 use libsignal_net_chat::grpc::devices::DeviceIdNotFoundInAccount;
+use libsignal_net_chat::grpc::one_time_donations::CreateStripeBoostError;
 use libsignal_net_chat::grpc::profiles::{
     AuthGetProfileError, SetProfileError, UnauthGetProfileError,
 };
@@ -44,7 +45,7 @@ use usernames::{UsernameError, UsernameLinkError};
 use zkgroup::{ZkGroupDeserializationFailure, ZkGroupVerificationFailure};
 
 use crate::net::cdsi::CdsiError;
-use crate::support::{IllegalArgumentError, ResultLike, WithContext};
+use crate::support::{IllegalArgumentError, WithContext};
 
 #[macro_use]
 mod args;
@@ -727,7 +728,19 @@ impl MessageOnlyExceptionJniError for SignalCryptoError {
 
 impl MessageOnlyExceptionJniError for libsignal_provisioning::ProvisioningError {
     fn exception_class(&self) -> ClassName<'static> {
-        ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+        match self {
+            Self::InvalidProtobuf
+            | Self::MalformedPubkey
+            | Self::MalformedBody
+            | Self::InvalidBodyVer(_)
+            | Self::NonContributoryKey
+            | Self::InvalidPubkeyVer(_)
+            | Self::InvalidMac
+            | Self::InvalidPadding
+            | Self::InvalidHpkeSealedMessage => {
+                ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+            }
+        }
     }
 }
 
@@ -1408,6 +1421,56 @@ impl MessageOnlyExceptionJniError for DeviceIdNotFoundInAccount {
     }
 }
 
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::GetProvisioningPublicKeyError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::AddressNotFound => {
+                ClassName("org.signal.libsignal.net.ProvisioningAddressNotFoundException")
+            }
+            Self::PublicKeyMismatch => {
+                ClassName("org.signal.libsignal.net.ProvisioningPublicKeyMismatchException")
+            }
+        }
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::SendProvisioningMessageError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::AddressNotFound => {
+                ClassName("org.signal.libsignal.net.ProvisioningAddressNotFoundException")
+            }
+        }
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::ProvisioningSessionExpired
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.ProvisioningSessionExpiredException")
+    }
+}
+
+impl MessageOnlyExceptionJniError
+    for libsignal_net_chat::grpc::provisioning::ReceiveProvisionMessageError
+{
+    fn exception_class(&self) -> ClassName<'static> {
+        match self {
+            Self::SessionExpired => {
+                ClassName("org.signal.libsignal.net.ProvisioningSessionExpiredException")
+            }
+            Self::InvalidEnvelope => {
+                ClassName("org.signal.libsignal.protocol.InvalidMessageException")
+            }
+        }
+    }
+}
+
 impl MessageOnlyExceptionJniError for UsernameNotAvailable {
     fn exception_class(&self) -> ClassName<'static> {
         ClassName("org.signal.libsignal.net.UsernameNotAvailableException")
@@ -2039,27 +2102,48 @@ pub fn box_primitive_if_needed<'a>(
     }
 }
 
-/// Like [`ResultTypeInfo::JNI_SIGNATURE`], but catches when that hasn't been filled in.
+/// *Safely* constructs a [`MethodSignature`](jni::signature::MethodSignature) from
+/// [`FieldSignature`](jni::signature::FieldSignature)s.
 ///
-/// This only exists so that we can leave `JNI_SIGNATURE` blank when the type isn't used in a
-/// context where its type signature is needed. If all types have signatures, we can remove this.
-#[inline]
-pub const fn jni_signature_for<T: ResultTypeInfo<'static>>() -> &'static str {
-    let result = T::JNI_SIGNATURE;
-    assert!(!result.is_empty(), "missing JNI_SIGNATURE");
-    result
-}
-
-/// Like [`jni_signature_for`], but expecting its type to be a [`Result`] and the actual signature
-/// to come from the success case.
-#[inline]
-pub const fn jni_signature_for_result<T: ResultLike>() -> &'static str
-where
-    T::Success: CallbackResultTypeInfo<'static>,
-{
-    let result = T::Success::JNI_RESULT_SIGNATURE;
-    assert!(!result.is_empty(), "missing JNI_SIGNATURE");
-    result
+/// ```
+/// # use libsignal_bridge_types::jni_method_signature;
+/// assert_eq!(
+///     jni::jni_sig!(() -> void),
+///     jni_method_signature!(() => jni::jni_sig!(void))
+/// );
+///
+/// const OBJECT_SIG: jni::signature::FieldSignature<'static> = jni::jni_sig!(java.lang.Object);
+/// const TEST_SIG: jni::signature::MethodSignature<'static, 'static> =
+///    jni_method_signature!((OBJECT_SIG, OBJECT_SIG, jni::jni_sig!(long)) => jni::jni_sig!(int));
+///
+/// assert_eq!(
+///     jni::jni_sig!((java.lang.Object, java.lang.Object, long) -> int),
+///     TEST_SIG,
+/// );
+/// ```
+#[macro_export]
+macro_rules! jni_method_signature {
+    (($($args:expr),*$(,)?) => $result:expr) => {
+        const {
+            // Do some type-checking up front for better errors.
+            $(let _: &::jni::signature::FieldSignature<'static> = &$args;)*
+            let _: &::jni::signature::FieldSignature<'static> = &$result;
+            let sig_str = ::jni::strings::JNIStr::from_cstr(
+                match ::std::ffi::CStr::from_bytes_with_nul(
+                    ::const_str::concat_bytes!("(", $($args.sig().to_bytes(),)* ")", $result.sig().to_bytes(), "\0")
+                ) {
+                    Ok(s) => s,
+                    Err(_) => panic!("signatures never have embedded NULs"),
+                },
+            ).unwrap();
+            // Use an extra explicit layer of `const` to force this array to be allocated
+            // statically.
+            let args = const { &[$($args.ty()),*] };
+            unsafe {
+                ::jni::signature::MethodSignature::from_raw_parts(sig_str, args, $result.ty())
+            }
+        }
+    };
 }
 
 impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::usernames::UsernameNotSet {
@@ -2127,6 +2211,12 @@ impl MessageOnlyExceptionJniError
 impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::accounts::MfaKeyNotFound {
     fn exception_class(&self) -> ClassName<'static> {
         ClassName("org.signal.libsignal.net.MfaKeyNotFoundException")
+    }
+}
+
+impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::credentials::PhoneNumberMismatch {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName("org.signal.libsignal.net.PhoneNumberMismatchException")
     }
 }
 
@@ -2308,6 +2398,19 @@ impl MessageOnlyExceptionJniError for libsignal_net_chat::grpc::profiles::GetCap
         ClassName(match self {
             libsignal_net_chat::grpc::profiles::GetCapabilitiesError::AccountNotFound => "org.signal.libsignal.net.ServiceIdNotFoundException",
             libsignal_net_chat::grpc::profiles::GetCapabilitiesError::FailedUnidentifiedAuthorization => "org.signal.libsignal.net.RequestUnauthorizedException",
+        })
+    }
+}
+
+impl MessageOnlyExceptionJniError for CreateStripeBoostError {
+    fn exception_class(&self) -> ClassName<'static> {
+        ClassName(match self {
+            CreateStripeBoostError::InvalidSelection => {
+                "org.signal.libsignal.net.InvalidDonationSelectionException"
+            }
+            CreateStripeBoostError::InvalidDonationPermit => {
+                "org.signal.libsignal.net.InvalidDonationPermitException"
+            }
         })
     }
 }

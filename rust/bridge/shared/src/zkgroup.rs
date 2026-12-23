@@ -738,6 +738,7 @@ fn CreateCallLinkCredentialRequestContext_ReceiveResponse(
     context_bytes: &[u8],
     response_bytes: &[u8],
     user_id: Aci,
+    now: Timestamp,
     params_bytes: &[u8],
 ) -> Result<Vec<u8>, ZkGroupVerificationFailure> {
     let context = zkgroup::deserialize::<CreateCallLinkCredentialRequestContext>(context_bytes)
@@ -747,7 +748,7 @@ fn CreateCallLinkCredentialRequestContext_ReceiveResponse(
     let params = GenericServerPublicParams::try_from(params_bytes)
         .expect("should have been parsed previously");
 
-    let credential = context.receive(response, user_id, &params)?;
+    let credential = context.receive(response, user_id, &params, now)?;
     Ok(zkgroup::serialize(&credential))
 }
 

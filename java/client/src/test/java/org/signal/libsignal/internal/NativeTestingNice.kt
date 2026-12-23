@@ -141,6 +141,30 @@ public sealed class CreateLoginReceiptCredentialOut {
   ) : CreateLoginReceiptCredentialOut()
 }
 
+public data class CreateStripeBoostArgs(
+  public val currency: String,
+  public val amount: Long,
+  public val level: org.signal.libsignal.net.OneTimeBoostLevel,
+  public val paymentMethod: org.signal.libsignal.net.StripePaymentMethod,
+  public val donationPermit: org.signal.libsignal.zkgroup.donation.DonationPermit,
+)
+
+public sealed class CreateStripeBoostError {
+  public data object InvalidSelection : CreateStripeBoostError()
+
+  public data object InvalidDonationPermit : CreateStripeBoostError()
+}
+
+public sealed class CreateStripeBoostOut {
+  public data class Success(
+    public val _0: String,
+  ) : CreateStripeBoostOut()
+
+  public data class Failure(
+    public val _0: org.signal.libsignal.internal.CreateStripeBoostError,
+  ) : CreateStripeBoostOut()
+}
+
 public sealed class DeleteBackupMediaOut {
   public data class Item(
     public val _0: org.signal.libsignal.net.DeleteBackupMediaItem,
@@ -195,6 +219,14 @@ public sealed class GenerateTotpKeyOut {
   public data object TooManyTotpKeys : GenerateTotpKeyOut()
 
   public data object TooManyMfaKeys : GenerateTotpKeyOut()
+}
+
+public sealed class GetAccountDataReportOut {
+  public data class Success(
+    public val _0: org.signal.libsignal.net.AccountDataReport,
+  ) : GetAccountDataReportOut()
+
+  public data object Malformed : GetAccountDataReportOut()
 }
 
 public sealed class GetAccountIdentityOut {
@@ -285,6 +317,8 @@ public sealed class GetPreKeysOut {
   public data class Success(
     public val identityKey: ByteArray,
     public val bundleCount: Int,
+    public val unidentifiedAccessKeyFingerprint: ByteArray?,
+    public val unrestrictedUnidentifiedAccess: Boolean,
   ) : GetPreKeysOut()
 
   public data object NotFound : GetPreKeysOut()
@@ -328,6 +362,38 @@ public sealed class GetProfileOut {
   public data class Failure(
     public val _0: org.signal.libsignal.internal.AuthGetProfileError,
   ) : GetProfileOut()
+}
+
+public sealed class GetProvisioningPublicKeyOut {
+  public data class Success(
+    public val _0: ByteArray,
+  ) : GetProvisioningPublicKeyOut()
+
+  public data object AddressNotFound : GetProvisioningPublicKeyOut()
+
+  public data object PublicKeyMismatch : GetProvisioningPublicKeyOut()
+
+  public data class Unexpected(
+    public val _0: String,
+  ) : GetProvisioningPublicKeyOut()
+}
+
+public data class GetSenderCertificatesArgs(
+  public val aci: org.signal.libsignal.protocol.ServiceId.Aci,
+  public val deviceId: org.signal.libsignal.protocol.DeviceId,
+  public val e164: String?,
+  public val trustRoot: ByteArray,
+  public val now: java.time.Instant,
+)
+
+public sealed class GetSenderCertificatesOut {
+  public data class Success(
+    public val _0: org.signal.libsignal.net.SenderCertificates,
+  ) : GetSenderCertificatesOut()
+
+  public data object InvalidResponse : GetSenderCertificatesOut()
+
+  public data object PhoneNumberMismatch : GetSenderCertificatesOut()
 }
 
 public sealed class GetStickerUploadFormsOut {
@@ -564,6 +630,16 @@ public sealed class ReserveUsernameHashOut {
   ) : ReserveUsernameHashOut()
 
   public data object UsernameNotAvailable : ReserveUsernameHashOut()
+}
+
+public sealed class SendProvisioningMessageOut {
+  public data object Success : SendProvisioningMessageOut()
+
+  public data object AddressNotFound : SendProvisioningMessageOut()
+
+  public data class Unexpected(
+    public val _0: String,
+  ) : SendProvisioningMessageOut()
 }
 
 public data class ServerPublicParamsSerialized(
@@ -1287,6 +1363,72 @@ public object CreateLoginReceiptCredentialOut_ExplicitError_ReturnConverter {
     )
 }
 
+public object CreateStripeBoostArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    currency: Any?,
+    amount: Any?,
+    level: Any?,
+    payment_method: Any?,
+    donation_permit: Any?,
+  ): Any? =
+    CreateStripeBoostArgs(
+      currency =
+        identity(currency as String),
+      amount =
+        identity(amount as Long),
+      level =
+        downcastFromObject<org.signal.libsignal.net.OneTimeBoostLevel>(level as Object),
+      paymentMethod =
+        downcastFromObject<org.signal.libsignal.net.StripePaymentMethod>(payment_method as Object),
+      donationPermit =
+        (
+          { x: ByteArray ->
+            org.signal.libsignal.zkgroup.donation
+              .DonationPermit(x)
+          }
+        )(donation_permit as ByteArray),
+    )
+}
+
+public object CreateStripeBoostError_InvalidSelection_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CreateStripeBoostError.InvalidSelection
+}
+
+public object CreateStripeBoostError_InvalidDonationPermit_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = CreateStripeBoostError.InvalidDonationPermit
+}
+
+public object CreateStripeBoostOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CreateStripeBoostOut.Success(
+      _0 =
+        identity(_0 as String),
+    )
+}
+
+public object CreateStripeBoostOut_Failure_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    CreateStripeBoostOut.Failure(
+      _0 =
+        downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostError>(_0 as Object),
+    )
+}
+
 public object DeleteBackupMediaOut_Item_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -1431,6 +1573,24 @@ public object GenerateTotpKeyOut_TooManyMfaKeys_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = GenerateTotpKeyOut.TooManyMfaKeys
+}
+
+public object GetAccountDataReportOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetAccountDataReportOut.Success(
+      _0 =
+        downcastFromObject<org.signal.libsignal.net.AccountDataReport>(_0 as Object),
+    )
+}
+
+public object GetAccountDataReportOut_Malformed_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetAccountDataReportOut.Malformed
 }
 
 public object GetAccountIdentityOut_Success_ReturnConverter {
@@ -1682,12 +1842,22 @@ public object GetPreKeysOut_Success_ReturnConverter {
   internal fun fromNative(
     identity_key: Any?,
     bundle_count: Any?,
+    unidentified_access_key_fingerprint: Any?,
+    unrestricted_unidentified_access: Any?,
   ): Any? =
     GetPreKeysOut.Success(
       identityKey =
         identity(identity_key as ByteArray),
       bundleCount =
         identity(bundle_count as Int),
+      unidentifiedAccessKeyFingerprint =
+        (
+          { x: ByteArray? ->
+            x?.let { identity(it) }
+          }
+        )(unidentified_access_key_fingerprint as ByteArray?),
+      unrestrictedUnidentifiedAccess =
+        identity(unrestricted_unidentified_access as Boolean),
     )
 }
 
@@ -1818,6 +1988,93 @@ public object GetProfileOut_Failure_ReturnConverter {
       _0 =
         downcastFromObject<org.signal.libsignal.internal.AuthGetProfileError>(_0 as Object),
     )
+}
+
+public object GetProvisioningPublicKeyOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetProvisioningPublicKeyOut.Success(
+      _0 =
+        identity(_0 as ByteArray),
+    )
+}
+
+public object GetProvisioningPublicKeyOut_AddressNotFound_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetProvisioningPublicKeyOut.AddressNotFound
+}
+
+public object GetProvisioningPublicKeyOut_PublicKeyMismatch_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetProvisioningPublicKeyOut.PublicKeyMismatch
+}
+
+public object GetProvisioningPublicKeyOut_Unexpected_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetProvisioningPublicKeyOut.Unexpected(
+      _0 =
+        identity(_0 as String),
+    )
+}
+
+public object GetSenderCertificatesArgs_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(
+    aci: Any?,
+    device_id: Any?,
+    e164: Any?,
+    trust_root: Any?,
+    now: Any?,
+  ): Any? =
+    GetSenderCertificatesArgs(
+      aci =
+        org.signal.libsignal.protocol.ServiceId.Aci
+          .parseFromFixedWidthBinary(aci as ByteArray),
+      deviceId =
+        identity(device_id as org.signal.libsignal.protocol.DeviceId),
+      e164 =
+        ({ x: String? -> x?.let { identity(it) } })(e164 as String?),
+      trustRoot =
+        identity(trust_root as ByteArray),
+      now =
+        (java.time.Instant::ofEpochMilli)(now as Long),
+    )
+}
+
+public object GetSenderCertificatesOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    GetSenderCertificatesOut.Success(
+      _0 =
+        downcastFromObject<org.signal.libsignal.net.SenderCertificates>(_0 as Object),
+    )
+}
+
+public object GetSenderCertificatesOut_InvalidResponse_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetSenderCertificatesOut.InvalidResponse
+}
+
+public object GetSenderCertificatesOut_PhoneNumberMismatch_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = GetSenderCertificatesOut.PhoneNumberMismatch
 }
 
 public object GetStickerUploadFormsOut_Success_ReturnConverter {
@@ -2227,6 +2484,20 @@ public object MyTestStruct_ReturnConverter {
     )
 }
 
+public object OneTimeBoostLevel_OneTime_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.OneTimeBoostLevel.OneTime
+}
+
+public object OneTimeBoostLevel_GiftDonation_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.OneTimeBoostLevel.GiftDonation
+}
+
 public object ProfileKeyCredentialRequestError_AuthFailed_ReturnConverter {
   @CalledFromNative
   @JvmStatic
@@ -2435,6 +2706,31 @@ public object ReserveUsernameHashOut_UsernameNotAvailable_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = ReserveUsernameHashOut.UsernameNotAvailable
+}
+
+public object SendProvisioningMessageOut_Success_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = SendProvisioningMessageOut.Success
+}
+
+public object SendProvisioningMessageOut_AddressNotFound_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = SendProvisioningMessageOut.AddressNotFound
+}
+
+public object SendProvisioningMessageOut_Unexpected_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(_0: Any?): Any? =
+    SendProvisioningMessageOut.Unexpected(
+      _0 =
+        identity(_0 as String),
+    )
 }
 
 public object ServerPublicParamsSerialized_ReturnConverter {
@@ -2812,6 +3108,27 @@ public object StartWebAuthnRegistrationOut_TooManyMfaKeys_ReturnConverter {
   @JvmStatic
   @JvmName("fromNative")
   internal fun fromNative(): Any? = StartWebAuthnRegistrationOut.TooManyMfaKeys
+}
+
+public object StripePaymentMethod_Card_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.Card
+}
+
+public object StripePaymentMethod_SepaDebit_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.SepaDebit
+}
+
+public object StripePaymentMethod_Ideal_ReturnConverter {
+  @CalledFromNative
+  @JvmStatic
+  @JvmName("fromNative")
+  internal fun fromNative(): Any? = org.signal.libsignal.net.StripePaymentMethod.Ideal
 }
 
 public object TestStreamChunk_ReturnConverter {
@@ -3518,6 +3835,16 @@ public object NativeTestingNice {
       }, { downcastFromObject<org.signal.libsignal.internal.CreateLoginReceiptCredentialOut>(it) })(ffiOut)
   }
 
+  public fun TESTING_CreateStripeBoostTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.CreateStripeBoostArgs, org.signal.libsignal.internal.CreateStripeBoostOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_CreateStripeBoostTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.CreateStripeBoostArgs, org.signal.libsignal.internal.CreateStripeBoostOut>({
+        downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.CreateStripeBoostOut>(it) })(ffiOut)
+  }
+
   public fun TESTING_DeleteAccountTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, Void?>> {
     val ffiOut =
       NativeTesting.TESTING_DeleteAccountTests()
@@ -3619,6 +3946,16 @@ public object NativeTestingNice {
       .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.GenerateTotpKeyOut>({
         identity(it)
       }, { downcastFromObject<org.signal.libsignal.internal.GenerateTotpKeyOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_GetAccountDataReportTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.GetAccountDataReportOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetAccountDataReportTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Void?, Object, Void?, org.signal.libsignal.internal.GetAccountDataReportOut>({
+        identity(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetAccountDataReportOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetAccountIdentityTests(): List<org.signal.libsignal.net.GrpcTestCase<Void?, org.signal.libsignal.internal.GetAccountIdentityOut>> {
@@ -3818,6 +4155,30 @@ public object NativeTestingNice {
       .resultConverter<Object, Object, org.signal.libsignal.internal.GetProfileArgs, org.signal.libsignal.internal.GetProfileOut>({
         downcastFromObject<org.signal.libsignal.internal.GetProfileArgs>(it)
       }, { downcastFromObject<org.signal.libsignal.internal.GetProfileOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_GetProvisioningPublicKeyTests(): List<org.signal.libsignal.net.GrpcTestCase<Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.GetProvisioningPublicKeyOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetProvisioningPublicKeyTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Pair<ByteArray, ByteArray>, Object, Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.GetProvisioningPublicKeyOut>({
+        mapPair<ByteArray, ByteArray, ByteArray, ByteArray>({
+          identity(it)
+        }, {
+          identity(it)
+        })(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetProvisioningPublicKeyOut>(it) })(ffiOut)
+  }
+
+  public fun TESTING_GetSenderCertificatesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.GetSenderCertificatesArgs, org.signal.libsignal.internal.GetSenderCertificatesOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_GetSenderCertificatesTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Object, Object, org.signal.libsignal.internal.GetSenderCertificatesArgs, org.signal.libsignal.internal.GetSenderCertificatesOut>({
+        downcastFromObject<org.signal.libsignal.internal.GetSenderCertificatesArgs>(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.GetSenderCertificatesOut>(it) })(ffiOut)
   }
 
   public fun TESTING_GetStickerUploadFormTests(): List<org.signal.libsignal.net.GrpcTestCase<Int, org.signal.libsignal.internal.GetStickerUploadFormsOut>> {
@@ -4132,6 +4493,20 @@ public object NativeTestingNice {
       )
 
     return ({ x: Throwable? -> x?.let { identity(it) } })(ffiOut)
+  }
+
+  public fun TESTING_SendProvisioningMessageTests(): List<org.signal.libsignal.net.GrpcTestCase<Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.SendProvisioningMessageOut>> {
+    val ffiOut =
+      NativeTesting.TESTING_SendProvisioningMessageTests()
+
+    return org.signal.libsignal.net.GrpcTestCase
+      .resultConverter<Pair<ByteArray, ByteArray>, Object, Pair<ByteArray, ByteArray>, org.signal.libsignal.internal.SendProvisioningMessageOut>({
+        mapPair<ByteArray, ByteArray, ByteArray, ByteArray>({
+          identity(it)
+        }, {
+          identity(it)
+        })(it)
+      }, { downcastFromObject<org.signal.libsignal.internal.SendProvisioningMessageOut>(it) })(ffiOut)
   }
 
   public fun TESTING_SetCapabilitiesTests(): List<org.signal.libsignal.net.GrpcTestCase<org.signal.libsignal.internal.SetCapabilitiesArgs, Void?>> {
