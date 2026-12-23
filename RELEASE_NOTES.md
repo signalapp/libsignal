@@ -18,3 +18,5 @@ v0.110.0
     - As implemented currently, the primary's `linkingSecretsBlob` will grow indefinitely (64 B per new linked device). Future changes will describe how to delete unecessary entries.
   - The server closes a session after 90 sec. Secondaries may want to keep at least 2 sessions open at any given time, rolling over the displayed QR code after 45 sec, and keeping the old one open for a few more seconds.
 - Java: the existing provisioning classes moved to `org.signal.libsignal.provisioning.v1`. The old names remain as deprecated aliases.
+
+- Rust: New `message_decrypt_prekey_at`, which takes the current time. With it, an incoming session wins the simultaneous-initiation tiebreak when our own unacknowledged session is too old to send on.
