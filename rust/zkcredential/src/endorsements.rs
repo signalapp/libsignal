@@ -345,14 +345,18 @@ impl EndorsementResponse {
     /// Issues an endorsement for every point in `hidden_attribute_points`, along with a batch proof
     /// of validity.
     ///
-    /// The order of the points matters; the endorsements eventually received by the client will be
-    /// in the same order.
+    /// `hidden_attribute_points` must be non-empty. The order of the points matters; the
+    /// endorsements eventually received by the client will be in the same order.
     pub fn issue(
         hidden_attribute_points: impl IntoIterator<Item = RistrettoPoint>,
         private_key: &ServerDerivedKeyPair,
         randomness: [u8; RANDOMNESS_LEN],
     ) -> EndorsementResponse {
         let points = Vec::from_iter(hidden_attribute_points);
+        assert!(
+            !points.is_empty(),
+            "cannot issue endorsements for an empty list"
+        );
         let R = Vec::from_iter(
             points
                 .iter()
@@ -404,6 +408,7 @@ impl EndorsementResponse {
         E: &[RistrettoPoint],
         R: &[CompressedRistretto],
     ) -> Vec<Scalar> {
+        debug_assert!(!E.is_empty());
         debug_assert_eq!(E.len(), R.len());
 
         let mut hasher = poksho::ShoHmacSha256::new(
@@ -459,37 +464,40 @@ impl EndorsementResponse {
     /// `server_public_key` must be derived using the same tag info as the key used to issue the
     /// endorsements, unsurprisingly.
     ///
-    /// Produces an error if the proof fails to validate or if the number of points doesn't match
-    /// the number of endorsements.
+    /// Produces an error if the proof fails to validate, if any endorsement cannot be decompressed,
+    /// or if the number of points is zero or doesn't match the number of endorsements.
     pub fn receive(
         self,
         hidden_attribute_points: impl IntoIterator<Item = RistrettoPoint>,
         server_public_key: &ServerDerivedPublicKey,
     ) -> Result<ReceivedEndorsements, VerificationFailure> {
         let hidden_attribute_points = Vec::from_iter(hidden_attribute_points);
-        if hidden_attribute_points.len() != self.R.len() {
+        if hidden_attribute_points.is_empty() || hidden_attribute_points.len() != self.R.len() {
             return Err(VerificationFailure);
         }
 
-        let weights_for_proof =
-            Self::generate_weights_for_proof(server_public_key, &hidden_attribute_points, &self.R);
-
-        let decompress_or_default = |R_i: &CompressedRistretto| {
-            // If any R_i fails to decompress, substituting RistrettoPoint::default() will make the
-            // proof verification below fail.
-            R_i.decompress().unwrap_or_default()
-        };
         let R: Vec<RistrettoPoint> = {
             // cfg_if doesn't work as an expression, so we wrap it in an extra block.
             cfg_if::cfg_if! {
                 if #[cfg(feature = "rayon")] {
                     use rayon::prelude::*;
-                    self.R.par_iter().map(decompress_or_default).collect()
+                    self.R
+                        .par_iter()
+                        .map(CompressedRistretto::decompress)
+                        .collect::<Option<Vec<_>>>()
+                        .ok_or(VerificationFailure)?
                 } else {
-                    self.R.iter().map(decompress_or_default).collect()
+                    self.R
+                        .iter()
+                        .map(CompressedRistretto::decompress)
+                        .collect::<Option<Vec<_>>>()
+                        .ok_or(VerificationFailure)?
                 }
             }
         };
+
+        let weights_for_proof =
+            Self::generate_weights_for_proof(server_public_key, &hidden_attribute_points, &self.R);
 
         // It's okay for these to not be constant time because they are operating on points and
         // scalars known to both client and issuing server. For this to leak information, a third
@@ -643,6 +651,7 @@ impl ServerDerivedKeyPair {
 mod tests {
     use bincode::Options as _;
     use curve25519_dalek::constants::RISTRETTO_BASEPOINT_POINT;
+    use curve25519_dalek::traits::Identity as _;
 
     use super::*;
 
@@ -916,5 +925,65 @@ mod tests {
             endorsements[0].remove(&endorsements[0]).R,
             Endorsement::default().R
         );
+    }
+
+    #[test]
+    fn rejects_invalid_compressed_point_for_identity() {
+        let mut input_sho = poksho::ShoSha256::new(b"test");
+        let root_key = ServerRootKeyPair::generate([42; RANDOMNESS_LEN]);
+        let mut info_sho = poksho::ShoHmacSha256::new(b"ExampleEndorsements");
+        info_sho.absorb_and_ratchet(b"today's date");
+        let todays_key = root_key.derive_key(info_sho);
+
+        let points = [RistrettoPoint::identity(), input_sho.get_point()];
+        let invalid_compressed = CompressedRistretto([0xff; 32]);
+        assert!(invalid_compressed.decompress().is_none());
+
+        let R = vec![
+            invalid_compressed,
+            (todays_key.sk_prime * points[1]).compress(),
+        ];
+        let weights =
+            EndorsementResponse::generate_weights_for_proof(&todays_key.public, &points, &R);
+        let sum_E = points[0] + RistrettoPoint::multiscalar_mul(&weights, &points[1..]);
+        let sum_R = todays_key.sk_prime * sum_E;
+
+        let mut point_args = poksho::PointArgs::new();
+        point_args.add("weighted_sum(E)", sum_E);
+        point_args.add("weighted_sum(R)", sum_R);
+        point_args.add("PK_prime", todays_key.public.PK_prime);
+        let mut scalar_args = poksho::ScalarArgs::new();
+        scalar_args.add("sk_prime", todays_key.sk_prime);
+        let proof = EndorsementResponse::proof_statement()
+            .prove(&scalar_args, &point_args, b"", &[43; RANDOMNESS_LEN])
+            .expect("valid proof");
+
+        let response = EndorsementResponse { R, proof };
+        assert!(response.receive(points, &todays_key.public).is_err());
+    }
+
+    #[test]
+    fn empty_receive_fails() {
+        let root_key = ServerRootKeyPair::generate([42; RANDOMNESS_LEN]);
+        let mut info_sho = poksho::ShoHmacSha256::new(b"ExampleEndorsements");
+        info_sho.absorb_and_ratchet(b"today's date");
+        let todays_public_key = root_key.public.derive_key(info_sho);
+
+        let response = EndorsementResponse {
+            R: vec![],
+            proof: vec![],
+        };
+        assert!(response.receive([], &todays_public_key).is_err());
+    }
+
+    #[test]
+    #[should_panic(expected = "cannot issue endorsements for an empty list")]
+    fn empty_issue_panics() {
+        let root_key = ServerRootKeyPair::generate([42; RANDOMNESS_LEN]);
+        let mut info_sho = poksho::ShoHmacSha256::new(b"ExampleEndorsements");
+        info_sho.absorb_and_ratchet(b"today's date");
+        let todays_key = root_key.derive_key(info_sho);
+
+        let _ = EndorsementResponse::issue([], &todays_key, [43; RANDOMNESS_LEN]);
     }
 }
