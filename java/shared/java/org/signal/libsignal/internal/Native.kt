@@ -170,6 +170,7 @@ internal object Native {
   ): ObjectHandle
 
   @JvmStatic
+  @Throws(Exception::class)
   public external fun Aes256Ctr32_Process(
     ctr: ObjectHandle,
     data: ByteArray,

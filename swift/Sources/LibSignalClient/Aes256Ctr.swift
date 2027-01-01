@@ -60,6 +60,9 @@ public class Aes256Ctr32: NativeHandleOwner<SignalMutPointerAes256Ctr32> {
 
     /// Encrypts the plaintext, or decrypts the ciphertext, in `message`, in place, advancing the
     /// state of the cipher.
+    ///
+    /// Throws ``SignalError/invalidArgument(_:)`` if the 32-bit block counter would overflow, leaving
+    /// `message` and the state of the cipher unchanged.
     public func process(_ message: inout Data) throws {
         try withNativeHandle { nativeHandle in
             try message.withUnsafeMutableBytes { messageBytes in

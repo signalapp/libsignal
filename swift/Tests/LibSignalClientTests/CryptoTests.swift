@@ -172,6 +172,20 @@ class CryptoTests: TestCaseBase {
         XCTAssertEqual(plainTextData, decryptedData)
     }
 
+    func testAesCtrKeystreamExhaustion() {
+        let key = self.generateAesKey()
+        // The last four bytes are the initial counter.
+        let nonce = Array(repeating: UInt8(0xFF), count: Aes256Ctr32.nonceLength)
+        var data = Data([0])
+        XCTAssertThrowsError(try Aes256Ctr32.process(&data, key: key, nonce: nonce)) {
+            guard case SignalError.invalidArgument(_) = $0 else {
+                XCTFail("wrong error: \($0)")
+                return
+            }
+        }
+        XCTAssertEqual(data, Data([0]))
+    }
+
     func testAesCtrKat() {
         let key: [UInt8] = [
             0x60, 0x3D, 0xEB, 0x10, 0x15, 0xCA, 0x71, 0xBE, 0x2B, 0x73, 0xAE, 0xF0, 0x85, 0x7D, 0x77, 0x81, 0x1F, 0x35,

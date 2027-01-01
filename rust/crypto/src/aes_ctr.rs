@@ -40,7 +40,13 @@ impl Aes256Ctr32 {
         )
     }
 
-    pub fn process(&mut self, buf: &mut [u8]) {
-        self.0.apply_keystream(buf);
+    /// Encrypts or decrypts `buf` in place, advancing the state of the cipher.
+    ///
+    /// Returns [`Error::InvalidInputSize`] if the 32-bit block counter would overflow, leaving `buf`
+    /// and the state of the cipher unchanged. (The block for counter value `u32::MAX` is never used.)
+    pub fn process(&mut self, buf: &mut [u8]) -> Result<()> {
+        self.0
+            .try_apply_keystream(buf)
+            .map_err(|_| Error::InvalidInputSize)
     }
 }

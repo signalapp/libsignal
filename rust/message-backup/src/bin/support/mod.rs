@@ -162,7 +162,8 @@ fn decode_metadata(file: &[u8], key: [u8; 32]) -> BackupId {
     } = file_contents.backupId.unwrap_or_default();
     Aes256Ctr32::from_key(&key, &iv, 0)
         .expect("valid IV")
-        .process(&mut raw_backup_id);
+        .process(&mut raw_backup_id)
+        .expect("backup ID is short");
     BackupId(raw_backup_id.try_into().expect("valid backup ID"))
 }
 

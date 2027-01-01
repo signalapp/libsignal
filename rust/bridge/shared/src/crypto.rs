@@ -30,10 +30,15 @@ fn Aes256Ctr32_New(key: &[u8], nonce: &[u8], initial_ctr: u32) -> Result<Aes256C
 }
 
 #[bridge_fn(node = false)]
-fn Aes256Ctr32_Process(ctr: &mut Aes256Ctr32, data: &mut [u8], offset: u32, length: u32) {
+fn Aes256Ctr32_Process(
+    ctr: &mut Aes256Ctr32,
+    data: &mut [u8],
+    offset: u32,
+    length: u32,
+) -> Result<()> {
     let offset = offset as usize;
     let length = length as usize;
-    ctr.process(&mut data[offset..offset + length]);
+    ctr.process(&mut data[offset..offset + length])
 }
 
 #[bridge_fn(node = false)]

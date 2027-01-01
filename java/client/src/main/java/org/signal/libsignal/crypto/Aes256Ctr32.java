@@ -33,6 +33,9 @@ public class Aes256Ctr32 extends NativeHandleGuard.SimpleOwner {
   /**
    * Encrypts the plaintext, or decrypts the ciphertext, in {@code data}, in place, advancing the
    * state of the cipher.
+   *
+   * @throws IllegalArgumentException if the 32-bit block counter would overflow. {@code data} and
+   *     the state of the cipher are unchanged.
    */
   public void process(byte[] data) {
     this.process(data, 0, data.length);
@@ -43,8 +46,14 @@ public class Aes256Ctr32 extends NativeHandleGuard.SimpleOwner {
    * state of the cipher.
    *
    * <p>Bytes outside the designated offset/length are unchanged.
+   *
+   * @throws IllegalArgumentException if the 32-bit block counter would overflow. {@code data} and
+   *     the state of the cipher are unchanged.
    */
   public void process(byte[] data, int offset, int length) {
-    guardedRun((nativeHandle) -> Native.Aes256Ctr32_Process(nativeHandle, data, offset, length));
+    filterExceptions(
+        () ->
+            guardedRunChecked(
+                (nativeHandle) -> Native.Aes256Ctr32_Process(nativeHandle, data, offset, length)));
   }
 }
