@@ -187,7 +187,8 @@ fn aes_256_ctr_encrypt_hmacsha256(
 ) -> Vec<u8> {
     let mut aes = Aes256Ctr32::from_key(&ek.cipher_key, iv, 0).expect("key size valid");
     let mut ctext = ptext.to_vec();
-    aes.process(&mut ctext);
+    aes.process(&mut ctext)
+        .expect("in-memory data is under 64 GiB");
     ctext.extend_from_slice(&hmac_sha256(&ek.hmac_key, iv, &ctext)[..HMAC_SHA256_TRUNCATED_BYTES]);
     ctext
 }
@@ -212,7 +213,8 @@ fn aes_256_ctr_hmacsha256_decrypt(
     {
         let mut aes = Aes256Ctr32::from_key(&ek.cipher_key, iv, 0).expect("key size valid");
         let mut ptext = ctext.to_vec();
-        aes.process(&mut ptext);
+        aes.process(&mut ptext)
+            .expect("in-memory data is under 64 GiB");
         Ok(ptext)
     } else {
         Err(signal_crypto::DecryptionError::BadCiphertext(

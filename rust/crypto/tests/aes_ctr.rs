@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+use assert_matches::assert_matches;
 use const_str::hex;
 use rand::{Rng, TryRngCore as _};
 
@@ -21,7 +22,7 @@ fn aes_ctr_smoke_test() -> Result<(), signal_crypto::Error> {
     let mut aes_ctr = signal_crypto::Aes256Ctr32::from_key(&key, &nonce, init_ctr)?;
 
     let mut buf = input;
-    aes_ctr.process(&mut buf);
+    aes_ctr.process(&mut buf)?;
 
     assert_eq!(hex::encode(buf), hex::encode(output));
 
@@ -40,7 +41,7 @@ fn aes_ctr_long_test() -> Result<(), signal_crypto::Error> {
     let mut aes_ctr = signal_crypto::Aes256Ctr32::from_key(&key, &nonce, init_ctr)?;
 
     let mut buf = vec![0u8; output.len()];
-    aes_ctr.process(&mut buf);
+    aes_ctr.process(&mut buf)?;
 
     assert_eq!(hex::encode(buf), hex::encode(output));
 
@@ -60,7 +61,7 @@ fn aes_ctr_long_test() -> Result<(), signal_crypto::Error> {
                 remaining
             };
             assert!(this_time > 0);
-            aes_ctr.process(&mut buf[processed..processed + this_time]);
+            aes_ctr.process(&mut buf[processed..processed + this_time])?;
             processed += this_time;
         }
 
@@ -68,4 +69,36 @@ fn aes_ctr_long_test() -> Result<(), signal_crypto::Error> {
     }
 
     Ok(())
+}
+
+#[test]
+fn aes_ctr_keystream_exhaustion() {
+    let new_ctr = |init_ctr| {
+        signal_crypto::Aes256Ctr32::from_key(&[0; 32], &[0; 12], init_ctr).expect("valid")
+    };
+
+    let mut aes_ctr = new_ctr(u32::MAX);
+    aes_ctr.process(&mut []).expect("no keystream needed");
+    assert_matches!(
+        aes_ctr.process(&mut [0]),
+        Err(signal_crypto::Error::InvalidInputSize)
+    );
+
+    let mut expected = [0; 16];
+    new_ctr(u32::MAX - 1)
+        .process(&mut expected)
+        .expect("one block left");
+
+    // A failed call must not modify the buffer or consume any keystream.
+    let mut aes_ctr = new_ctr(u32::MAX - 1);
+    let mut too_long = [0; 17];
+    assert_matches!(
+        aes_ctr.process(&mut too_long),
+        Err(signal_crypto::Error::InvalidInputSize)
+    );
+    assert_eq!(too_long, [0; 17]);
+
+    let mut buf = [0; 16];
+    aes_ctr.process(&mut buf).expect("one block left");
+    assert_eq!(buf, expected);
 }

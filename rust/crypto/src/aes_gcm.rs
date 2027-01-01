@@ -123,7 +123,7 @@ fn setup_gcm(key: &[u8], nonce: &[u8], associated_data: &[u8]) -> Result<(Aes256
     let mut ctr = Aes256Ctr32::new(aes256, nonce, 1)?;
 
     let mut ghash_pad = [0u8; 16];
-    ctr.process(&mut ghash_pad);
+    ctr.process(&mut ghash_pad)?;
 
     let ghash = GcmGhash::new(h.as_ref(), ghash_pad, associated_data)?;
     Ok((ctr, ghash))
@@ -144,7 +144,9 @@ impl Aes256GcmEncryption {
     }
 
     pub fn encrypt(&mut self, buf: &mut [u8]) {
-        self.ctr.process(buf);
+        self.ctr
+            .process(buf)
+            .expect("within GCM message size limit");
         self.ghash.update(buf);
     }
 
@@ -169,7 +171,9 @@ impl Aes256GcmDecryption {
 
     pub fn decrypt(&mut self, buf: &mut [u8]) {
         self.ghash.update(buf);
-        self.ctr.process(buf);
+        self.ctr
+            .process(buf)
+            .expect("within GCM message size limit");
     }
 
     pub fn verify_tag(self, tag: &[u8]) -> Result<()> {
